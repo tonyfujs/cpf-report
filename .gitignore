@@ -1,0 +1,10 @@
+.Rproj.user
+.Rhistory
+.RData
+.httr-oauth
+.DS_Store
+.quarto
+docs/
+cpf-slides_files/
+cpf-charts-prep_files/
+*.html
