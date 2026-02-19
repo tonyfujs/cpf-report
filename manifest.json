@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "metadata": {
+    "appmode": "quarto-static"
+  },
+  "quarto": {
+    "version": "1.8.23",
+    "engines": [
+      "markdown"
+    ]
+  },
+  "files": {
+    "test-slides.qmd": {
+      "checksum": "1c16885b58f276eca8f49e7a0c4a2c60"
+    }
+  }
+}
