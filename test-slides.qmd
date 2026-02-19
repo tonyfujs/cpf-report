@@ -1,8 +1,20 @@
 ---
 title: "Untitled"
 format: revealjs
-engine: markdown
 ---
+
+## Cell 1
+
+```{python}
+from pins import board_connect
+from dotenv import load_dotenv
+load_dotenv()
+
+board = board_connect(server_url='https://datanalytics-int.worldbank.org/')
+board.pin_read("tfujs/data360_planet_indicators")
+```
+
+
 
 ## Quarto
 
