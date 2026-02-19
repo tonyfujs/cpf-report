@@ -1,17 +1,29 @@
 {
   "version": 1,
+  "locale": "en_US.UTF-8",
   "metadata": {
     "appmode": "quarto-static"
   },
   "quarto": {
     "version": "1.8.23",
     "engines": [
-      "markdown"
+      "jupyter"
     ]
   },
+  "python": {
+    "version": "3.10.15",
+    "package_manager": {
+      "name": "pip",
+      "version": "24.2",
+      "package_file": "requirements.txt"
+    }
+  },
   "files": {
+    "requirements.txt": {
+      "checksum": "9cd8114cf94b02a5528412e128901883"
+    },
     "test-slides.qmd": {
-      "checksum": "1c16885b58f276eca8f49e7a0c4a2c60"
+      "checksum": "4276f45968496bf7a308d548b5b5455d"
     }
   }
 }
