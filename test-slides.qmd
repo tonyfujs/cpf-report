@@ -7,6 +7,8 @@ engine: knitr
 ## Setup
 
 ```{r="first-chunk"}
+library(dplyr)
+
 print('running first')
 source('process_planet_indicators.R')
 source('plot_planet_indicators.R')
@@ -17,6 +19,10 @@ yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRU
 ## Agriculture
 
 ```{r="second-chunk"}
+library(dplyr)
+library(magrittr)
+library(purrr)
+
 df_group <- yemen_df %>% filter(Group == "Agriculture")
 plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
 ```
