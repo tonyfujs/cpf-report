@@ -1,5 +1,5 @@
 ---
-title: "Untitled"
+title: "CPF Plots Generated Onto Slides"
 format: revealjs
 execute: 
   echo: false
@@ -7,9 +7,8 @@ execute:
 engine: knitr
 ---
 
-## Setup
-
 ```{r}
+# | echo: false
 library(dplyr)
 
 source('process_planet_indicators.R')
