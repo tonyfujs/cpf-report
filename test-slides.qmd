@@ -1,6 +1,9 @@
 ---
 title: "Untitled"
 format: revealjs
+execute: 
+  echo: false
+  warning: false
 engine: knitr
 ---
 
