@@ -3,6 +3,7 @@ library(stringr)
 library(purrr)
 library(tibble)
 library(pins)
+library(arrow)
 
 
 # --- Helper Functions ---------------------------------------------------------
