@@ -230,12 +230,6 @@ plot_planet_indicators <- function(data, output_dir = NULL, exclude_social = TRU
     df_group <- d %>%
       filter(Group == group_name, BenchmarkingScore != "N/A")
 
-    # Skip if no data
-    if (nrow(df_group) == 0) {
-      cat(sprintf("Warning: No data for %s\n", group_name))
-      next
-    }
-
     # Scale BenchmarkingScore to 0-100
     df_group <- df_group %>%
       mutate(BenchmarkingScore = as.numeric(BenchmarkingScore) * 100)
@@ -289,12 +283,8 @@ plot_planet_indicators <- function(data, output_dir = NULL, exclude_social = TRU
     plots[[group_name]] <- p
   }
 
-  if (is.null(output_dir)) {
     plots
-  } else {
-    cat("\nPlot generation complete!\n")
-    plots
-  }
+
 }
 
 # --- Main execution (example) -------------------------------------------------
