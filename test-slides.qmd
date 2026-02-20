@@ -4,34 +4,39 @@ format: revealjs
 engine: jupyter
 ---
 
-## Cell 1
+## Setup
 
-```{python}
-from pins import board_connect
-from dotenv import load_dotenv
-load_dotenv()
-
-board = board_connect(server_url='https://datanalytics-int.worldbank.org/')
-board.pin_read("tfujs/data360_planet_indicators")
+```{r}
+source('process_planet_indicators.R')
+source('plot_planet_indicators.R')
+yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRUE)
 ```
 
 
-
-## Quarto
-
-Quarto enables you to weave together content and executable code into a finished presentation. To learn more about Quarto presentations see <https://quarto.org/docs/presentations/>.
-
-## Bullets
-
-When you click the **Render** button a document will be generated that includes:
-
--   Content authored with markdown
--   Output from executable code
-
-## Code
-
-When you click the **Render** button a presentation will be generated that includes both content and the output of embedded code. You can embed code like this:
+## Agriculture
 
 ```{r}
-1 + 1
+df_group <- yemen_df %>% filter(Group == "Agriculture")
+plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
+```
+
+## Water
+
+```{r}
+df_group <- yemen_df %>% filter(Group == "Water")
+plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
+```
+
+## Environment
+
+```{r}
+df_group <- yemen_df %>% filter(Group == "Environment")
+plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
+```
+
+## Climate change
+
+```{r}
+df_group <- yemen_df %>% filter(Group == "Climate change")
+plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
 ```
