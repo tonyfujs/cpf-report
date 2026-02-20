@@ -7,6 +7,7 @@ engine: knitr
 ## Setup
 
 ```{r}
+#| error: True
 library(dplyr)
 
 print('running first')
@@ -19,6 +20,7 @@ yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRU
 ## Agriculture
 
 ```{r}
+#| error: True
 library(dplyr)
 library(magrittr)
 library(purrr)
