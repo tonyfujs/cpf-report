@@ -6,7 +6,7 @@ engine: knitr
 
 ## Setup
 
-```{r="first-chunk"}
+```{r first-chunk }
 library(dplyr)
 
 print('running first')
@@ -18,32 +18,39 @@ yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRU
 
 ## Agriculture
 
-```{r="second-chunk"}
+```{r second-chunk}
 library(dplyr)
 library(magrittr)
 library(purrr)
 
 df_group <- yemen_df %>% filter(Group == "Agriculture")
-plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
+plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
 
 ## Water
 
 ```{r}
 df_group <- yemen_df %>% filter(Group == "Water")
-plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
+plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
 
 ## Environment
 
 ```{r}
 df_group <- yemen_df %>% filter(Group == "Environment")
-plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
+plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
 
 ## Climate change
 
 ```{r}
 df_group <- yemen_df %>% filter(Group == "Climate change")
-plot_planet_indicators(df_group, output_dir = NULL, exclude_social = TRUE)
+plot_planet_indicators(df_group, exclude_social = TRUE)
+```
+
+## All bars
+
+
+```{r}
+plot_circular_bar(yemen_df, exclude_social = TRUE)
 ```
