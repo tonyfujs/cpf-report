@@ -2058,6 +2058,12 @@
     ".posit/publish/deployments/deployment-JT71.toml": {
       "checksum": "49e43726565a33937a81938f367b940a"
     },
+    ".Rprofile": {
+      "checksum": "1b557d74ff9228427a25107ddb8e0c0d"
+    },
+    "Circular_Bar.R": {
+      "checksum": "f1e7e7dea49f239088f4eff87d151331"
+    },
     "data360_planet_indicators.arrow": {
       "checksum": "a8b1714e592109f76b864d46779495ce"
     },
@@ -2071,10 +2077,13 @@
       "checksum": "1f388ca6e5047c54d8cda33f9e019964"
     },
     "plot_planet_indicators.R": {
-      "checksum": "6d58671e491498922d92923b8244c745"
+      "checksum": "1fb7e9f404dabe0224784dbf4be4a48f"
     },
     "plots/Agriculture_yemen.jpg": {
       "checksum": "10a98ea993faa20ebe0c0dceabf9bb1f"
+    },
+    "plots/Circular_Yemen.jpg": {
+      "checksum": "1434d1d8977bdf0642e3a90bbcfae31f"
     },
     "plots/Climate change_yemen.jpg": {
       "checksum": "22c84a51aa1d9032516e99bcf6852438"
@@ -2086,7 +2095,7 @@
       "checksum": "7e332e4e9be26d0d15632a8fe0626d02"
     },
     "process_planet_indicators.R": {
-      "checksum": "6c9b0075953511e285cfc789e437e74a"
+      "checksum": "8cc68b82f12f8d1ebb75dd1b0c89837f"
     },
     "README.md": {
       "checksum": "5fdd017aca94e0d1ac564e5adb26539b"
@@ -2098,7 +2107,7 @@
       "checksum": "ed8af8994f9ed1635bf3677e1ec1de28"
     },
     "test-slides.qmd": {
-      "checksum": "ccca92393f0eef66ed31df1f2cc77726"
+      "checksum": "04113eecb04e1c4895efec77ea6362ff"
     },
     "yemen_planet_indicators.csv": {
       "checksum": "cdc47ad65f782c4a22e06ee01a027e8f"

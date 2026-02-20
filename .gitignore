@@ -9,3 +9,10 @@ cpf-slides_files/
 cpf-charts-prep_files/
 *.html
 .venv/
+
+*.csv
+
+plots/
+
+renv/
+.Rprofile
