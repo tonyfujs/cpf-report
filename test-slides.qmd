@@ -7,14 +7,12 @@ engine: knitr
 ## Setup
 
 ```{r}
-#| error: True
 library(dplyr)
 
-print('running first')
 source('process_planet_indicators.R')
 source('plot_planet_indicators.R')
+
 yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRUE)
-print('ran read arrow?')
 
 ```
 
@@ -22,7 +20,6 @@ print('ran read arrow?')
 ## Agriculture
 
 ```{r}
-#| error: True
 library(dplyr)
 library(magrittr)
 library(purrr)
@@ -34,8 +31,6 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 ## Water
 
 ```{r}
-#| error: True
-
 df_group <- yemen_df %>% filter(Group == "Water")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
@@ -43,8 +38,6 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 ## Environment
 
 ```{r}
-#| error: True
-
 df_group <- yemen_df %>% filter(Group == "Environment")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
@@ -52,8 +45,6 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 ## Climate change
 
 ```{r}
-#| error: True
-
 df_group <- yemen_df %>% filter(Group == "Climate change")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
@@ -62,7 +53,5 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 
 
 ```{r}
-#| error: True
-
 plot_circular_bar(yemen_df, exclude_social = TRUE)
 ```

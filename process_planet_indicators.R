@@ -42,19 +42,14 @@ process_planet_indicators <- function(
     country_code = "YEM",
     exclude_social = FALSE) {
   
-  print("here0")
 
   # Connect to Posit Cloud board using environment variables
   board <- board_connect(auth = "envvar")
 
-  print("here1")
 
   # Read from pin
   df <- pin_read(board, "tfujs/data360_planet_indicators")
 
-  print("here1")
-
-  print(head(df))
 
   # Map sub_category to Group
   category_mapping <- c(

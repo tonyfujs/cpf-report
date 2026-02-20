@@ -77,7 +77,6 @@ plot_circular_bar <- function(data, output_file = "plots/Circular_Yemen.jpg", ex
   if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
 
   ggsave(filename = output_file, plot = p, width = 19, height = 19, dpi = 300, units = "in")
-  cat(sprintf("✓ Saved circular barplot to %s\n", output_file))
   p
 }
 # --- Single Indicator Plot Function -------------------------------------------
@@ -286,7 +285,6 @@ plot_planet_indicators <- function(data, output_dir = NULL, exclude_social = TRU
       if (!dir.exists(output_dir)) dir.create(output_dir, recursive = TRUE)
       output_file <- file.path(output_dir, paste0(group_name, "_yemen.jpg"))
       ggsave(output_file, plot = p, width = 10, height = 10, dpi = 300, units = "in")
-      cat(sprintf("✓ Saved %s to %s\n", group_name, output_file))
     }
     plots[[group_name]] <- p
   }
