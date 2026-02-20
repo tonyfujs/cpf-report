@@ -9,6 +9,8 @@ engine: knitr
 
 ```{r}
 # | echo: false
+# | output: false
+
 library(dplyr)
 
 source('process_planet_indicators.R')
