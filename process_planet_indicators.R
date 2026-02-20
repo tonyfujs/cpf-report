@@ -1,9 +1,11 @@
 # --- Libraries ----------------------------------------------------------------
-library(arrow)
+# library(arrow)
 library(dplyr)
 library(stringr)
 library(purrr)
 library(tibble)
+library(pins)
+
 
 # --- Helper Functions ---------------------------------------------------------
 
@@ -66,18 +68,25 @@ compute_benchmark_metrics <- function(obs_values, yemen_value) {
 #' }
 process_planet_indicators <- function(
     country_code = "YEM",
-    arrow_file = here::here("data360_planet_indicators.arrow"),
+    # arrow_file = here::here("data360_planet_indicators.arrow"),
     exclude_social = FALSE) {
   
   # Check if arrow file exists
-  if (!file.exists(arrow_file)) {
-    stop(sprintf("Arrow file not found: %s", arrow_file))
-  }
+  # if (!file.exists(arrow_file)) {
+  #   stop(sprintf("Arrow file not found: %s", arrow_file))
+  # }
   
   # Read arrow file
-  cat("Reading arrow file...\n")
-  table <- arrow::read_ipc_file(arrow_file)
-  df <- as.data.frame(table)
+  # cat("Reading arrow file...\n")
+  # table <- arrow::read_ipc_file(arrow_file)
+  # df <- as.data.frame(table)
+
+
+  # Connect to Posit Cloud board using environment variables
+  board <- board_connect(auth = "envvar")
+
+  # Read from pin
+  df <- pin_read(board, "tfujs/data360_planet_indicators")
   
   # Map sub_category to Group
   category_mapping <- c(
