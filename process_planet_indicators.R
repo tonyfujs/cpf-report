@@ -39,7 +39,6 @@ compute_benchmark_metrics <- function(obs_values, yemen_value) {
 # --- Main Processing Function -------------------------------------------------
 process_planet_indicators <- function(
     country_code = "YEM",
-    # arrow_file = here::here("data360_planet_indicators.arrow"),
     exclude_social = FALSE) {
   
   print("here0")
@@ -56,16 +55,6 @@ process_planet_indicators <- function(
 
   print(head(df))
 
-  # # Check if arrow file exists
-  # if (!file.exists(arrow_file)) {
-  #   stop(sprintf("Arrow file not found: %s", arrow_file))
-  # }
-
-  # # Read arrow file
-  # cat("Reading arrow file...\n")
-  # table <- arrow::read_ipc_file(arrow_file)
-  # df <- as.data.frame(table)
-  
   # Map sub_category to Group
   category_mapping <- c(
     "agriculture" = "Agriculture",

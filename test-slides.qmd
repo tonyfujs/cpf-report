@@ -14,6 +14,8 @@ print('running first')
 source('process_planet_indicators.R')
 source('plot_planet_indicators.R')
 yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRUE)
+print('ran read arrow?')
+
 ```
 
 
