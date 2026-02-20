@@ -28,10 +28,12 @@ library(purrr)
 df_group <- yemen_df %>% filter(Group == "Agriculture")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
-<!-- 
+
 ## Water
 
 ```{r}
+#| error: True
+
 df_group <- yemen_df %>% filter(Group == "Water")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
@@ -39,6 +41,8 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 ## Environment
 
 ```{r}
+#| error: True
+
 df_group <- yemen_df %>% filter(Group == "Environment")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
@@ -46,6 +50,8 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 ## Climate change
 
 ```{r}
+#| error: True
+
 df_group <- yemen_df %>% filter(Group == "Climate change")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
@@ -54,5 +60,7 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 
 
 ```{r}
+#| error: True
+
 plot_circular_bar(yemen_df, exclude_social = TRUE)
-``` -->
+```
