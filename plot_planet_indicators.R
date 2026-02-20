@@ -86,7 +86,6 @@ plot_circular_bar <- function(data, output_file = "plots/Circular_Yemen.jpg", ex
 #' @param indicator_row A data frame with one row (indicator)
 #' @return ggplot object
 plot_single_group <- function(df_group) {
-  # Use same color mapping as flowerchart
   colors <- list(
     Agriculture = "#8CD17E",
     Water = "#A0CBE8",
@@ -124,10 +123,7 @@ plot_single_group <- function(df_group) {
       ),
       plot.margin = unit(rep(2, 4), "cm")
     )
-  # Save plot with same proportions as flowerchart
-  ggsave(filename = paste0("plots/", group, "_single_group.jpg"), plot = p, width = 10, height = 10, dpi = 300, units = "in")
-  print(p)
-  invisible(NULL)
+  return(p)
 }
 # --- Libraries ----------------------------------------------------------------
 library(ggplot2)
