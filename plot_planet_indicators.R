@@ -86,7 +86,7 @@ plot_circular_bar <- function(data, output_file = "plots/Circular_Yemen.jpg", ex
 #' @param indicator_row A data frame with one row (indicator)
 #' @return ggplot object
 plot_single_group <- function(df_group) {
-  # Use same color mapping as group plots
+  # Use same color mapping as flowerchart
   colors <- list(
     Agriculture = "#8CD17E",
     Water = "#A0CBE8",
@@ -95,13 +95,13 @@ plot_single_group <- function(df_group) {
   )
   group <- unique(df_group$Group)
   cl <- colors[[group]]
-  df_group <- df_group %>% mutate(
-    value = as.numeric(BenchmarkingScore) * 100
-  )
-  p <- ggplot(df_group, aes(x = Indicator, y = value)) +
-    geom_bar(stat = "identity", fill = cl, width = 1) +
+  df_group <- df_group %>% filter(BenchmarkingScore != "N/A")
+  df_group$BenchmarkingScore <- as.numeric(df_group$BenchmarkingScore) * 100
+  p <- ggplot(df_group, aes(x = Indicator, y = BenchmarkingScore)) +
+    geom_bar(stat = "identity", position = "stack", fill = cl) +
     theme_minimal() +
     coord_polar(clip = "off") +
+    scale_fill_identity() +
     scale_y_continuous(
       limits = c(0, 100),
       breaks = seq(20, 100, 20),
@@ -123,8 +123,9 @@ plot_single_group <- function(df_group) {
         margin = margin(t = 10)
       ),
       plot.margin = unit(rep(2, 4), "cm")
-    ) +
-    labs(title = paste(group, "Indicators in", unique(df_group$Country)))
+    )
+  # Save plot with same proportions as flowerchart
+  ggsave(filename = paste0("plots/", group, "_single_group.jpg"), plot = p, width = 10, height = 10, dpi = 300, units = "in")
   print(p)
   invisible(NULL)
 }

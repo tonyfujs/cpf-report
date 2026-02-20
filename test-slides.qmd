@@ -21,8 +21,7 @@ yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRU
 
 ## Agriculture
 
-df_group <- yemen_df %>% filter(Group == "Agriculture")
-library(dplyr)
+```{r}
 df_group <- yemen_df %>% filter(Group == "Agriculture")
 plot_single_group(df_group)
 ```
