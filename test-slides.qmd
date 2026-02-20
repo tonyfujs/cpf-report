@@ -6,7 +6,7 @@ engine: knitr
 
 ## Setup
 
-```{r first-chunk }
+```{r}
 library(dplyr)
 
 print('running first')
@@ -18,7 +18,7 @@ yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRU
 
 ## Agriculture
 
-```{r second-chunk}
+```{r}
 library(dplyr)
 library(magrittr)
 library(purrr)
