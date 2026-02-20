@@ -7,7 +7,7 @@
 #' @param exclude_social Logical, exclude Social Development from plot (default TRUE)
 #' @param wrap_width Integer, width for label wrapping (default 20)
 #' @return ggplot object
-plot_circular_bar <- function(data, output_file = "plots/Circular_Yemen.jpg", exclude_social = TRUE, wrap_width = 20) {
+plot_circular_bar <- function(data, output_file = NULL, exclude_social = TRUE, wrap_width = 20) {
   # Filter out NAs and optionally exclude Social Development
   d <- data %>%
     filter(!is.na(PercentileRank))
@@ -72,12 +72,13 @@ plot_circular_bar <- function(data, output_file = "plots/Circular_Yemen.jpg", ex
     ) +
     labs(title = "Percentile Rank by Indicator (Circular Barplot)")
 
-  # Create output directory if needed
-  out_dir <- dirname(output_file)
-  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
-
-  ggsave(filename = output_file, plot = p, width = 19, height = 19, dpi = 300, units = "in")
-  p
+  # Only save if output_file is provided
+  if (!is.null(output_file)) {
+    out_dir <- dirname(output_file)
+    if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+    ggsave(filename = output_file, plot = p, width = 10, height = 10, dpi = 300, units = "in")
+  }
+  return(p)
 }
 # --- Single Indicator Plot Function -------------------------------------------
 
