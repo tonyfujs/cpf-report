@@ -1,4 +1,3 @@
-# --- Libraries ----------------------------------------------------------------
 # library(arrow)
 library(dplyr)
 library(stringr)
@@ -9,10 +8,6 @@ library(pins)
 
 # --- Helper Functions ---------------------------------------------------------
 
-#' Slugify indicator names to column_name format
-#'
-#' @param indicator_name Character string of indicator name
-#' @return Character string in snake_case format
 slugify_name <- function(indicator_name) {
   indicator_name %>%
     tolower() %>%
@@ -21,11 +16,6 @@ slugify_name <- function(indicator_name) {
     str_remove("^_|_$")
 }
 
-#' Compute benchmarking score and percentile rank
-#'
-#' @param obs_values Numeric vector of OBS_VALUE for all countries for an indicator
-#' @param yemen_value Numeric value for Yemen for that indicator
-#' @return List with BenchmarkingScore (0-1) and PercentileRank (percentile)
 compute_benchmark_metrics <- function(obs_values, yemen_value) {
   # Remove NAs
   obs_values <- obs_values[!is.na(obs_values)]
@@ -48,39 +38,11 @@ compute_benchmark_metrics <- function(obs_values, yemen_value) {
 }
 
 # --- Main Processing Function -------------------------------------------------
-
-#' Process planet indicators data for a specific country
-#'
-#' Reads the planet indicators arrow file, filters for a specific country,
-#' and computes benchmark scores based on that country's performance
-#' relative to other countries.
-#'
-#' @param country_code Character, ISO country code (e.g., "YEM" for Yemen)
-#' @param arrow_file Path to the arrow file
-#' @param exclude_social Logical, exclude Social Development category (default FALSE)
-#' @return Data frame with columns: Group, Indicator, column_name, 
-#'         BenchmarkingScore, PercentileRank
-#'
-#' @examples
-#' \dontrun{
-#'   df <- process_planet_indicators("YEM")
-#'   head(df)
-#' }
 process_planet_indicators <- function(
     country_code = "YEM",
     # arrow_file = here::here("data360_planet_indicators.arrow"),
     exclude_social = FALSE) {
   
-  # Check if arrow file exists
-  # if (!file.exists(arrow_file)) {
-  #   stop(sprintf("Arrow file not found: %s", arrow_file))
-  # }
-  
-  # Read arrow file
-  # cat("Reading arrow file...\n")
-  # table <- arrow::read_ipc_file(arrow_file)
-  # df <- as.data.frame(table)
-
   print("here0")
 
   # Connect to Posit Cloud board using environment variables
@@ -103,7 +65,6 @@ process_planet_indicators <- function(
   # Process data
   cat("Processing data...\n")
   processed <- df %>%
-    # Map categories
     mutate(
       Group = category_mapping[sub_category],
       column_name = slugify_name(INDICATOR_NAME),
@@ -120,7 +81,6 @@ process_planet_indicators <- function(
   }
   
   processed <- processed %>%
-    # Get latest year data for each country/indicator
     group_by(Group, Indicator, column_name, REF_AREA_ID) %>%
     slice_max(TIME_PERIOD, with_ties = FALSE) %>%
     ungroup()
