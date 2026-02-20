@@ -96,7 +96,11 @@ plot_single_group <- function(df_group) {
   cl <- colors[[group]]
   df_group <- df_group %>% filter(BenchmarkingScore != "N/A")
   df_group$BenchmarkingScore <- as.numeric(df_group$BenchmarkingScore) * 100
-  p <- ggplot(df_group, aes(x = Indicator, y = BenchmarkingScore)) +
+
+  # Wrap indicator names for better display
+  df_group$Indicator_wrapped <- stringr::str_wrap(df_group$Indicator, width = 18)
+
+  p <- ggplot(df_group, aes(x = Indicator_wrapped, y = BenchmarkingScore)) +
     geom_bar(stat = "identity", position = "stack", fill = cl) +
     theme_minimal() +
     coord_polar(clip = "off") +
@@ -115,11 +119,12 @@ plot_single_group <- function(df_group) {
       axis.title = element_blank(),
       panel.grid.minor = element_blank(),
       axis.text.x = element_text(
-        size = 14,
+        size = 10,         # smaller font
         face = "bold",
         vjust = 1.2,
-        hjust = 0.5,
-        margin = margin(t = 10)
+        hjust = 1,         # right-justify for polar
+        angle = 0,         # let ggplot handle angle
+        margin = margin(t = 6)
       ),
       plot.margin = unit(rep(2, 4), "cm")
     )
