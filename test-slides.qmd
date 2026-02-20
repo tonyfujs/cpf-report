@@ -28,7 +28,7 @@ library(purrr)
 df_group <- yemen_df %>% filter(Group == "Agriculture")
 plot_planet_indicators(df_group, exclude_social = TRUE)
 ```
-
+<!-- 
 ## Water
 
 ```{r}
@@ -55,4 +55,4 @@ plot_planet_indicators(df_group, exclude_social = TRUE)
 
 ```{r}
 plot_circular_bar(yemen_df, exclude_social = TRUE)
-```
+``` -->
