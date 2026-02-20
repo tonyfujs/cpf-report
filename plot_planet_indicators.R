@@ -85,8 +85,7 @@ plot_circular_bar <- function(data, output_file = "plots/Circular_Yemen.jpg", ex
 #'
 #' @param indicator_row A data frame with one row (indicator)
 #' @return ggplot object
-plot_single_indicator <- function(indicator_row) {
-  stopifnot(nrow(indicator_row) == 1)
+plot_single_group <- function(df_group) {
   # Use same color mapping as group plots
   colors <- list(
     Agriculture = "#8CD17E",
@@ -94,12 +93,12 @@ plot_single_indicator <- function(indicator_row) {
     Environment = "#F1CE63",
     `Climate change` = "#F4B084"
   )
-  group <- indicator_row$Group[1]
+  group <- unique(df_group$Group)
   cl <- colors[[group]]
-  # Format indicator name as in group plots
-  label <- indicator_row$Indicator[1]
-  value <- as.numeric(indicator_row$BenchmarkingScore) * 100
-  p <- ggplot(indicator_row, aes(x = label, y = value)) +
+  df_group <- df_group %>% mutate(
+    value = as.numeric(BenchmarkingScore) * 100
+  )
+  p <- ggplot(df_group, aes(x = Indicator, y = value)) +
     geom_bar(stat = "identity", fill = cl, width = 1) +
     theme_minimal() +
     coord_polar(clip = "off") +
@@ -124,8 +123,10 @@ plot_single_indicator <- function(indicator_row) {
         margin = margin(t = 10)
       ),
       plot.margin = unit(rep(2, 4), "cm")
-    )
-  p
+    ) +
+    labs(title = paste(group, "Indicators in", unique(df_group$Country)))
+  print(p)
+  invisible(NULL)
 }
 # --- Libraries ----------------------------------------------------------------
 library(ggplot2)
