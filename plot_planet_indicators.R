@@ -46,7 +46,7 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
   label_radius <- ymax + 4
 
   # Plot
-  label_size <- 4.9
+  label_size <- max(2, min(4, 60 / n))
   p <- ggplot(d, aes(x = factor(id), y = PercentileRank, fill = Group)) +
     geom_bar(stat = "identity", width = 1, color = "white") +
     geom_point(
