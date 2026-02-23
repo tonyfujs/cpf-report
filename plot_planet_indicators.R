@@ -49,16 +49,48 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
   label_size <- 4.9
   p <- ggplot(d, aes(x = factor(id), y = PercentileRank, fill = Group)) +
     geom_bar(stat = "identity", width = 1, color = "white") +
-    geom_point(aes(y = PercentileRank, fill = Group), shape = 21, size = 11, stroke = 0.5, color = "white") +
-    geom_text(aes(y = label_radius - 2, angle = angle, label = Indicator_wrapped, hjust = hjust),
-              size = label_size, lineheight = 0.95, show.legend = FALSE) +
-    geom_text(aes(y = PercentileRank, label = round(PercentileRank, 0)),
-              color = "black", fontface = "bold", size = 6) +
-    geom_segment(aes(x = as.factor(id), xend = as.factor(id), y = PercentileRank + 9, yend = label_radius - 10),
-                 inherit.aes = FALSE, color = "gray", linewidth = 0.4) +
+    geom_point(
+      aes(y = PercentileRank, fill = Group),
+      shape  = 21,
+      size   = 11,
+      stroke = 0.5,
+      color  = "white"
+    ) +
+    geom_text(
+      aes(
+        y     = label_radius - 2,
+        angle = angle,
+        label = Indicator_wrapped,
+        hjust = hjust
+      ),
+      size = label_size,
+      lineheight = 0.95,
+      show.legend = FALSE
+    ) +
+    geom_text(
+      aes(y = PercentileRank, label = round(PercentileRank, 0)),
+      color    = "black",
+      fontface = "bold",
+      size     = 6
+    ) +
+    geom_segment(
+      aes(
+        x    = as.factor(id),
+        xend = as.factor(id),
+        y    = PercentileRank + 9,
+        yend = label_radius - 10
+      ),
+      inherit.aes = FALSE,
+      color       = "gray",
+      linewidth   = 0.4
+    ) +
     coord_polar(start = 0) +
-    ylim(-30, ymax + 15) +
-    scale_fill_manual(values = group_colors, limits = group_levels, drop = FALSE) +
+    ylim(-100, ymax + 6) +
+    scale_fill_manual(
+      values = group_colors,
+      limits = group_levels,
+      drop   = FALSE
+    ) +
     theme_minimal(base_size = 14) +
     theme(
       legend.position = "right",
