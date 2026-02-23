@@ -57,7 +57,7 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
     geom_segment(aes(x = as.factor(id), xend = as.factor(id), y = PercentileRank + 9, yend = label_radius - 10),
                  inherit.aes = FALSE, color = "gray", linewidth = 0.4) +
     coord_polar(start = 0) +
-    ylim(0, ymax + 20) +
+    ylim(-30, ymax + 15) +
     scale_fill_manual(values = group_colors, limits = group_levels, drop = FALSE) +
     theme_minimal(base_size = 14) +
     theme(
