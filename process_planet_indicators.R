@@ -61,7 +61,6 @@ process_planet_indicators <- function(
   )
   
   # Process data
-  cat("Processing data...\n")
   processed <- df %>%
     mutate(
       Group = category_mapping[sub_category],
@@ -89,7 +88,6 @@ process_planet_indicators <- function(
     select(Group, Indicator, column_name, indicator_code, yemen_value = OBS_VALUE)
   
   # Compute benchmarks for each indicator
-  cat("Computing benchmark scores...\n")
   result <- map_df(seq_len(nrow(yemen_data)), function(i) {
     row <- yemen_data[i, ]
     
@@ -118,9 +116,7 @@ process_planet_indicators <- function(
   # Arrange by Group
   result <- result %>%
     arrange(Group)
-  
-  cat(sprintf("Successfully processed %d indicators\n", nrow(result)))
-  
+    
   return(result)
 }
 
