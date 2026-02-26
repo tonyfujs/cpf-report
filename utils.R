@@ -1,0 +1,295 @@
+# utils.R
+# Data access + transformations used by plots.R (no plotting here)
+
+# --- Imports ------------------------------------------------------------------
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(stringr)
+  library(purrr)
+  library(tibble)
+  library(pins)
+  library(arrow)
+})
+
+# --- Pin readers --------------------------------------------------------------
+
+#' Connect to Posit Connect board via env vars
+#' @return pins board
+get_board <- function() pins::board_connect(auth = "envvar")
+
+#' Read the planet indicators pin (long format)
+#' @param board pins board (optional)
+#' @param pin_name character
+#' @return tibble
+read_planet_pin <- function(
+  board = NULL,
+  pin_name = "tfujs/data360_planet_indicators"
+) {
+  if (is.null(board)) {
+    board <- get_board()
+  }
+  df <- pins::pin_read(board, pin_name)
+  as_tibble(df)
+}
+
+#' Read the WBG Countries pin (metadata: iso3, income, region, etc.)
+#' @param board pins board (optional)
+#' @param pin_name character
+#' @return tibble
+read_countries_pin <- function(
+  board = NULL,
+  pin_name = "jwalzergoldfeld/WBG_Countries"
+) {
+  if (is.null(board)) {
+    board <- get_board()
+  }
+  df <- pins::pin_read(board, pin_name)
+  as_tibble(df)
+}
+
+# --- Metadata helpers ---------------------------------------------------------
+
+#' Minimal indicator metadata from planet pin
+#' @param planet tibble with indicator_code, INDICATOR_NAME, sub_category
+#' @return tibble(indicator_code, INDICATOR_NAME, sub_category)
+get_indicator_meta <- function(planet) {
+  stopifnot(all(
+    c("indicator_code", "INDICATOR_NAME", "sub_category") %in% names(planet)
+  ))
+  planet %>%
+    distinct(indicator_code, INDICATOR_NAME, sub_category)
+}
+
+# --- General helpers ----------------------------------------------------------
+
+slugify_name <- function(indicator_name) {
+  indicator_name %>%
+    tolower() %>%
+    str_replace_all("[^a-z0-9]+", "_") %>%
+    str_trim("both") %>%
+    str_remove("^_|_$")
+}
+
+compute_benchmark_metrics <- function(obs_values, country_value) {
+  obs_values <- obs_values[!is.na(obs_values)]
+  if (length(obs_values) == 0 || is.na(country_value)) {
+    return(list(BenchmarkingScore = NA_real_, PercentileRank = NA_real_))
+  }
+  pr <- (sum(obs_values < country_value, na.rm = TRUE) / length(obs_values)) *
+    100
+  list(BenchmarkingScore = pr / 100, PercentileRank = pr)
+}
+
+# --- Table for the circular plot ---------------------------------------------
+
+#' Prepare one-row-per-indicator table for circular plot
+#' @param country_code ISO3 (e.g., "YEM")
+#' @param exclude_social logical
+#' @param board pins board (optional)
+#' @return tibble(Group, Indicator, column_name, BenchmarkingScore, PercentileRank)
+process_planet_indicators <- function(
+  country_code,
+  exclude_social = FALSE,
+  board = NULL
+) {
+  if (is.null(board)) {
+    board <- get_board()
+  }
+  df <- read_planet_pin(board)
+
+  # Map sub_category to UI groups
+  category_mapping <- c(
+    "agriculture" = "Agriculture",
+    "water" = "Water",
+    "environment" = "Environment",
+    "climate_change" = "Climate change",
+    "social_development" = "Social Development"
+  )
+
+  processed <- df %>%
+    mutate(
+      Group = category_mapping[sub_category],
+      column_name = slugify_name(INDICATOR_NAME),
+      Indicator = INDICATOR_NAME,
+      OBS_VALUE = suppressWarnings(as.numeric(OBS_VALUE)),
+      TIME_PERIOD = suppressWarnings(as.numeric(TIME_PERIOD)),
+      indicator_code = indicator_code
+    )
+
+  if (exclude_social) {
+    processed <- processed %>% filter(Group != "Social Development")
+  }
+
+  # latest per (Group, Indicator, REF_AREA_ID)
+  processed <- processed %>%
+    group_by(Group, Indicator, column_name, REF_AREA_ID) %>%
+    slice_max(TIME_PERIOD, with_ties = FALSE) %>%
+    ungroup()
+
+  # Country slice
+  country_data <- processed %>%
+    filter(REF_AREA_ID == toupper(country_code)) %>%
+    select(
+      Group,
+      Indicator,
+      column_name,
+      indicator_code,
+      country_value = OBS_VALUE
+    )
+
+  # Compute percentile + score vs. all countries for same indicator & group
+  result <- map_dfr(seq_len(nrow(country_data)), function(i) {
+    row <- country_data[i, ]
+    all_vals <- processed %>%
+      filter(Group == row$Group, Indicator == row$Indicator) %>%
+      pull(OBS_VALUE)
+    met <- compute_benchmark_metrics(all_vals, row$country_value)
+    tibble(
+      Group = row$Group,
+      Indicator = row$Indicator,
+      column_name = row$column_name,
+      BenchmarkingScore = met$BenchmarkingScore,
+      PercentileRank = met$PercentileRank
+    )
+  }) %>%
+    filter(!is.na(BenchmarkingScore)) %>%
+    arrange(Group)
+
+  result
+}
+
+# --- Year selection for each indicator ---------------------------------------
+
+#' Select year per indicator for a country using coverage rule
+#' @param planet long tibble with indicator_code, REF_AREA_ID, TIME_PERIOD, OBS_VALUE
+#' @param countries WBG_Countries tibble (has id, region.value)
+#' @param iso country ISO3
+#' @param coverage_min integer threshold (default 80)
+#' @param fallback_year integer fallback (default 2010)
+#' @return tibble(indicator_code, selected_year, latest_year_for_country, coverage_nonagg)
+compute_selected_years <- function(
+  planet,
+  countries,
+  iso,
+  coverage_min = 80L,
+  fallback_year = 2010L
+) {
+  stopifnot(all(
+    c("indicator_code", "REF_AREA_ID", "TIME_PERIOD", "OBS_VALUE") %in%
+      names(planet)
+  ))
+  stopifnot(all(c("id", "region.value") %in% names(countries)))
+
+  nonagg_iso <- countries %>%
+    filter(region.value != "Aggregates") %>%
+    transmute(REF_AREA_ID = toupper(id)) %>%
+    distinct()
+
+  planet_cy <- planet %>%
+    filter(!is.na(OBS_VALUE)) %>%
+    mutate(REF_AREA_ID = toupper(REF_AREA_ID)) %>%
+    group_by(indicator_code, REF_AREA_ID, TIME_PERIOD) %>%
+    summarise(OBS_VALUE = mean(OBS_VALUE, na.rm = TRUE), .groups = "drop")
+
+  latest_year_tbl <- planet_cy %>%
+    filter(REF_AREA_ID == toupper(iso)) %>%
+    group_by(indicator_code) %>%
+    summarise(latest_year_for_country = max(TIME_PERIOD), .groups = "drop")
+
+  coverage_tbl <- planet_cy %>%
+    inner_join(nonagg_iso, by = "REF_AREA_ID") %>%
+    inner_join(latest_year_tbl, by = "indicator_code") %>%
+    filter(TIME_PERIOD == latest_year_for_country) %>%
+    group_by(indicator_code, latest_year_for_country) %>%
+    summarise(coverage_nonagg = n_distinct(REF_AREA_ID), .groups = "drop")
+
+  latest_year_tbl %>%
+    left_join(
+      coverage_tbl,
+      by = c("indicator_code", "latest_year_for_country")
+    ) %>%
+    mutate(
+      selected_year = if_else(
+        !is.na(coverage_nonagg) & coverage_nonagg >= coverage_min,
+        latest_year_for_country,
+        fallback_year
+      )
+    ) %>%
+    select(
+      indicator_code,
+      selected_year,
+      latest_year_for_country,
+      coverage_nonagg
+    ) %>%
+    arrange(indicator_code)
+}
+
+# --- Build the comparison table used by plotting -----------------------------
+
+#' Build income-group comparison (wide) for the selected year
+#' Uses precomputed aggregates present in the planet pin (no recomputation).
+#' @param planet long tibble
+#' @param selections output of compute_selected_years()
+#' @param iso ISO3
+#' @param indicator_meta optional tibble to add INDICATOR_NAME
+#' @param income_codes character vector of aggregate codes to include
+#' @return tibble(indicator_code, selected_year, ISO, LMC, UMC, HIC, LIC, MIC, LMY, INDICATOR_NAME?)
+build_income_comparison <- function(
+  planet,
+  selections,
+  iso,
+  indicator_meta = NULL,
+  income_codes = c("LMC", "UMC", "HIC", "LIC", "MIC", "LMY")
+) {
+  stopifnot(all(c("indicator_code", "selected_year") %in% names(selections)))
+  stopifnot(all(
+    c("indicator_code", "REF_AREA_ID", "TIME_PERIOD", "OBS_VALUE") %in%
+      names(planet)
+  ))
+
+  planet_cy <- planet %>%
+    filter(!is.na(OBS_VALUE)) %>%
+    mutate(REF_AREA_ID = toupper(REF_AREA_ID)) %>%
+    group_by(indicator_code, REF_AREA_ID, TIME_PERIOD) %>%
+    summarise(OBS_VALUE = mean(OBS_VALUE, na.rm = TRUE), .groups = "drop")
+
+  country_vals <- selections %>%
+    left_join(
+      planet_cy %>%
+        filter(REF_AREA_ID == toupper(iso)) %>%
+        rename(selected_year = TIME_PERIOD, !!toupper(iso) := OBS_VALUE),
+      by = c("indicator_code", "selected_year")
+    ) %>%
+    select(indicator_code, selected_year, !!sym(toupper(iso)))
+
+  agg_vals_long <- planet_cy %>%
+    filter(REF_AREA_ID %in% income_codes) %>%
+    rename(group_code = REF_AREA_ID, value = OBS_VALUE)
+
+  agg_vals <- selections %>%
+    inner_join(
+      agg_vals_long,
+      by = c("indicator_code", "selected_year" = "TIME_PERIOD")
+    ) %>%
+    select(indicator_code, selected_year, group_code, value) %>%
+    distinct() %>%
+    pivot_wider(names_from = group_code, values_from = value)
+
+  out <- country_vals %>%
+    left_join(agg_vals, by = c("indicator_code", "selected_year"))
+
+  if (
+    !is.null(indicator_meta) &&
+      all(c("indicator_code", "INDICATOR_NAME") %in% names(indicator_meta))
+  ) {
+    out <- out %>%
+      left_join(
+        indicator_meta %>% distinct(indicator_code, INDICATOR_NAME),
+        by = "indicator_code"
+      ) %>%
+      relocate(INDICATOR_NAME, .after = indicator_code)
+  }
+
+  out %>% arrange(indicator_code)
+}
