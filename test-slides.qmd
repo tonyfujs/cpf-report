@@ -27,7 +27,7 @@ country_df <- process_planet_indicators(country_code = country_iso_code, exclude
 
 ## Include any number of slides with text here
 
-Dynamically insert the name of the country: {{< env SELECTED_COUNTRY_NAME >}}
+<!-- Dynamically insert the name of the country: {{< env SELECTED_COUNTRY_NAME >}} -->
 
 iso code 
 
