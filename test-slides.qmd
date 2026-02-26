@@ -18,7 +18,7 @@ source('plot_planet_indicators.R')
 
 country_iso_code <- Sys.getenv("SELECTED_COUNTRY_ISO_CODE")
 country_name <- get_name_from_code(country_iso_code)
-print(paste("name", country_name))
+cat(paste("name", country_name))
 Sys.setenv(SELECTED_COUNTRY_NAME = country_name)
 
 country_df <- process_planet_indicators(country_code = country_iso_code, exclude_social = TRUE)
@@ -27,7 +27,7 @@ country_df <- process_planet_indicators(country_code = country_iso_code, exclude
 
 ## Include any number of slides with text here
 
-<!-- Dynamically insert the name of the country: {{< env SELECTED_COUNTRY_NAME >}} -->
+Dynamically insert the name of the country: `r country_name`
 
 iso code 
 
