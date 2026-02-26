@@ -67,6 +67,6 @@ plot_circular_bar(country_df, exclude_social = TRUE)
 ```
 
 
-## Percentile Ranking of Yemen Against Menaap Region and Income Groups
+## Percentile Ranking of `r country_name` Against Menaap Region and Income Groups
 
 I haven't been able to replicate the data pipeline to re-create this plot
