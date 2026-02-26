@@ -38,10 +38,7 @@ compute_benchmark_metrics <- function(obs_values, yemen_value) {
 }
 
 # --- Main Processing Function -------------------------------------------------
-process_planet_indicators <- function(
-    country_code = "YEM",
-    exclude_social = FALSE) {
-  
+process_planet_indicators <- function(country_code, exclude_social = FALSE) {
 
   # Connect to Posit Cloud board using environment variables
   board <- board_connect(auth = "envvar")
@@ -83,13 +80,13 @@ process_planet_indicators <- function(
     ungroup()
   
   # Get Yemen data
-  yemen_data <- processed %>%
+  country_data <- processed %>%
     filter(REF_AREA_ID == country_code) %>%
     select(Group, Indicator, column_name, indicator_code, yemen_value = OBS_VALUE)
   
   # Compute benchmarks for each indicator
-  result <- map_df(seq_len(nrow(yemen_data)), function(i) {
-    row <- yemen_data[i, ]
+  result <- map_df(seq_len(nrow(country_data)), function(i) {
+    row <- country_data[i, ]
     
     # Get all countries' values for this indicator
     all_values <- processed %>%
@@ -120,13 +117,27 @@ process_planet_indicators <- function(
   return(result)
 }
 
-# --- Example Usage (commented out for sourcing) ----------------------------
-# 
-# # Process Yemen data
-# yemen_df <- process_planet_indicators(country_code = "YEM")
-# 
-# # View results
-# head(yemen_df, 10)
-# 
-# # Save to CSV
-# write.csv(yemen_df, "yemen_planet_indicators.csv", row.names = FALSE)
+get_name_from_code <- function(iso3, board = NULL, pin_name = "jwalzergoldfeld/WBG_Countries") {
+  iso3 <- as.character(iso3)
+  if (length(iso3) == 0) return(character(0))
+
+  if (is.null(board)) {
+    board <- tryCatch(board_connect(auth = "envvar"), error = function(e) NULL)
+  }
+
+  countries <- NULL
+  if (!is.null(board)) {
+    countries <- tryCatch(pin_read(board, pin_name), error = function(e) NULL)
+  }
+  if (is.null(countries)) return(rep(NA_character_, length(iso3)))
+
+  countries <- as.data.frame(countries, stringsAsFactors = FALSE)
+  if (!("id" %in% names(countries)) || !("name" %in% names(countries))) {
+    return(rep(NA_character_, length(iso3)))
+  }
+
+  map <- setNames(as.character(countries$name), toupper(as.character(countries$id)))
+  out <- unname(map[toupper(iso3)])
+  out[is.na(out)] <- NA_character_
+  out
+}

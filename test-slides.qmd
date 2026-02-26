@@ -1,5 +1,5 @@
 ---
-title: "Planet Diagnostics For Yemen"
+title: "Planet Diagnostics"
 format: revealjs
 execute: 
   echo: false
@@ -16,42 +16,47 @@ library(dplyr)
 source('process_planet_indicators.R')
 source('plot_planet_indicators.R')
 
-yemen_df <- process_planet_indicators(country_code = "YEM", exclude_social = TRUE)
+country_iso_code <- Sys.getenv("SELECTED_COUNTRY_ISO_CODE")
+country_name <- get_name_from_code(country_iso_code)
+Sys.setenv(SELECTED_COUNTRY_NAME = country_name)
+
+country_df <- process_planet_indicators(country_code = country_iso_code, exclude_social = TRUE)
 
 ```
 
 ## Include any number of slides with text here
 
+Dynamically insert the name of the country: {{< env SELECTED_COUNTRY_NAME >}}
+
 * Planet Diagnostics 
 * Country dialogue
 * Priority 
 
-
 ## Agriculture
 
 ```{r}
-df_group <- yemen_df %>% filter(Group == "Agriculture")
+df_group <- country_df %>% filter(Group == "Agriculture")
 plot_single_group(df_group)
 ```
 
 ## Climate
 
 ```{r}
-df_group <- yemen_df %>% filter(Group == "Climate change")
+df_group <- country_df %>% filter(Group == "Climate change")
 plot_single_group(df_group)
 ```
 
 ## Environment
 
 ```{r}
-df_group <- yemen_df %>% filter(Group == "Environment")
+df_group <- country_df %>% filter(Group == "Environment")
 plot_single_group(df_group)
 ```
 
 ## Water
 
 ```{r}
-df_group <- yemen_df %>% filter(Group == "Water")
+df_group <- country_df %>% filter(Group == "Water")
 plot_single_group(df_group)
 ```
 
@@ -59,7 +64,7 @@ plot_single_group(df_group)
 
 
 ```{r}
-plot_circular_bar(yemen_df, exclude_social = TRUE)
+plot_circular_bar(country_df, exclude_social = TRUE)
 ```
 
 
