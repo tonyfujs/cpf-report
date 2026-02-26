@@ -136,11 +136,13 @@ get_name_from_code <- function(iso3, board = NULL, pin_name = "jwalzergoldfeld/W
     return(rep(NA_character_, length(iso3)))
   }
 
-  print("iso3", iso3)
+  print(paste("iso3", iso3))
+  cat(iso3)
 
   map <- setNames(as.character(countries$name), toupper(as.character(countries$id)))
   out <- unname(map[toupper(iso3)])
   out[is.na(out)] <- NA_character_
-  print("out", out)
+  print(paste("out", out))
+  cat(out)
   out
 }
