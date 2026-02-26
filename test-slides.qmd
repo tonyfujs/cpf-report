@@ -90,7 +90,7 @@ selections <- tryCatch(
     coverage_min = coverage_min,
     fallback_year = fallback_year
   ),
-  error = functƒion(e) e
+  error = function(e) e
 )
 if (inherits(selections, "error")) {
   stop("compute_selected_years() failed: ", conditionMessage(selections))
