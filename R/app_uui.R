@@ -1,6 +1,6 @@
 # app_ui.R
 
-#' @title App UI
+#' @title App ui
 #' @keywords internal
 app_ui <- function(request) {
   shiny::fluidPage(
