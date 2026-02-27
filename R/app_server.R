@@ -9,7 +9,7 @@ app_server <- function(input, output, session) {
     !inherits(board, "error"),
     paste(
       "Pin board connection failed:",
-      if (inherits(board, "error")) conditionMessage(board) else ""
+      if (inherits(board, "error")) "uh oh" else ""
     )
   ))
 
@@ -18,18 +18,18 @@ app_server <- function(input, output, session) {
   shiny::validate(
     shiny::need(
       !inherits(planet, "error"),
-      paste("Reading planet pin failed:", conditionMessage(planet))
+      paste("Reading planet pin failed:")
     ),
     shiny::need(
       !inherits(countries, "error"),
-      paste("Reading countries pin failed:", conditionMessage(countries))
+      paste("Reading countries pin failed:")
     )
   )
 
   indicator_meta <- tryCatch(get_indicator_meta(planet), error = function(e) e)
   shiny::validate(shiny::need(
     !inherits(indicator_meta, "error"),
-    paste("get_indicator_meta() failed:", conditionMessage(indicator_meta))
+    paste("get_indicator_meta() failed:")
   ))
 
   # --- Build ISO choices (only real countries present in planet) ------------
