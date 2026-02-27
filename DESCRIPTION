@@ -1,11 +1,27 @@
-Package: cpf-report
-Title: What the Package Does (One Line, Title Case)
-Version: 0.0.0.9000
+Package: PlanetDiagnosticsApp
+Title: Planet Diagnostics Shiny App
+Version: 0.0.1
 Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+    person(given="Jules", family="W-G", email="jwalzergoldfeld@worldbank.org", role = c("aut", "cre"))
+Description: A minimal Shiny app that visualizes Planet indicators using pins, with plots built from utils and plots modules.
+License: MIT + file LICENSE
 Encoding: UTF-8
+LazyData: true
+Depends: R (>= 4.1.0)
+Imports:
+    shiny,
+    dplyr,
+    tidyr,
+    stringr,
+    purrr,
+    tibble,
+    ggplot2,
+    scales,
+    pins,
+    arrow,
+    forcats
+Suggests:
+    roxygen2,
+    devtools
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.0.0
+RoxygenNote: 7.3.3

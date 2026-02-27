@@ -1,7 +1,10 @@
 # utils.R
-# Data access + transformations used by plots.R (no plotting here)
+# Data access + transformations used by plots.R and the Shiny app (no plotting here)
 
-# --- Imports ------------------------------------------------------------------
+#' @keywords internal
+#' @import dplyr tidyr stringr purrr tibble pins arrow
+NULL
+
 suppressPackageStartupMessages({
   library(dplyr)
   library(tidyr)
@@ -15,10 +18,12 @@ suppressPackageStartupMessages({
 # --- Pin readers --------------------------------------------------------------
 
 #' Connect to Posit Connect board via env vars
+#' @export
 #' @return pins board
 get_board <- function() pins::board_connect(auth = "envvar")
 
 #' Read the planet indicators pin (long format)
+#' @export
 #' @param board pins board (optional)
 #' @param pin_name character
 #' @return tibble
@@ -30,10 +35,11 @@ read_planet_pin <- function(
     board <- get_board()
   }
   df <- pins::pin_read(board, pin_name)
-  as_tibble(df)
+  tibble::as_tibble(df)
 }
 
 #' Read the WBG Countries pin (metadata: iso3, income, region, etc.)
+#' @export
 #' @param board pins board (optional)
 #' @param pin_name character
 #' @return tibble
@@ -45,12 +51,13 @@ read_countries_pin <- function(
     board <- get_board()
   }
   df <- pins::pin_read(board, pin_name)
-  as_tibble(df)
+  tibble::as_tibble(df)
 }
 
 # --- Metadata helpers ---------------------------------------------------------
 
 #' Minimal indicator metadata from planet pin
+#' @export
 #' @param planet tibble with indicator_code, INDICATOR_NAME, sub_category
 #' @return tibble(indicator_code, INDICATOR_NAME, sub_category)
 get_indicator_meta <- function(planet) {
@@ -84,6 +91,7 @@ compute_benchmark_metrics <- function(obs_values, country_value) {
 # --- Table for the circular plot ---------------------------------------------
 
 #' Prepare one-row-per-indicator table for circular plot
+#' @export
 #' @param country_code ISO3 (e.g., "YEM")
 #' @param exclude_social logical
 #' @param board pins board (optional)
@@ -139,7 +147,7 @@ process_planet_indicators <- function(
     )
 
   # Compute percentile + score vs. all countries for same indicator & group
-  result <- map_dfr(seq_len(nrow(country_data)), function(i) {
+  result <- purrr::map_dfr(seq_len(nrow(country_data)), function(i) {
     row <- country_data[i, ]
     all_vals <- processed %>%
       filter(Group == row$Group, Indicator == row$Indicator) %>%
@@ -159,9 +167,50 @@ process_planet_indicators <- function(
   result
 }
 
+# --- Country name lookup ------------------------------------------------------
+
+#' Resolve country name from ISO3 code using WBG_Countries pin
+#' @export
+#' @param iso3 character vector of ISO3 codes
+#' @param board pins board (optional)
+#' @param pin_name pin name for countries table
+#' @return character vector of country names
+get_name_from_code <- function(
+  iso3,
+  board = NULL,
+  pin_name = "jwalzergoldfeld/WBG_Countries"
+) {
+  iso3 <- as.character(iso3)
+  if (length(iso3) == 0) {
+    return(character(0))
+  }
+  if (is.null(board)) {
+    board <- tryCatch(get_board(), error = function(e) NULL)
+  }
+  countries <- NULL
+  if (!is.null(board)) {
+    countries <- tryCatch(pin_read(board, pin_name), error = function(e) NULL)
+  }
+  if (is.null(countries)) {
+    return(rep(NA_character_, length(iso3)))
+  }
+  countries <- as.data.frame(countries, stringsAsFactors = FALSE)
+  if (!("id" %in% names(countries)) || !("name" %in% names(countries))) {
+    return(rep(NA_character_, length(iso3)))
+  }
+  map <- setNames(
+    as.character(countries$name),
+    toupper(as.character(countries$id))
+  )
+  out <- unname(map[toupper(iso3)])
+  out[is.na(out)] <- NA_character_
+  out
+}
+
 # --- Year selection for each indicator ---------------------------------------
 
 #' Select year per indicator for a country using coverage rule
+#' @export
 #' @param planet long tibble with indicator_code, REF_AREA_ID, TIME_PERIOD, OBS_VALUE
 #' @param countries WBG_Countries tibble (has id, region.value)
 #' @param iso country ISO3
@@ -229,6 +278,7 @@ compute_selected_years <- function(
 
 #' Build income-group comparison (wide) for the selected year
 #' Uses precomputed aggregates present in the planet pin (no recomputation).
+#' @export
 #' @param planet long tibble
 #' @param selections output of compute_selected_years()
 #' @param iso ISO3

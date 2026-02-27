@@ -1,6 +1,10 @@
 # plots.R
 # Plot functions that consume outputs created by utils.R
 
+#' @keywords internal
+#' @import ggplot2 dplyr tidyr stringr forcats scales
+NULL
+
 suppressPackageStartupMessages({
   library(dplyr)
   library(tidyr)
@@ -13,6 +17,7 @@ suppressPackageStartupMessages({
 # --- Circular barplot ---------------------------------------------------------
 
 #' Circular barplot of percentile ranks (all groups)
+#' @export
 #' @param data tibble with Group, Indicator, PercentileRank (0–100)
 #' @param exclude_social logical
 #' @param wrap_width integer
@@ -108,6 +113,7 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
 # --- Single-group polar bar ---------------------------------------------------
 
 #' Polar bar for a single group (one sub-category)
+#' @export
 #' @param df_group tibble for a single Group; needs BenchmarkingScore (0–1) and Indicator
 #' @return ggplot
 plot_single_group <- function(df_group) {
@@ -150,9 +156,9 @@ plot_single_group <- function(df_group) {
         vjust = 1.2,
         hjust = 1,
         angle = 0,
-        margin = margin(t = 6)
+        margin = grid::unit(c(6, 0, 0, 0), "pt")
       ),
-      plot.margin = unit(rep(2, 4), "cm")
+      plot.margin = grid::unit(rep(2, 4), "cm")
     )
 }
 
@@ -160,6 +166,7 @@ plot_single_group <- function(df_group) {
 
 #' Faceted bars: mean of per-indicator 0–1 normalized values
 #' One facet per sub-category. Four income groups share facet color; country has accent.
+#' @export
 #' @param comparison wide table from build_income_comparison()
 #' @param indicator_meta tibble from get_indicator_meta()
 #' @param iso ISO3
@@ -203,7 +210,7 @@ make_faceted_income_country_barchart <- function(
       v_min = suppressWarnings(min(value, na.rm = TRUE)),
       v_max = suppressWarnings(max(value, na.rm = TRUE)),
       rng = ifelse(is.finite(v_max - v_min), v_max - v_min, NA_real_),
-      value_norm = case_when(
+      value_norm = dplyr::case_when(
         non_na_count < 2 ~ NA_real_,
         is.na(rng) | rng <= 0 ~ NA_real_,
         TRUE ~ (value - v_min) / rng
