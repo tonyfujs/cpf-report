@@ -29,7 +29,9 @@ if (!exists("planet_log", mode = "function")) {
 if (!exists("planet_log_print", mode = "function")) {
   # Safely print data frames/tibbles to logs
   planet_log_print <- function(title, x) {
-    if (!planet_debug_enabled()) return(invisible(NULL))
+    if (!planet_debug_enabled()) {
+      return(invisible(NULL))
+    }
     planet_log(title)
     planet_log(paste(capture.output(print(x)), collapse = "\n"))
     invisible(NULL)
@@ -47,24 +49,36 @@ if (!exists("planet_log_print", mode = "function")) {
 plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
   if (planet_debug_enabled()) {
     planet_log("plot_circular_bar(): input rows =", nrow(data))
-    if (!all(c("Group","Indicator","PercentileRank") %in% names(data))) {
-      planet_log("plot_circular_bar(): WARNING missing expected columns in data:",
-                 paste(setdiff(c("Group","Indicator","PercentileRank"), names(data)), collapse = ", "))
+    if (!all(c("Group", "Indicator", "PercentileRank") %in% names(data))) {
+      planet_log(
+        "plot_circular_bar(): WARNING missing expected columns in data:",
+        paste(
+          setdiff(c("Group", "Indicator", "PercentileRank"), names(data)),
+          collapse = ", "
+        )
+      )
     }
   }
 
   d <- data %>% filter(!is.na(PercentileRank))
-  if (exclude_social) d <- d %>% filter(Group != "Social Development")
+  if (exclude_social) {
+    d <- d %>% filter(Group != "Social Development")
+  }
 
   if (planet_debug_enabled()) {
-    by_grp <- d %>% count(Group, name = "n_indicators") %>% arrange(desc(n_indicators))
-    planet_log_print("plot_circular_bar(): indicators by group after filtering:", by_grp)
+    by_grp <- d %>%
+      count(Group, name = "n_indicators") %>%
+      arrange(desc(n_indicators))
+    planet_log_print(
+      "plot_circular_bar(): indicators by group after filtering:",
+      by_grp
+    )
   }
 
   group_levels <- c("Agriculture", "Water", "Environment", "Climate change")
   group_colors <- c(
     "Agriculture" = "#8CD17E",
-    "Water"       = "#A0CBE8",
+    "Water" = "#A0CBE8",
     "Environment" = "#F1CE63",
     "Climate change" = "#F4B084"
   )
@@ -93,23 +107,46 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
     geom_bar(stat = "identity", width = 1, color = "white") +
     geom_point(
       aes(y = PercentileRank, fill = Group),
-      shape = 21, size = 11, stroke = 0.5, color = "white"
+      shape = 21,
+      size = 11,
+      stroke = 0.5,
+      color = "white"
     ) +
     geom_text(
-      aes(y = label_radius - 2, angle = angle, label = Indicator_wrapped, hjust = hjust),
-      size = label_size, lineheight = 0.95, show.legend = FALSE
+      aes(
+        y = label_radius - 2,
+        angle = angle,
+        label = Indicator_wrapped,
+        hjust = hjust
+      ),
+      size = label_size,
+      lineheight = 0.95,
+      show.legend = FALSE
     ) +
     geom_text(
       aes(y = PercentileRank, label = round(PercentileRank, 0)),
-      color = "black", fontface = "bold", size = 6
+      color = "black",
+      fontface = "bold",
+      size = 6
     ) +
     geom_segment(
-      aes(x = as.factor(id), xend = as.factor(id), y = PercentileRank + 9, yend = label_radius - 10),
-      inherit.aes = FALSE, color = "gray", linewidth = 0.4
+      aes(
+        x = as.factor(id),
+        xend = as.factor(id),
+        y = PercentileRank + 9,
+        yend = label_radius - 10
+      ),
+      inherit.aes = FALSE,
+      color = "gray",
+      linewidth = 0.4
     ) +
     coord_polar(start = 0) +
     ylim(-100, ymax + 6) +
-    scale_fill_manual(values = group_colors, limits = group_levels, drop = FALSE) +
+    scale_fill_manual(
+      values = group_colors,
+      limits = group_levels,
+      drop = FALSE
+    ) +
     theme_minimal(base_size = 14) +
     theme(
       legend.position = "right",
@@ -133,15 +170,19 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
 plot_single_group <- function(df_group) {
   if (planet_debug_enabled()) {
     grp <- unique(df_group$Group)
-    planet_log("plot_single_group(): group(s)=", paste(grp, collapse = ", "),
-               "rows=", nrow(df_group))
+    planet_log(
+      "plot_single_group(): group(s)=",
+      paste(grp, collapse = ", "),
+      "rows=",
+      nrow(df_group)
+    )
     na_bs <- sum(is.na(df_group$BenchmarkingScore))
     planet_log("plot_single_group(): NA BenchmarkingScore rows=", na_bs)
   }
 
   colors <- list(
     Agriculture = "#8CD17E",
-    Water       = "#A0CBE8",
+    Water = "#A0CBE8",
     Environment = "#F1CE63",
     `Climate change` = "#F4B084"
   )
@@ -149,7 +190,10 @@ plot_single_group <- function(df_group) {
   cl <- colors[[grp]]
   df_group <- df_group %>% filter(BenchmarkingScore != "N/A")
   df_group$BenchmarkingScore <- as.numeric(df_group$BenchmarkingScore) * 100
-  df_group$Indicator_wrapped <- stringr::str_wrap(df_group$Indicator, width = 18)
+  df_group$Indicator_wrapped <- stringr::str_wrap(
+    df_group$Indicator,
+    width = 18
+  )
 
   if (planet_debug_enabled()) {
     planet_log("plot_single_group(): usable indicators=", nrow(df_group))
@@ -174,7 +218,11 @@ plot_single_group <- function(df_group) {
       axis.title = element_blank(),
       panel.grid.minor = element_blank(),
       axis.text.x = element_text(
-        size = 10, face = "bold", vjust = 1.2, hjust = 1, angle = 0,
+        size = 10,
+        face = "bold",
+        vjust = 1.2,
+        hjust = 1,
+        angle = 0,
         margin = grid::unit(c(6, 0, 0, 0), "pt")
       ),
       plot.margin = grid::unit(rep(2, 4), "cm")
@@ -197,8 +245,8 @@ make_faceted_income_country_barchart <- function(
 ) {
   # IMPORTANT: underscore forms to match meta; labels are prettified later.
   wanted_sections <- c("agriculture", "water", "climate_change", "environment")
-  groups_keep     <- c("LMC", "UMC", "HIC", "LIC")
-  iso3            <- toupper(iso)
+  groups_keep <- c("LMC", "UMC", "HIC", "LIC")
+  iso3 <- toupper(iso)
 
   # Optional: include MIC/LMY in normalization pool to avoid non_na_count < 2
   series_for_norm <- c(groups_keep, "MIC", "LMY", iso3)
@@ -214,12 +262,19 @@ make_faceted_income_country_barchart <- function(
       mutate(sub_category_show = str_replace_all(sub_category_l, "_", " ")) %>%
       count(sub_category_show, name = "n_indicators") %>%
       arrange(desc(n_indicators))
-    planet_log_print("faceted: indicators kept by sub-category after meta filter:", kept_meta)
+    planet_log_print(
+      "faceted: indicators kept by sub-category after meta filter:",
+      kept_meta
+    )
 
     # Explicit signal if Climate change ends up with 0 after filter
-    n_clim <- kept_meta %>% filter(sub_category_show == "climate change") %>% pull(n_indicators)
+    n_clim <- kept_meta %>%
+      filter(sub_category_show == "climate change") %>%
+      pull(n_indicators)
     if (length(n_clim) == 0 || is.na(n_clim) || n_clim == 0) {
-      planet_log("faceted: Climate change has 0 indicators after meta filter (check sub_category values)")
+      planet_log(
+        "faceted: Climate change has 0 indicators after meta filter (check sub_category values)"
+      )
     }
   }
 
@@ -227,16 +282,24 @@ make_faceted_income_country_barchart <- function(
     inner_join(meta_sections, by = "indicator_code")
 
   # --- Determine series available for display & normalization
-  series_keep   <- c(groups_keep, iso3)
-  have_series   <- intersect(series_keep, names(comp_w))
+  series_keep <- c(groups_keep, iso3)
+  have_series <- intersect(series_keep, names(comp_w))
   have_for_norm <- intersect(series_for_norm, names(comp_w))
 
   if (length(have_series) < 2L) {
-    stop("Not enough series present (need at least the country and one income group).")
+    stop(
+      "Not enough series present (need at least the country and one income group)."
+    )
   }
   if (planet_debug_enabled()) {
-    planet_log("faceted: series available for display:", paste(have_series, collapse = ", "))
-    planet_log("faceted: series used for normalization:", paste(have_for_norm, collapse = ", "))
+    planet_log(
+      "faceted: series available for display:",
+      paste(have_series, collapse = ", ")
+    )
+    planet_log(
+      "faceted: series used for normalization:",
+      paste(have_for_norm, collapse = ", ")
+    )
   }
 
   # --- Long + robust normalization (requires >= 2 non-NA series per indicator)
@@ -252,14 +315,44 @@ make_faceted_income_country_barchart <- function(
       non_na_count = sum(!is.na(value)),
       v_min = suppressWarnings(min(value, na.rm = TRUE)),
       v_max = suppressWarnings(max(value, na.rm = TRUE)),
-      rng  = ifelse(is.finite(v_max - v_min), v_max - v_min, NA_real_),
+      rng = ifelse(is.finite(v_max - v_min), v_max - v_min, NA_real_),
       value_norm = dplyr::case_when(
-        non_na_count < 2      ~ NA_real_,
+        non_na_count < 2 ~ NA_real_,
         is.na(rng) | rng <= 0 ~ NA_real_,
-        TRUE                  ~ (value - v_min) / rng
+        TRUE ~ (value - v_min) / rng
       )
     ) %>%
     ungroup()
+
+  if (planet_debug_enabled()) {
+    # Detail for Environment: which indicators had how many non-NA series at normalization
+    env_detail <- comp_long %>%
+      dplyr::filter(.data$sub_category_l == "environment") %>%
+      dplyr::group_by(.data$indicator_code) %>%
+      dplyr::summarise(
+        non_na_count = unique(.data$non_na_count),
+        v_min = unique(.data$v_min),
+        v_max = unique(.data$v_max),
+        groups_non_na = paste0(
+          sort(unique(.data$group_code[!is.na(.data$value)])),
+          collapse = ", "
+        ),
+        groups_missing = paste0(
+          sort(setdiff(
+            unique(.data$group_code),
+            unique(.data$group_code[!is.na(.data$value)])
+          )),
+          collapse = ", "
+        ),
+        .groups = "drop"
+      ) %>%
+      dplyr::arrange(non_na_count, indicator_code)
+
+    planet_log_print(
+      "faceted: Environment per-indicator availability at selected years:",
+      env_detail
+    )
+  }
 
   # --- Only keep groups we display (plus country)
   comp_long_disp <- comp_long %>%
@@ -288,8 +381,10 @@ make_faceted_income_country_barchart <- function(
     mutate(group_code = factor(group_code, levels = present_order)) %>%
     ungroup() %>%
     mutate(
-      facet_label = sub_category_l %>% str_replace_all("_", " ") %>% str_to_title(),
-      fill_key    = if_else(group_code == iso3, "COUNTRY", facet_label)
+      facet_label = sub_category_l %>%
+        str_replace_all("_", " ") %>%
+        str_to_title(),
+      fill_key = if_else(group_code == iso3, "COUNTRY", facet_label)
     )
 
   # --- Diagnostics: normalization dropouts & NA bars
@@ -299,15 +394,21 @@ make_faceted_income_country_barchart <- function(
       group_by(sub_category_l) %>%
       summarise(
         indicators_with_data = n_distinct(indicator_code[!is.na(value_norm)]),
-        indicators_total     = n_distinct(indicator_code),
-        pct_dropped          = round(100 * (1 - indicators_with_data / pmax(indicators_total, 1)), 1),
+        indicators_total = n_distinct(indicator_code),
+        pct_dropped = round(
+          100 * (1 - indicators_with_data / pmax(indicators_total, 1)),
+          1
+        ),
         .groups = "drop"
       ) %>%
       arrange(desc(pct_dropped)) %>%
       mutate(sub_category = str_replace_all(sub_category_l, "_", " ")) %>%
       select(sub_category, indicators_with_data, indicators_total, pct_dropped)
 
-    planet_log_print("faceted: normalization drop-out by sub-category:", drop_summary)
+    planet_log_print(
+      "faceted: normalization drop-out by sub-category:",
+      drop_summary
+    )
 
     na_bars <- agg %>%
       mutate(is_na = is.na(agg_value)) %>%
@@ -320,19 +421,23 @@ make_faceted_income_country_barchart <- function(
   }
 
   facet_colors <- c(
-    "Agriculture"   = "#4CAF50",
-    "Climate Change"= "#F4A261",
-    "Environment"   = "#F4D35E",
-    "Water"         = "#5DA5DA"
+    "Agriculture" = "#4CAF50",
+    "Climate Change" = "#F4A261",
+    "Environment" = "#F4D35E",
+    "Water" = "#5DA5DA"
   )
   country_color <- "#E74C3C"
-  fill_values   <- c(facet_colors, COUNTRY = country_color)
+  fill_values <- c(facet_colors, COUNTRY = country_color)
 
   p <- ggplot(agg, aes(x = group_code, y = agg_value, fill = fill_key)) +
     geom_col(width = 0.75, color = "grey20", linewidth = 0.25, na.rm = TRUE) +
     geom_text(
-      aes(label = ifelse(is.na(agg_value), "", number(agg_value, accuracy = 0.01))),
-      vjust = -0.35, size = 3, na.rm = TRUE
+      aes(
+        label = ifelse(is.na(agg_value), "", number(agg_value, accuracy = 0.01))
+      ),
+      vjust = -0.35,
+      size = 3,
+      na.rm = TRUE
     ) +
     scale_fill_manual(values = fill_values, guide = "none") +
     facet_wrap(~facet_label, scales = "fixed", nrow = 1) +
@@ -344,7 +449,11 @@ make_faceted_income_country_barchart <- function(
     labs(
       x = NULL,
       y = "Normalized value (0–1; mean across indicators)",
-      title = paste0("Comparison by sub-category — ", iso3, " vs income aggregates"),
+      title = paste0(
+        "Comparison by sub-category — ",
+        iso3,
+        " vs income aggregates"
+      ),
       subtitle = "Per-indicator min–max across {LMC, UMC, HIC, LIC, (MIC, LMY for normalization), country}; bars are the mean across indicators"
     ) +
     theme_minimal(base_size = 12) +
