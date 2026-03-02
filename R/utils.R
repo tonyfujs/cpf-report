@@ -343,3 +343,13 @@ build_income_comparison <- function(
 
   out %>% arrange(indicator_code)
 }
+
+
+planet_debug_enabled <- function() {
+  isTRUE(getOption("planet.debug")) || Sys.getenv("PLANET_DEBUG", "0") == "1"
+}
+
+planet_log <- function(..., .sep = " ") {
+  if (planet_debug_enabled()) message("[planet] ", paste(..., sep = .sep))
+}
+
