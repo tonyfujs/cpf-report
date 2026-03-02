@@ -353,3 +353,145 @@ planet_log <- function(..., .sep = " ") {
   if (planet_debug_enabled()) message("[planet] ", paste(..., sep = .sep))
 }
 
+# Pretty tibble printer to logs (reuses your planet_debug_enabled/planet_log)
+planet_log_print <- function(title, x) {
+  if (!planet_debug_enabled()) return(invisible(NULL))
+  planet_log(title)
+  planet_log(paste(capture.output(print(x)), collapse = "\n"))
+  invisible(NULL)
+}
+
+.normalize_subcat <- function(x) {
+  x %>%
+    stringr::str_to_lower() %>%
+    stringr::str_replace_all("[^a-z0-9]+", "_") %>%
+    stringr::str_replace_all("_+", "_") %>%
+    stringr::str_replace("^_|_$", "")
+}
+
+#' Diagnose availability of Environment income-group aggregates (LMC/UMC/HIC/LIC)
+#' @export
+diagnose_environment_aggregates <- function(
+  board = NULL,
+  planet = NULL,
+  indicator_meta = NULL,
+  aggregates = c("LMC", "UMC", "HIC", "LIC")
+) {
+  if (is.null(board)) {
+    board <- tryCatch(get_board(), error = function(e) NULL)
+  }
+  if (is.null(planet)) {
+    if (is.null(board)) stop("diagnose_environment_aggregates(): no board and no planet provided.")
+    planet <- read_planet_pin(board)
+  }
+  if (is.null(indicator_meta)) {
+    indicator_meta <- get_indicator_meta(planet)
+  }
+
+  env_indicators <- indicator_meta %>%
+    dplyr::mutate(sub_category_norm = .normalize_subcat(.data$sub_category)) %>%
+    dplyr::filter(.data$sub_category_norm == "environment") %>%
+    dplyr::distinct(.data$indicator_code, .data$INDICATOR_NAME)
+
+  if (nrow(env_indicators) == 0) {
+    planet_log("diagnose_environment_aggregates(): No Environment indicators found in indicator_meta.")
+    return(list(
+      rows = tibble::tibble(),
+      coverage_by_year = tibble::tibble(),
+      aggregate_missing_rate = tibble::tibble(),
+      indicator_missing_rate = tibble::tibble(),
+      presence_matrix = tibble::tibble()
+    ))
+  }
+
+  planet_cy <- planet %>%
+    dplyr::mutate(
+      REF_AREA_ID = toupper(.data$REF_AREA_ID),
+      OBS_VALUE = suppressWarnings(as.numeric(.data$OBS_VALUE))
+    ) %>%
+    dplyr::group_by(.data$indicator_code, .data$REF_AREA_ID, .data$TIME_PERIOD) %>%
+    dplyr::summarise(OBS_VALUE = mean(.data$OBS_VALUE, na.rm = TRUE), .groups = "drop")
+
+  env_rows <- planet_cy %>%
+    dplyr::semi_join(env_indicators, by = "indicator_code") %>%
+    dplyr::filter(.data$REF_AREA_ID %in% aggregates) %>%
+    dplyr::left_join(env_indicators, by = "indicator_code") %>%
+    dplyr::select(.data$indicator_code, .data$INDICATOR_NAME, .data$TIME_PERIOD, .data$REF_AREA_ID, .data$OBS_VALUE) %>%
+    dplyr::arrange(.data$indicator_code, .data$TIME_PERIOD, .data$REF_AREA_ID)
+
+  if (nrow(env_rows) == 0) {
+    return(list(
+      rows = tibble::tibble(),
+      coverage_by_year = tibble::tibble(),
+      aggregate_missing_rate = tibble::tibble(),
+      indicator_missing_rate = tibble::tibble(),
+      presence_matrix = tibble::tibble()
+    ))
+  }
+
+  coverage_by_year <- env_rows %>%
+    dplyr::group_by(.data$indicator_code, .data$INDICATOR_NAME, .data$TIME_PERIOD) %>%
+    dplyr::summarise(
+      groups_present = dplyr::n_distinct(.data$REF_AREA_ID[!is.na(.data$OBS_VALUE)]),
+      groups_missing = 4L - groups_present,
+      missing_list   = paste(setdiff(aggregates, unique(.data$REF_AREA_ID[!is.na(.data$OBS_VALUE)])), collapse = ", "),
+      present_list   = paste(sort(unique(.data$REF_AREA_ID[!is.na(.data$OBS_VALUE)])), collapse = ", "),
+      .groups = "drop"
+    ) %>%
+    dplyr::arrange(.data$indicator_code, .data$TIME_PERIOD)
+
+  aggregate_missing_rate <- env_rows %>%
+    dplyr::mutate(has_val = !is.na(.data$OBS_VALUE)) %>%
+    tidyr::complete(.data$indicator_code, .data$TIME_PERIOD, .data$REF_AREA_ID = aggregates) %>%
+    dplyr::mutate(has_val = ifelse(is.na(.data$has_val), FALSE, .data$has_val)) %>%
+    dplyr::group_by(.data$REF_AREA_ID) %>%
+    dplyr::summarise(
+      n_total_cells = dplyr::n(),
+      n_missing = sum(!.data$has_val),
+      pct_missing = round(100 * .data$n_missing / .data$n_total_cells, 1),
+      .groups = "drop"
+    ) %>%
+    dplyr::arrange(dplyr::desc(.data$pct_missing), .data$REF_AREA_ID)
+
+  indicator_missing_rate <- env_rows %>%
+    dplyr::mutate(has_val = !is.na(.data$OBS_VALUE)) %>%
+    tidyr::complete(.data$indicator_code, .data$INDICATOR_NAME, .data$TIME_PERIOD, .data$REF_AREA_ID = aggregates) %>%
+    dplyr::mutate(has_val = ifelse(is.na(.data$has_val), FALSE, .data$has_val)) %>%
+    dplyr::group_by(.data$indicator_code, .data$INDICATOR_NAME) %>%
+    dplyr::summarise(
+      cells_total   = dplyr::n(),  # years × aggregates
+      cells_missing = sum(!.data$has_val),
+      pct_missing   = round(100 * .data$cells_missing / .data$cells_total, 1),
+      worst_offender = {
+        tmp <- dplyr::summarise(dplyr::cur_data(), m = sum(!.data$has_val), .by = .data$REF_AREA_ID)
+        paste(tmp$REF_AREA_ID[which.max(tmp$m)], collapse = ",")
+      },
+      .groups = "drop"
+    ) %>%
+    dplyr::arrange(dplyr::desc(.data$pct_missing), .data$indicator_code)
+
+  presence_matrix <- env_rows %>%
+    dplyr::mutate(has_val = !is.na(.data$OBS_VALUE)) %>%
+    tidyr::complete(.data$indicator_code, .data$INDICATOR_NAME, .data$TIME_PERIOD, .data$REF_AREA_ID = aggregates) %>%
+    dplyr::mutate(has_val = ifelse(is.na(.data$has_val), FALSE, .data$has_val)) %>%
+    dplyr::group_by(.data$indicator_code, .data$INDICATOR_NAME, .data$TIME_PERIOD) %>%
+    dplyr::summarise(
+      n_aggs_present = sum(.data$has_val),
+      missing_list = paste(setdiff(aggregates, .data$REF_AREA_ID[.data$has_val]), collapse = ", "),
+      .groups = "drop"
+    ) %>%
+    dplyr::arrange(.data$indicator_code, .data$TIME_PERIOD) %>%
+    tidyr::pivot_wider(
+      names_from = .data$TIME_PERIOD,
+      values_from = .data$n_aggs_present,
+      values_fill = 0
+    )
+
+  list(
+    rows = env_rows,
+    coverage_by_year = coverage_by_year,
+    aggregate_missing_rate = aggregate_missing_rate,
+    indicator_missing_rate = indicator_missing_rate,
+    presence_matrix = presence_matrix
+  )
+}
