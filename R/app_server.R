@@ -176,314 +176,314 @@ app_server <- function(input, output, session) {
     },
     res = 96
   )
-}
 
+  # ---- Debug (Environment Aggregates) Tab -------------------------------------
+  # We keep it self-contained and robust to missing DT package.
 
-# ---- Debug (Environment Aggregates) Tab -------------------------------------
-# We keep it self-contained and robust to missing DT package.
+  diag_res <- shiny::reactiveVal(NULL)
 
-diag_res <- shiny::reactiveVal(NULL)
-
-# Run diagnostics on click
-shiny::observeEvent(input$diag_run, {
-  withCallingHandlers(
-    {
-      # Respect selected income aggregates (default LMC/UMC/HIC/LIC)
-      aggs <- input$diag_aggregates
-      if (length(aggs) == 0) {
-        shiny::showNotification(
-          "Select at least one income aggregate.",
-          type = "warning"
+  # Run diagnostics on click
+  shiny::observeEvent(input$diag_run, {
+    withCallingHandlers(
+      {
+        # Respect selected income aggregates (default LMC/UMC/HIC/LIC)
+        aggs <- input$diag_aggregates
+        if (length(aggs) == 0) {
+          shiny::showNotification(
+            "Select at least one income aggregate.",
+            type = "warning"
+          )
+          return(NULL)
+        }
+        # Use existing board/planet/meta already loaded in server startup
+        res <- diagnose_environment_aggregates(
+          board = board,
+          planet = planet,
+          indicator_meta = indicator_meta,
+          aggregates = aggs
         )
+        diag_res(res)
+      },
+      error = function(e) {
+        shiny::showNotification(
+          paste("Diagnostics failed:", e$message),
+          type = "error",
+          duration = 8
+        )
+      }
+    )
+  })
+
+  # Helper: DT if available, else plain table
+  .render_table_or_dt <- function(
+    df,
+    rownames = FALSE,
+    options = list(pageLength = 10)
+  ) {
+    if (is.null(df) || nrow(df) == 0) {
+      return(shiny::tagList(tags$em("No data to display")))
+    }
+    if (requireNamespace("DT", quietly = TRUE)) {
+      DT::datatable(df, rownames = rownames, options = options, filter = "top")
+    } else {
+      shiny::tableOutput(NULL) # placeholder (we'll render below if no DT)
+    }
+  }
+
+  # Apply indicator regex + year range filter to a table that has TIME_PERIOD
+  .filter_by_inputs <- function(df, regex, yr_range) {
+    if (is.null(df) || nrow(df) == 0) {
+      return(df)
+    }
+    out <- df
+    # Filter by indicator regex if INDICATOR_NAME present
+    if (!is.null(regex) && nzchar(regex) && "INDICATOR_NAME" %in% names(out)) {
+      out <- dplyr::filter(
+        out,
+        grepl(regex, .data$INDICATOR_NAME, ignore.case = TRUE, perl = TRUE)
+      )
+    }
+    # Filter by year range if TIME_PERIOD present
+    if ("TIME_PERIOD" %in% names(out)) {
+      out <- dplyr::filter(
+        out,
+        .data$TIME_PERIOD >= yr_range[1],
+        .data$TIME_PERIOD <= yr_range[2]
+      )
+    }
+    out
+  }
+
+  # Update year slider to actual min/max after we have rows
+  shiny::observeEvent(diag_res(), {
+    res <- diag_res()
+    if (is.null(res) || nrow(res$rows) == 0) {
+      return()
+    }
+    yr_min <- suppressWarnings(min(res$rows$TIME_PERIOD, na.rm = TRUE))
+    yr_max <- suppressWarnings(max(res$rows$TIME_PERIOD, na.rm = TRUE))
+    if (is.finite(yr_min) && is.finite(yr_max) && yr_min < yr_max) {
+      shiny::updateSliderInput(
+        session,
+        "diag_year_range",
+        min = yr_min,
+        max = yr_max,
+        value = c(yr_min, yr_max)
+      )
+    }
+  })
+
+  # Summary text
+  output$diag_summary <- shiny::renderText({
+    res <- diag_res()
+    if (is.null(res)) {
+      return("Click 'Run diagnostics' to fetch data.")
+    }
+    n_rows <- nrow(res$rows)
+    n_inds <- dplyr::n_distinct(res$rows$indicator_code)
+    aggs <- paste(input$diag_aggregates, collapse = ", ")
+    top_miss <- if (
+      !is.null(res$aggregate_missing_rate) &&
+        nrow(res$aggregate_missing_rate) > 0
+    ) {
+      paste(
+        res$aggregate_missing_rate$REF_AREA_ID,
+        paste0(res$aggregate_missing_rate$pct_missing, "%"),
+        collapse = "  |  "
+      )
+    } else {
+      "n/a"
+    }
+    paste0(
+      "Environment aggregate rows: ",
+      n_rows,
+      "\n",
+      "Distinct Environment indicators: ",
+      n_inds,
+      "\n",
+      "Aggregates inspected: {",
+      aggs,
+      "}\n",
+      "Missingness by aggregate (descending): ",
+      top_miss
+    )
+  })
+
+  # Tables (use uiOutput so we can insert DT widgets if available)
+  output$diag_aggmiss_table <- shiny::renderUI({
+    res <- diag_res()
+    if (is.null(res)) {
+      return(tags$em("No results yet"))
+    }
+    df <- res$aggregate_missing_rate
+    if (requireNamespace("DT", quietly = TRUE)) {
+      DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
+    } else {
+      shiny::tableOutput("diag_aggmiss_plain")
+    }
+  })
+  if (!requireNamespace("DT", quietly = TRUE)) {
+    output$diag_aggmiss_plain <- shiny::renderTable({
+      res <- diag_res()
+      if (is.null(res)) {
         return(NULL)
       }
-      # Use existing board/planet/meta already loaded in server startup
-      res <- diagnose_environment_aggregates(
-        board = board,
-        planet = planet,
-        indicator_meta = indicator_meta,
-        aggregates = aggs
-      )
-      diag_res(res)
-    },
-    error = function(e) {
-      shiny::showNotification(
-        paste("Diagnostics failed:", e$message),
-        type = "error",
-        duration = 8
-      )
-    }
-  )
-})
+      res$aggregate_missing_rate
+    })
+  }
 
-# Helper: DT if available, else plain table
-.render_table_or_dt <- function(
-  df,
-  rownames = FALSE,
-  options = list(pageLength = 10)
-) {
-  if (is.null(df) || nrow(df) == 0) {
-    return(shiny::tagList(tags$em("No data to display")))
-  }
-  if (requireNamespace("DT", quietly = TRUE)) {
-    DT::datatable(df, rownames = rownames, options = options, filter = "top")
-  } else {
-    shiny::tableOutput(NULL) # placeholder (we'll render below if no DT)
-  }
-}
-
-# Apply indicator regex + year range filter to a table that has TIME_PERIOD
-.filter_by_inputs <- function(df, regex, yr_range) {
-  if (is.null(df) || nrow(df) == 0) {
-    return(df)
-  }
-  out <- df
-  # Filter by indicator regex if INDICATOR_NAME present
-  if (!is.null(regex) && nzchar(regex) && "INDICATOR_NAME" %in% names(out)) {
-    out <- dplyr::filter(
-      out,
-      grepl(regex, .data$INDICATOR_NAME, ignore.case = TRUE, perl = TRUE)
-    )
-  }
-  # Filter by year range if TIME_PERIOD present
-  if ("TIME_PERIOD" %in% names(out)) {
-    out <- dplyr::filter(
-      out,
-      .data$TIME_PERIOD >= yr_range[1],
-      .data$TIME_PERIOD <= yr_range[2]
-    )
-  }
-  out
-}
-
-# Update year slider to actual min/max after we have rows
-shiny::observeEvent(diag_res(), {
-  res <- diag_res()
-  if (is.null(res) || nrow(res$rows) == 0) {
-    return()
-  }
-  yr_min <- suppressWarnings(min(res$rows$TIME_PERIOD, na.rm = TRUE))
-  yr_max <- suppressWarnings(max(res$rows$TIME_PERIOD, na.rm = TRUE))
-  if (is.finite(yr_min) && is.finite(yr_max) && yr_min < yr_max) {
-    shiny::updateSliderInput(
-      session,
-      "diag_year_range",
-      min = yr_min,
-      max = yr_max,
-      value = c(yr_min, yr_max)
-    )
-  }
-})
-
-# Summary text
-output$diag_summary <- shiny::renderText({
-  res <- diag_res()
-  if (is.null(res)) {
-    return("Click 'Run diagnostics' to fetch data.")
-  }
-  n_rows <- nrow(res$rows)
-  n_inds <- dplyr::n_distinct(res$rows$indicator_code)
-  aggs <- paste(input$diag_aggregates, collapse = ", ")
-  top_miss <- if (
-    !is.null(res$aggregate_missing_rate) && nrow(res$aggregate_missing_rate) > 0
-  ) {
-    paste(
-      res$aggregate_missing_rate$REF_AREA_ID,
-      paste0(res$aggregate_missing_rate$pct_missing, "%"),
-      collapse = "  |  "
-    )
-  } else {
-    "n/a"
-  }
-  paste0(
-    "Environment aggregate rows: ",
-    n_rows,
-    "\n",
-    "Distinct Environment indicators: ",
-    n_inds,
-    "\n",
-    "Aggregates inspected: {",
-    aggs,
-    "}\n",
-    "Missingness by aggregate (descending): ",
-    top_miss
-  )
-})
-
-# Tables (use uiOutput so we can insert DT widgets if available)
-output$diag_aggmiss_table <- shiny::renderUI({
-  res <- diag_res()
-  if (is.null(res)) {
-    return(tags$em("No results yet"))
-  }
-  df <- res$aggregate_missing_rate
-  if (requireNamespace("DT", quietly = TRUE)) {
-    DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
-  } else {
-    shiny::tableOutput("diag_aggmiss_plain")
-  }
-})
-if (!requireNamespace("DT", quietly = TRUE)) {
-  output$diag_aggmiss_plain <- shiny::renderTable({
+  output$diag_cov_table <- shiny::renderUI({
     res <- diag_res()
     if (is.null(res)) {
-      return(NULL)
+      return(tags$em("No results yet"))
     }
-    res$aggregate_missing_rate
-  })
-}
-
-output$diag_cov_table <- shiny::renderUI({
-  res <- diag_res()
-  if (is.null(res)) {
-    return(tags$em("No results yet"))
-  }
-  df <- .filter_by_inputs(
-    res$coverage_by_year,
-    input$diag_indicator_search,
-    input$diag_year_range
-  )
-  if (requireNamespace("DT", quietly = TRUE)) {
-    DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
-  } else {
-    shiny::tableOutput("diag_cov_plain")
-  }
-})
-if (!requireNamespace("DT", quietly = TRUE)) {
-  output$diag_cov_plain <- shiny::renderTable({
-    res <- diag_res()
-    if (is.null(res)) {
-      return(NULL)
-    }
-    .filter_by_inputs(
+    df <- .filter_by_inputs(
       res$coverage_by_year,
       input$diag_indicator_search,
       input$diag_year_range
     )
+    if (requireNamespace("DT", quietly = TRUE)) {
+      DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
+    } else {
+      shiny::tableOutput("diag_cov_plain")
+    }
   })
-}
+  if (!requireNamespace("DT", quietly = TRUE)) {
+    output$diag_cov_plain <- shiny::renderTable({
+      res <- diag_res()
+      if (is.null(res)) {
+        return(NULL)
+      }
+      .filter_by_inputs(
+        res$coverage_by_year,
+        input$diag_indicator_search,
+        input$diag_year_range
+      )
+    })
+  }
 
-output$diag_indmiss_table <- shiny::renderUI({
-  res <- diag_res()
-  if (is.null(res)) {
-    return(tags$em("No results yet"))
-  }
-  df <- res$indicator_missing_rate
-  if (requireNamespace("DT", quietly = TRUE)) {
-    DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
-  } else {
-    shiny::tableOutput("diag_indmiss_plain")
-  }
-})
-if (!requireNamespace("DT", quietly = TRUE)) {
-  output$diag_indmiss_plain <- shiny::renderTable({
+  output$diag_indmiss_table <- shiny::renderUI({
     res <- diag_res()
     if (is.null(res)) {
-      return(NULL)
+      return(tags$em("No results yet"))
     }
-    res$indicator_missing_rate
+    df <- res$indicator_missing_rate
+    if (requireNamespace("DT", quietly = TRUE)) {
+      DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
+    } else {
+      shiny::tableOutput("diag_indmiss_plain")
+    }
   })
-}
+  if (!requireNamespace("DT", quietly = TRUE)) {
+    output$diag_indmiss_plain <- shiny::renderTable({
+      res <- diag_res()
+      if (is.null(res)) {
+        return(NULL)
+      }
+      res$indicator_missing_rate
+    })
+  }
 
-output$diag_presence_table <- shiny::renderUI({
-  res <- diag_res()
-  if (is.null(res)) {
-    return(tags$em("No results yet"))
-  }
-  df <- res$presence_matrix
-  if (requireNamespace("DT", quietly = TRUE)) {
-    DT::renderDataTable(DT::datatable(
-      df,
-      options = list(scrollX = TRUE, pageLength = 10)
-    ))
-  } else {
-    shiny::tableOutput("diag_presence_plain")
-  }
-})
-if (!requireNamespace("DT", quietly = TRUE)) {
-  output$diag_presence_plain <- shiny::renderTable({
+  output$diag_presence_table <- shiny::renderUI({
     res <- diag_res()
     if (is.null(res)) {
-      return(NULL)
+      return(tags$em("No results yet"))
     }
-    res$presence_matrix
+    df <- res$presence_matrix
+    if (requireNamespace("DT", quietly = TRUE)) {
+      DT::renderDataTable(DT::datatable(
+        df,
+        options = list(scrollX = TRUE, pageLength = 10)
+      ))
+    } else {
+      shiny::tableOutput("diag_presence_plain")
+    }
   })
-}
+  if (!requireNamespace("DT", quietly = TRUE)) {
+    output$diag_presence_plain <- shiny::renderTable({
+      res <- diag_res()
+      if (is.null(res)) {
+        return(NULL)
+      }
+      res$presence_matrix
+    })
+  }
 
-output$diag_rows_table <- shiny::renderUI({
-  res <- diag_res()
-  if (is.null(res)) {
-    return(tags$em("No results yet"))
-  }
-  df <- .filter_by_inputs(
-    res$rows,
-    input$diag_indicator_search,
-    input$diag_year_range
-  )
-  if (requireNamespace("DT", quietly = TRUE)) {
-    DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
-  } else {
-    shiny::tableOutput("diag_rows_plain")
-  }
-})
-if (!requireNamespace("DT", quietly = TRUE)) {
-  output$diag_rows_plain <- shiny::renderTable({
+  output$diag_rows_table <- shiny::renderUI({
     res <- diag_res()
     if (is.null(res)) {
-      return(NULL)
+      return(tags$em("No results yet"))
     }
-    .filter_by_inputs(
+    df <- .filter_by_inputs(
       res$rows,
       input$diag_indicator_search,
       input$diag_year_range
     )
+    if (requireNamespace("DT", quietly = TRUE)) {
+      DT::renderDataTable(DT::datatable(df, options = list(pageLength = 10)))
+    } else {
+      shiny::tableOutput("diag_rows_plain")
+    }
   })
-}
+  if (!requireNamespace("DT", quietly = TRUE)) {
+    output$diag_rows_plain <- shiny::renderTable({
+      res <- diag_res()
+      if (is.null(res)) {
+        return(NULL)
+      }
+      .filter_by_inputs(
+        res$rows,
+        input$diag_indicator_search,
+        input$diag_year_range
+      )
+    })
+  }
 
-# Downloads
-output$diag_download_rows <- shiny::downloadHandler(
-  filename = function() paste0("env_rows_", Sys.Date(), ".csv"),
-  content = function(file) {
-    res <- diag_res()
-    req(res)
-    utils::write.csv(res$rows, file, row.names = FALSE, na = "")
-  }
-)
-output$diag_download_cov <- shiny::downloadHandler(
-  filename = function() paste0("env_coverage_by_year_", Sys.Date(), ".csv"),
-  content = function(file) {
-    res <- diag_res()
-    req(res)
-    utils::write.csv(res$coverage_by_year, file, row.names = FALSE, na = "")
-  }
-)
-output$diag_download_aggmiss <- shiny::downloadHandler(
-  filename = function() {
-    paste0("env_aggregate_missing_rate_", Sys.Date(), ".csv")
-  },
-  content = function(file) {
-    res <- diag_res()
-    req(res)
-    utils::write.csv(
-      res$aggregate_missing_rate,
-      file,
-      row.names = FALSE,
-      na = ""
-    )
-  }
-)
-output$diag_download_indmiss <- shiny::downloadHandler(
-  filename = function() {
-    paste0("env_indicator_missing_rate_", Sys.Date(), ".csv")
-  },
-  content = function(file) {
-    res <- diag_res()
-    req(res)
-    utils::write.csv(
-      res$indicator_missing_rate,
-      file,
-      row.names = FALSE,
-      na = ""
-    )
-  }
-)
+  # Downloads
+  output$diag_download_rows <- shiny::downloadHandler(
+    filename = function() paste0("env_rows_", Sys.Date(), ".csv"),
+    content = function(file) {
+      res <- diag_res()
+      req(res)
+      utils::write.csv(res$rows, file, row.names = FALSE, na = "")
+    }
+  )
+  output$diag_download_cov <- shiny::downloadHandler(
+    filename = function() paste0("env_coverage_by_year_", Sys.Date(), ".csv"),
+    content = function(file) {
+      res <- diag_res()
+      req(res)
+      utils::write.csv(res$coverage_by_year, file, row.names = FALSE, na = "")
+    }
+  )
+  output$diag_download_aggmiss <- shiny::downloadHandler(
+    filename = function() {
+      paste0("env_aggregate_missing_rate_", Sys.Date(), ".csv")
+    },
+    content = function(file) {
+      res <- diag_res()
+      req(res)
+      utils::write.csv(
+        res$aggregate_missing_rate,
+        file,
+        row.names = FALSE,
+        na = ""
+      )
+    }
+  )
+  output$diag_download_indmiss <- shiny::downloadHandler(
+    filename = function() {
+      paste0("env_indicator_missing_rate_", Sys.Date(), ".csv")
+    },
+    content = function(file) {
+      res <- diag_res()
+      req(res)
+      utils::write.csv(
+        res$indicator_missing_rate,
+        file,
+        row.names = FALSE,
+        na = ""
+      )
+    }
+  )
+}
