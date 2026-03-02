@@ -93,7 +93,7 @@ app_server <- function(input, output, session) {
       selections = selections_r(),
       iso = iso_r(),
       indicator_meta = indicator_meta,
-      income_codes = c("LMC", "UMC", "HIC", "LIC", "MIC", "LMY")
+      income_codes = c("LMC", "UMC", "HIC", "LIC")
     )
   })
 

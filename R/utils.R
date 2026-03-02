@@ -286,13 +286,13 @@ compute_selected_years <- function(
 #' @param iso ISO3
 #' @param indicator_meta optional tibble to add INDICATOR_NAME
 #' @param income_codes character vector of aggregate codes to include
-#' @return tibble(indicator_code, selected_year, ISO, LMC, UMC, HIC, LIC, MIC, LMY, INDICATOR_NAME?)
+#' @return tibble(indicator_code, selected_year, ISO, LMC, UMC, HIC, LIC, INDICATOR_NAME?)
 build_income_comparison <- function(
   planet,
   selections,
   iso,
   indicator_meta = NULL,
-  income_codes = c("LMC", "UMC", "HIC", "LIC", "MIC", "LMY")
+  income_codes = c("LMC", "UMC", "HIC", "LIC")
 ) {
   stopifnot(all(c("indicator_code", "selected_year") %in% names(selections)))
   stopifnot(all(

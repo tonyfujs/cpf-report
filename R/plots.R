@@ -248,8 +248,7 @@ make_faceted_income_country_barchart <- function(
   groups_keep <- c("LMC", "UMC", "HIC", "LIC")
   iso3 <- toupper(iso)
 
-  # Optional: include MIC/LMY in normalization pool to avoid non_na_count < 2
-  series_for_norm <- c(groups_keep, "MIC", "LMY", iso3)
+  series_for_norm <- c(groups_keep, iso3)
 
   # --- Meta filter / section mapping ---
   meta_sections <- indicator_meta %>%
@@ -454,7 +453,7 @@ make_faceted_income_country_barchart <- function(
         iso3,
         " vs income aggregates"
       ),
-      subtitle = "Per-indicator min–max across {LMC, UMC, HIC, LIC, (MIC, LMY for normalization), country}; bars are the mean across indicators"
+      subtitle = "Per-indicator min–max across {LMC, UMC, HIC, LIC, country}; bars are the mean across indicators"
     ) +
     theme_minimal(base_size = 12) +
     theme(
