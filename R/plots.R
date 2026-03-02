@@ -176,12 +176,17 @@ make_faceted_income_country_barchart <- function(
   indicator_meta,
   iso
 ) {
-  wanted_sections <- c("agriculture", "water", "climate change", "environment")
+  wanted_sections <- c("agriculture", "water", "climate_change", "environment")
   groups_keep <- c("LMC", "UMC", "HIC", "LIC")
   iso3 <- toupper(iso)
 
   meta_sections <- indicator_meta %>%
-    mutate(sub_category_l = str_to_lower(sub_category)) %>%
+    mutate(
+      facet_label = sub_category_l %>%
+        str_replace_all("_", " ") %>%
+        str_to_title(),
+      fill_key = if_else(group_code == iso3, "COUNTRY", facet_label)
+    ) %>%
     filter(sub_category_l %in% wanted_sections) %>%
     select(indicator_code, sub_category_l)
 
