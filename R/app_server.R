@@ -83,7 +83,7 @@ app_server <- function(input, output, session) {
       countries = countries,
       iso = iso_r(),
       coverage_min = 80L,
-      fallback_year = 2010L
+      fallback_year = 2018L
     )
   })
 
