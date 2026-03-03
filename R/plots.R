@@ -370,7 +370,7 @@ make_faceted_income_country_barchart <- function(
     )
 
   # --- Order & aesthetics
-  desired_order <- c("HIC", iso3, "UMC", "LMC", "LIC")
+  desired_order <- c("HIC", "UMC", "LMC", "LIC", iso3)
   present_order <- c(
     desired_order[desired_order %in% unique(agg$group_code)],
     setdiff(unique(agg$group_code), desired_order)
