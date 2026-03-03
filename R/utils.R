@@ -233,47 +233,62 @@ compute_selected_years <- function(
   stopifnot(all(c("id", "region.value") %in% names(countries)))
 
   nonagg_iso <- countries %>%
-    filter(`region.value` != "Aggregates") %>%
-    transmute(REF_AREA_ID = toupper(id)) %>%
-    distinct()
+    dplyr::filter(.data$`region.value` != "Aggregates") %>%
+    dplyr::transmute(REF_AREA_ID = toupper(.data$id)) %>%
+    dplyr::distinct()
 
   planet_cy <- planet %>%
-    filter(!is.na(OBS_VALUE)) %>%
-    mutate(REF_AREA_ID = toupper(REF_AREA_ID)) %>%
-    group_by(indicator_code, REF_AREA_ID, TIME_PERIOD) %>%
-    summarise(OBS_VALUE = mean(OBS_VALUE, na.rm = TRUE), .groups = "drop")
+    dplyr::filter(!is.na(.data$OBS_VALUE)) %>%
+    dplyr::mutate(REF_AREA_ID = toupper(.data$REF_AREA_ID)) %>%
+    dplyr::group_by(
+      .data$indicator_code,
+      .data$REF_AREA_ID,
+      .data$TIME_PERIOD
+    ) %>%
+    dplyr::summarise(
+      OBS_VALUE = mean(.data$OBS_VALUE, na.rm = TRUE),
+      .groups = "drop"
+    )
 
   latest_year_tbl <- planet_cy %>%
-    filter(REF_AREA_ID == toupper(iso)) %>%
-    group_by(indicator_code) %>%
-    summarise(latest_year_for_country = max(TIME_PERIOD), .groups = "drop")
+    dplyr::filter(.data$REF_AREA_ID == toupper(iso)) %>%
+    dplyr::group_by(.data$indicator_code) %>%
+    dplyr::summarise(
+      latest_year_for_country = max(.data$TIME_PERIOD),
+      .groups = "drop"
+    )
 
   coverage_tbl <- planet_cy %>%
-    inner_join(nonagg_iso, by = "REF_AREA_ID") %>%
-    inner_join(latest_year_tbl, by = "indicator_code") %>%
-    filter(TIME_PERIOD == latest_year_for_country) %>%
-    group_by(indicator_code, latest_year_for_country) %>%
-    summarise(coverage_nonagg = n_distinct(REF_AREA_ID), .groups = "drop")
+    dplyr::inner_join(nonagg_iso, by = "REF_AREA_ID") %>%
+    dplyr::inner_join(latest_year_tbl, by = "indicator_code") %>%
+    dplyr::filter(.data$TIME_PERIOD == .data$latest_year_for_country) %>%
+    dplyr::group_by(.data$indicator_code, .data$latest_year_for_country) %>%
+    dplyr::summarise(
+      coverage_nonagg = dplyr::n_distinct(.data$REF_AREA_ID),
+      .groups = "drop"
+    )
 
   latest_year_tbl %>%
-    left_join(
+    dplyr::left_join(
       coverage_tbl,
       by = c("indicator_code", "latest_year_for_country")
     ) %>%
-    mutate(
-      selected_year = if_else(
-        !is.na(coverage_nonagg) & coverage_nonagg >= coverage_min,
-        latest_year_for_country,
-        fallback_year
+    dplyr::mutate(
+      selected_year = .data$latest_year_for_country,
+      use_window = dplyr::if_else(
+        !is.na(.data$coverage_nonagg) & .data$coverage_nonagg >= coverage_min,
+        "year", # enough country coverage → use annual aggregates
+        "post_2010_avg" # sparse coverage → use post-2010 averages (Option B)
       )
     ) %>%
-    select(
-      indicator_code,
-      selected_year,
-      latest_year_for_country,
-      coverage_nonagg
+    dplyr::select(
+      .data$indicator_code,
+      .data$selected_year,
+      .data$latest_year_for_country,
+      .data$coverage_nonagg,
+      .data$use_window
     ) %>%
-    arrange(indicator_code)
+    dplyr::arrange(.data$indicator_code)
 }
 
 # --- Build the comparison table used by plotting -----------------------------
@@ -287,6 +302,7 @@ compute_selected_years <- function(
 #' @param indicator_meta optional tibble to add INDICATOR_NAME
 #' @param income_codes character vector of aggregate codes to include
 #' @return tibble(indicator_code, selected_year, ISO, LMC, UMC, HIC, LIC, INDICATOR_NAME?)
+
 build_income_comparison <- function(
   planet,
   selections,
@@ -294,57 +310,147 @@ build_income_comparison <- function(
   indicator_meta = NULL,
   income_codes = c("LMC", "UMC", "HIC", "LIC")
 ) {
-  stopifnot(all(c("indicator_code", "selected_year") %in% names(selections)))
+  stopifnot(all(
+    c("indicator_code", "selected_year", "use_window") %in% names(selections)
+  ))
   stopifnot(all(
     c("indicator_code", "REF_AREA_ID", "TIME_PERIOD", "OBS_VALUE") %in%
       names(planet)
   ))
 
-  planet_cy <- planet %>%
-    filter(!is.na(OBS_VALUE)) %>%
-    mutate(REF_AREA_ID = toupper(REF_AREA_ID)) %>%
-    group_by(indicator_code, REF_AREA_ID, TIME_PERIOD) %>%
-    summarise(OBS_VALUE = mean(OBS_VALUE, na.rm = TRUE), .groups = "drop")
+  iso3 <- toupper(iso)
 
+  # Normalize once
+  planet_cy <- planet %>%
+    dplyr::filter(!is.na(.data$OBS_VALUE)) %>%
+    dplyr::mutate(
+      REF_AREA_ID = toupper(.data$REF_AREA_ID),
+      TIME_PERIOD = suppressWarnings(as.numeric(.data$TIME_PERIOD))
+    ) %>%
+    dplyr::group_by(
+      .data$indicator_code,
+      .data$REF_AREA_ID,
+      .data$TIME_PERIOD
+    ) %>%
+    dplyr::summarise(
+      OBS_VALUE = mean(.data$OBS_VALUE, na.rm = TRUE),
+      .groups = "drop"
+    )
+
+  # Country values (always at selected_year)
   country_vals <- selections %>%
-    left_join(
+    dplyr::left_join(
       planet_cy %>%
-        filter(REF_AREA_ID == toupper(iso)) %>%
-        rename(selected_year = TIME_PERIOD, !!toupper(iso) := OBS_VALUE),
+        dplyr::filter(.data$REF_AREA_ID == iso3) %>%
+        dplyr::rename(
+          selected_year = .data$TIME_PERIOD,
+          !!iso3 := .data$OBS_VALUE
+        ),
       by = c("indicator_code", "selected_year")
     ) %>%
-    select(indicator_code, selected_year, !!sym(toupper(iso)))
+    dplyr::select(
+      .data$indicator_code,
+      .data$selected_year,
+      !!rlang::sym(iso3),
+      .data$use_window
+    )
 
-  agg_vals_long <- planet_cy %>%
-    filter(REF_AREA_ID %in% income_codes) %>%
-    rename(group_code = REF_AREA_ID, value = OBS_VALUE)
+  # Prepare aggregate values depending on window
+  # Annual path
+  agg_annual <- planet_cy %>%
+    dplyr::filter(.data$REF_AREA_ID %in% income_codes) %>%
+    dplyr::rename(group_code = .data$REF_AREA_ID, value = .data$OBS_VALUE)
 
-  agg_vals <- selections %>%
-    inner_join(
-      agg_vals_long,
-      by = c("indicator_code", "selected_year" = "TIME_PERIOD")
+  # Fallback (post-2010) path: pull from rows labelled as such (if present)
+  has_window <- all(c("AGG_TYPE", "WINDOW") %in% names(planet))
+  agg_post2010 <- if (has_window) {
+    planet %>%
+      dplyr::mutate(REF_AREA_ID = toupper(.data$REF_AREA_ID)) %>%
+      dplyr::filter(
+        .data$REF_AREA_ID %in% income_codes,
+        .data$WINDOW == "post_2010_avg",
+        .data$TIME_PERIOD == 2010
+      ) %>% # sentinel year for the fallback block
+      dplyr::transmute(
+        indicator_code = .data$indicator_code,
+        selected_year = 2010,
+        group_code = .data$REF_AREA_ID,
+        value = .data$OBS_VALUE
+      )
+  } else {
+    planet[0, c("indicator_code", "selected_year", "group_code", "value")] # empty
+  }
+
+  # Build a single aggregates table keyed by (indicator_code, selected_year/group_code)
+  # For indicators using "year", pull from agg_annual at the selected_year.
+  # For indicators using "post_2010_avg", pull from agg_post2010 (selected_year hard-coded to 2010).
+  agg_from_annual <- selections %>%
+    dplyr::filter(.data$use_window == "year") %>%
+    dplyr::inner_join(
+      agg_annual,
+      by = "indicator_code"
     ) %>%
-    select(indicator_code, selected_year, group_code, value) %>%
-    distinct() %>%
-    pivot_wider(names_from = group_code, values_from = value)
+    dplyr::filter(.data$TIME_PERIOD == .data$selected_year) %>%
+    dplyr::select(
+      .data$indicator_code,
+      .data$selected_year,
+      .data$group_code,
+      .data$value
+    )
 
+  agg_from_post2010 <- selections %>%
+    dplyr::filter(.data$use_window == "post_2010_avg") %>%
+    dplyr::inner_join(
+      agg_post2010,
+      by = c("indicator_code", "selected_year") # selected_year = 2010 on agg_post2010
+    ) %>%
+    dplyr::select(
+      .data$indicator_code,
+      .data$selected_year,
+      .data$group_code,
+      .data$value
+    )
+
+  agg_vals <- dplyr::bind_rows(agg_from_annual, agg_from_post2010) %>%
+    dplyr::distinct(
+      .data$indicator_code,
+      .data$selected_year,
+      .data$group_code,
+      .data$value
+    )
+
+  # Wide layout for aggregates
+  agg_wide <- tidyr::pivot_wider(
+    agg_vals,
+    names_from = .data$group_code,
+    values_from = .data$value
+  ) %>%
+    dplyr::select(
+      .data$indicator_code,
+      .data$selected_year,
+      dplyr::all_of(income_codes)
+    )
+
+  # Final table
   out <- country_vals %>%
-    left_join(agg_vals, by = c("indicator_code", "selected_year"))
+    dplyr::left_join(agg_wide, by = c("indicator_code", "selected_year"))
 
   if (
     !is.null(indicator_meta) &&
       all(c("indicator_code", "INDICATOR_NAME") %in% names(indicator_meta))
   ) {
     out <- out %>%
-      left_join(
-        indicator_meta %>% distinct(indicator_code, INDICATOR_NAME),
+      dplyr::left_join(
+        indicator_meta %>%
+          dplyr::distinct(.data$indicator_code, .data$INDICATOR_NAME),
         by = "indicator_code"
       ) %>%
-      relocate(INDICATOR_NAME, .after = indicator_code)
+      dplyr::relocate(.data$INDICATOR_NAME, .after = .data$indicator_code)
   }
 
-  out %>% arrange(indicator_code)
+  out %>% dplyr::arrange(.data$indicator_code)
 }
+
 
 # --- Logging helpers ----------------------------------------------------------
 
