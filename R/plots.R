@@ -587,7 +587,7 @@ plot_indicator_normalized_iqr <- function(
 
   d <- tibble::as_tibble(data)
 
-  # Resolve polarity
+  # Resolve polarity: data$polarity > polarity_map[indicator_code] > +1
   if (!"polarity" %in% names(d)) {
     if (is.null(polarity_map)) {
       polarity_map <- numeric(0)
@@ -601,8 +601,9 @@ plot_indicator_normalized_iqr <- function(
     )
   }
 
-  # Map x-domain
+  # Map x-domain according to scale_mode (apply polarity here; no heavy math)
   if (scale_mode == "relative") {
+    # Inputs on [-1,1] BEFORE polarity
     d <- d %>%
       dplyr::mutate(
         x_val = .data$score_std_raw * .data$polarity,
@@ -615,6 +616,7 @@ plot_indicator_normalized_iqr <- function(
     x_limits <- c(-1, 1)
     draw_zero <- TRUE
   } else if (scale_mode == "absolute") {
+    # Inputs in [0,1] BEFORE polarity; flip by (1 - x) if negative-type
     d <- d %>%
       dplyr::mutate(
         x_val = dplyr::if_else(
@@ -639,12 +641,13 @@ plot_indicator_normalized_iqr <- function(
     x_limits <- c(0, 1)
     draw_zero <- FALSE
   } else {
-    # signed_absolute
+    # "signed_absolute"
+    # Inputs in [0,1] BEFORE polarity → positives to [0,+1], negatives to [-1,0]
     d <- d %>%
       dplyr::mutate(
         x_val = dplyr::case_when(
-          .data$polarity == 1 ~ .data$score_std_raw, # [0, +1]
-          .data$polarity == -1 ~ -(1 - .data$score_std_raw) # [-1,  0]
+          .data$polarity == 1 ~ .data$score_std_raw,
+          .data$polarity == -1 ~ -(1 - .data$score_std_raw)
         ),
         b25 = dplyr::case_when(
           .data$polarity == 1 ~ .data$band_p25_std_raw,
@@ -662,7 +665,7 @@ plot_indicator_normalized_iqr <- function(
     draw_zero <- TRUE
   }
 
-  # Clamp (display)
+  # Clamp for display only
   if (isTRUE(clamp)) {
     d <- d %>%
       dplyr::mutate(
@@ -679,7 +682,7 @@ plot_indicator_normalized_iqr <- function(
       )
   }
 
-  # Labels
+  # Indicator labels (wrap & optional prefix)
   ww <- if (label_compact) max(22, wrap_width - 6) else wrap_width
   d <- d %>%
     dplyr::mutate(
@@ -691,7 +694,7 @@ plot_indicator_normalized_iqr <- function(
       }
     )
 
-  # Order
+  # Ordering
   d <- d %>%
     dplyr::mutate(
       .order_key = dplyr::case_when(
@@ -726,8 +729,9 @@ plot_indicator_normalized_iqr <- function(
   band_half <- pmin(pmax(band_height, 0.04), 0.95) / 2
   marker_half <- pmin(pmax(marker_height, 0.05), 0.95) / 2
 
+  # Build plot
   p <- ggplot2::ggplot(d) +
-    # IQR band (thin)
+    # Shaded IQR band
     ggplot2::geom_rect(
       ggplot2::aes(
         xmin = .data$xmin,
@@ -740,7 +744,7 @@ plot_indicator_normalized_iqr <- function(
       color = NA,
       inherit.aes = FALSE
     ) +
-    # Divider at 0 when signed/relative
+    # Divider at x=0 for signed/relative modes
     {
       if (draw_zero) {
         ggplot2::geom_vline(
@@ -798,6 +802,15 @@ plot_indicator_normalized_iqr <- function(
         NULL
       },
       expand = ggplot2::expansion(mult = c(0.02, 0.02))
+    )
+
+  # --- Option A: add a labeled Y scale (labels show the indicator names) -----
+  y_levels <- levels(d$indicator_f)
+  p <- p +
+    ggplot2::scale_y_continuous(
+      breaks = seq_along(y_levels),
+      labels = y_levels,
+      expand = ggplot2::expansion(mult = c(0.02, 0.06))
     ) +
     ggplot2::labs(
       x = if (show_axis_title) {
@@ -820,6 +833,7 @@ plot_indicator_normalized_iqr <- function(
       subtitle = subtitle,
       caption = caption
     ) +
+    ggplot2::coord_cartesian(clip = "off") + # prevents long labels from being clipped
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
@@ -844,9 +858,9 @@ plot_indicator_normalized_iqr <- function(
       ),
       plot.title.position = "plot",
       plot.margin = if (margin_compact) {
-        grid::unit(c(4, 8, 4, 6), "pt")
+        grid::unit(c(4, 12, 4, 14), "pt")
       } else {
-        grid::unit(c(10, 12, 10, 12), "pt")
+        grid::unit(c(10, 16, 10, 18), "pt")
       }
     )
 
