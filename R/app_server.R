@@ -206,6 +206,72 @@ app_server <- function(input, output, session) {
     res = 96
   )
 
+  # --- Flower side-by-side (PLACEHOLDER) filtered by Sub-category --------------
+
+  # Placeholder builders for “relative” scoring — for now they just pass through.
+  # TODO: Replace these with benchmarked percentiles when the pipeline is ready.
+  .build_flower_region_placeholder <- function(df_circ) df_circ
+  .build_flower_income_placeholder <- function(df_circ) df_circ
+
+  # Reactive filter of the circular table by selected sub-category
+  flower_df_r <- shiny::reactive({
+    req(circular_tbl_r(), input$flower_subcat)
+    circular_tbl_r() %>%
+      dplyr::filter(.data$Group == input$flower_subcat)
+  })
+
+  output$plot_flower_region <- shiny::renderPlot(
+    {
+      df_sub <- flower_df_r()
+      shiny::validate(shiny::need(
+        nrow(df_sub) > 0,
+        paste("No", input$flower_subcat, "indicators available")
+      ))
+      df_reg <- .build_flower_region_placeholder(df_sub)
+
+      plot_circular_bar(
+        df_reg,
+        exclude_social = TRUE,
+        wrap_width = 20
+      ) +
+        ggplot2::labs(
+          title = paste0(
+            "Flower — ",
+            iso_r(),
+            " vs Region (PLACEHOLDER) — ",
+            input$flower_subcat
+          )
+        )
+    },
+    res = 96
+  )
+
+  output$plot_flower_income <- shiny::renderPlot(
+    {
+      df_sub <- flower_df_r()
+      shiny::validate(shiny::need(
+        nrow(df_sub) > 0,
+        paste("No", input$flower_subcat, "indicators available")
+      ))
+      df_inc <- .build_flower_income_placeholder(df_sub)
+
+      plot_circular_bar(
+        df_inc,
+        exclude_social = TRUE,
+        wrap_width = 20
+      ) +
+        ggplot2::labs(
+          title = paste0(
+            "Flower — ",
+            iso_r(),
+            " vs Income group (PLACEHOLDER) — ",
+            input$flower_subcat
+          )
+        )
+    },
+    res = 96
+  )
+
   # --- Single-plot per sub-category with toggle (Region vs Income group) -----
 
   .render_ref_plot <- function(df_group, iso3, subcat_label, ref_toggle_value) {

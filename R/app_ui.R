@@ -23,6 +23,48 @@ app_ui <- function(request) {
             "Circular (Percentiles)",
             shiny::plotOutput("plot_circular", height = "600px")
           ),
+          shiny::tabPanel(
+            "Flower (Region vs Income)",
+            # Sub-category toggle (applies to both flower plots below)
+            shiny::fluidRow(
+              shiny::column(
+                width = 12,
+                shiny::div(
+                  style = "margin-bottom: 6px;",
+                  shiny::radioButtons(
+                    inputId = "flower_subcat",
+                    label = "Sub-category",
+                    choices = c(
+                      "Agriculture",
+                      "Climate change",
+                      "Environment",
+                      "Water"
+                    ),
+                    selected = "Agriculture",
+                    inline = TRUE
+                  )
+                )
+              )
+            ),
+            shiny::fluidRow(
+              shiny::column(
+                width = 6,
+                shiny::h5("Flower — Country vs Region (PLACEHOLDER)"),
+                shiny::plotOutput("plot_flower_region", height = "620px")
+              ),
+              shiny::column(
+                width = 6,
+                shiny::h5("Flower — Country vs Income group (PLACEHOLDER)"),
+                shiny::plotOutput("plot_flower_income", height = "620px")
+              )
+            ),
+            shiny::div(
+              style = "margin-top: 8px; color: #666;",
+              shiny::em(
+                "Note: These are placeholder visuals."
+              )
+            )
+          ),
 
           # tabPanel(
           #   title = "Debug (Environment Aggregates)",
