@@ -143,7 +143,7 @@ app_server <- function(input, output, session) {
     paste0(
       "Indicators: ",
       dplyr::n_distinct(planet$indicator_code),
-      " | Countries in pin: ",
+      " | Countries in dataset: ",
       dplyr::n_distinct(planet$REF_AREA_ID)
     )
   })
