@@ -52,7 +52,7 @@ plot_circular_bar <- function(
   data,
   exclude_social = TRUE,
   wrap_width = NULL,
-  circle_scale = 0.9, # <---- shrink circle a bit by default
+  circle_scale = 0.7, # <---- shrink circle a bit by default
   legend_compact = TRUE,
   legend_position = "right"
 ) {
@@ -121,10 +121,11 @@ plot_circular_bar <- function(
   # Keep labels INSIDE by scaling everything inward
   label_radius <- circle_scale * label_radius0
   bar_ymax <- circle_scale * ymax
-  point_size <- 9 * circle_scale + 1.5 # scale points a touch
-  number_size <- 5 * circle_scale + 1
-  label_size <- max(2, min(4.2, 70 / max(n, 1))) * circle_scale
+  point_size <- 6 * circle_scale + 1.5 # scale points a touch
+  number_size <- 3 * circle_scale + 1
+  label_size <- max(2, min(4, 50 / max(n, 1))) * circle_scale
 
+  ylim_upper <- max(label_radius + pad_outer, ymax + 5)
   if (planet_debug_enabled()) {
     planet_log(
       "plot_circular_bar(): n=",
@@ -186,7 +187,7 @@ plot_circular_bar <- function(
       linewidth = 0.4
     ) +
     ggplot2::coord_polar(start = 0, clip = "on") + # keep text contained
-    ggplot2::ylim(-100 * circle_scale, label_radius + pad_outer) +
+    ggplot2::ylim(-100 * circle_scale, ylim_upper)
     ggplot2::scale_fill_manual(
       values = group_colors,
       limits = group_levels,
