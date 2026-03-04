@@ -287,7 +287,7 @@ plot_single_group <- function(df_group) {
         angle = 0,
         margin = grid::unit(c(6, 0, 0, 0), "pt")
       ),
-      plot.margin = grid::unit(c(0.5, 0.5, 0.5, 0.5), "lines")
+      plot.margin = grid::unit(c(2, 25, 2, 25), "pt")
     )
 }
 
