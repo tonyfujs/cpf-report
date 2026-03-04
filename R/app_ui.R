@@ -24,72 +24,72 @@ app_ui <- function(request) {
             shiny::plotOutput("plot_circular", height = "600px")
           ),
 
-          tabPanel(
-            title = "Debug (Environment Aggregates)",
-            sidebarLayout(
-              sidebarPanel(
-                checkboxGroupInput(
-                  "diag_aggregates",
-                  "Income aggregates to inspect",
-                  choices = c("LMC", "UMC", "HIC", "LIC"),
-                  selected = c("LMC", "UMC", "HIC", "LIC"),
-                  inline = TRUE
-                ),
-                textInput(
-                  "diag_indicator_search",
-                  "Filter indicators (regex; empty = all)",
-                  ""
-                ),
-                sliderInput(
-                  "diag_year_range",
-                  "Year range filter (applies to tables below)",
-                  min = 1960,
-                  max = 2030,
-                  value = c(1990, 2030),
-                  step = 1,
-                  sep = ""
-                ),
-                actionButton(
-                  "diag_run",
-                  "Run diagnostics",
-                  class = "btn-primary"
-                ),
-                br(),
-                tags$hr(),
-                strong("Downloads"),
-                br(),
-                downloadButton("diag_download_rows", "Raw rows (CSV)"),
-                downloadButton("diag_download_cov", "Coverage by year (CSV)"),
-                downloadButton(
-                  "diag_download_aggmiss",
-                  "Aggregate missingness (CSV)"
-                ),
-                downloadButton(
-                  "diag_download_indmiss",
-                  "Indicator missingness (CSV)"
-                )
-              ),
-              mainPanel(
-                h4("Summary"),
-                verbatimTextOutput("diag_summary"),
-                tags$hr(),
-                h4("Aggregate missingness across Environment indicator-years"),
-                uiOutput("diag_aggmiss_table"),
-                tags$hr(),
-                h4("Coverage by indicator-year"),
-                uiOutput("diag_cov_table"),
-                tags$hr(),
-                h4("Indicator-level missingness across groups & years"),
-                uiOutput("diag_indmiss_table"),
-                tags$hr(),
-                h4("Presence matrix (count of aggregates present)"),
-                uiOutput("diag_presence_table"),
-                tags$hr(),
-                h4("Raw Environment aggregate rows (filtered)"),
-                uiOutput("diag_rows_table")
-              )
-            )
-          ),
+          # tabPanel(
+          #   title = "Debug (Environment Aggregates)",
+          #   sidebarLayout(
+          #     sidebarPanel(
+          #       checkboxGroupInput(
+          #         "diag_aggregates",
+          #         "Income aggregates to inspect",
+          #         choices = c("LMC", "UMC", "HIC", "LIC"),
+          #         selected = c("LMC", "UMC", "HIC", "LIC"),
+          #         inline = TRUE
+          #       ),
+          #       textInput(
+          #         "diag_indicator_search",
+          #         "Filter indicators (regex; empty = all)",
+          #         ""
+          #       ),
+          #       sliderInput(
+          #         "diag_year_range",
+          #         "Year range filter (applies to tables below)",
+          #         min = 1960,
+          #         max = 2030,
+          #         value = c(1990, 2030),
+          #         step = 1,
+          #         sep = ""
+          #       ),
+          #       actionButton(
+          #         "diag_run",
+          #         "Run diagnostics",
+          #         class = "btn-primary"
+          #       ),
+          #       br(),
+          #       tags$hr(),
+          #       strong("Downloads"),
+          #       br(),
+          #       downloadButton("diag_download_rows", "Raw rows (CSV)"),
+          #       downloadButton("diag_download_cov", "Coverage by year (CSV)"),
+          #       downloadButton(
+          #         "diag_download_aggmiss",
+          #         "Aggregate missingness (CSV)"
+          #       ),
+          #       downloadButton(
+          #         "diag_download_indmiss",
+          #         "Indicator missingness (CSV)"
+          #       )
+          #     ),
+          #     mainPanel(
+          #       h4("Summary"),
+          #       verbatimTextOutput("diag_summary"),
+          #       tags$hr(),
+          #       h4("Aggregate missingness across Environment indicator-years"),
+          #       uiOutput("diag_aggmiss_table"),
+          #       tags$hr(),
+          #       h4("Coverage by indicator-year"),
+          #       uiOutput("diag_cov_table"),
+          #       tags$hr(),
+          #       h4("Indicator-level missingness across groups & years"),
+          #       uiOutput("diag_indmiss_table"),
+          #       tags$hr(),
+          #       h4("Presence matrix (count of aggregates present)"),
+          #       uiOutput("diag_presence_table"),
+          #       tags$hr(),
+          #       h4("Raw Environment aggregate rows (filtered)"),
+          #       uiOutput("diag_rows_table")
+          #     )
+          #   )
+          # ),
           shiny::tabPanel(
             "Polar by Sub-category",
             shiny::tabsetPanel(
