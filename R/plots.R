@@ -52,7 +52,7 @@ plot_circular_bar <- function(
   data,
   exclude_social = TRUE,
   wrap_width = NULL,
-  circle_scale = 0.92, # <---- shrink circle a bit by default
+  circle_scale = 0.7, # <---- shrink circle a bit by default
   legend_compact = TRUE,
   legend_position = "right"
 ) {
