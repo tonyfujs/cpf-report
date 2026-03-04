@@ -52,7 +52,7 @@ plot_circular_bar <- function(
   data,
   exclude_social = TRUE,
   wrap_width = NULL,
-  circle_scale = 0.7, # <---- shrink circle a bit by default
+  circle_scale = 0.75, # <---- shrink circle a bit by default
   legend_compact = TRUE,
   legend_position = "right"
 ) {
@@ -121,8 +121,8 @@ plot_circular_bar <- function(
   # Keep labels INSIDE by scaling everything inward
   label_radius <- circle_scale * label_radius0
   bar_ymax <- circle_scale * ymax
-  point_size <- 6 * circle_scale + 1.5 # scale points a touch
-  number_size <- 3 * circle_scale + 1
+  point_size <- 6 * circle_scale + 1.5
+  number_size <- 2 * circle_scale + 0.5
   label_size <- max(2, min(4, 50 / max(n, 1))) * circle_scale
 
   ylim_upper <- max(label_radius + pad_outer, ymax + 5)
