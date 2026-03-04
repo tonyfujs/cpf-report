@@ -219,16 +219,17 @@ app_server <- function(input, output, session) {
 
     plot_indicator_normalized_iqr(
       data = df_std,
+      scale_mode = "signed_absolute",
       polarity_map = NULL,
       title = title_txt,
-      subtitle = "PLACEHOLDER: absolute achievement scale (0–1, higher is better). Band is peer IQR; polarity applied in plot.",
+      subtitle = "PLACEHOLDER: absolute achievement",
       sort_by = "score_desc",
       group_colors = group_colors,
       # Absolute mode, thicker bars, thinner band than before:
       scale_mode = "absolute",
       bar_as_rect = TRUE,
-      bar_height = 0.22,
-      band_height = 0.34,
+      bar_height = 0.18,
+      band_height = 0.36,
       band_alpha = 0.28,
       show_points = TRUE,
       # Clean axis
