@@ -78,6 +78,38 @@ slugify_name <- function(indicator_name) {
     str_remove("^_|_$")
 }
 
+# Map WBG_Countries$region.value to planet regional aggregate codes
+# @return scalar region code like "EAS","ECS","LCN","MEA","NAC","SAS","SSA" or NA
+get_region_code_for_iso <- function(iso3, countries) {
+  stopifnot(all(c("id", "region.value") %in% names(countries)))
+  iso3 <- toupper(iso3)
+
+  region_name <- countries %>%
+    dplyr::filter(toupper(.data$id) == iso3) %>%
+    dplyr::pull(.data$`region.value`) %>%
+    {
+      if (length(.) == 0) NA_character_ else .[[1]]
+    }
+
+  if (is.na(region_name) || region_name == "Aggregates") {
+    return(NA_character_)
+  }
+
+  # Canonical WB region names to planet aggregate codes
+  region_map <- c(
+    "East Asia & Pacific" = "EAS",
+    "Europe & Central Asia" = "ECS",
+    "Latin America & Caribbean" = "LCN",
+    "Middle East & North Africa" = "MEA",
+    "North America" = "NAC",
+    "South Asia" = "SAS",
+    "Sub-Saharan Africa" = "SSA"
+  )
+
+  code <- unname(region_map[region_name])
+  if (is.na(code)) NA_character_ else code
+}
+
 compute_benchmark_metrics <- function(obs_values, country_value) {
   obs_values <- obs_values[!is.na(obs_values)]
   if (length(obs_values) == 0 || is.na(country_value)) {

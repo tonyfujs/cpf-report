@@ -174,6 +174,41 @@ app_server <- function(input, output, session) {
     )
   })
 
+  # Extend income comparison with a region aggregate column (placeholder for now)
+  comparison_with_region_r <- shiny::reactive({
+    cmp <- comparison_r()
+    req(cmp, nrow(cmp) > 0)
+
+    # region code for the selected country
+    reg_code <- get_region_code_for_iso(iso_r(), countries)
+
+    # If no region found, just pass-through (plot will still show 4 income + country)
+    if (is.na(reg_code) || !nzchar(reg_code)) {
+      attr(cmp, "region_code") <- NA_character_
+      return(cmp)
+    }
+
+    # If region column already present (later when you have real aggregates), keep it
+    if (!(reg_code %in% names(cmp))) {
+      # Placeholder: mean of income aggregates per row (ignore NA)
+      # NOTE: If all four are NA for a row, result will be NA (that bar will be absent for that indicator)
+      income_cols <- c("LMC", "UMC", "HIC", "LIC")
+      missing_income <- setdiff(income_cols, names(cmp))
+      if (length(missing_income) > 0) {
+        # Be explicit: if the base comparison somehow lacks an income column, create it as NA
+        for (mc in missing_income) {
+          cmp[[mc]] <- NA_real_
+        }
+      }
+      cmp[[reg_code]] <- rowMeans(cmp[, income_cols], na.rm = TRUE)
+      # When all NA, rowMeans returns NaN; convert to NA
+      cmp[[reg_code]][is.nan(cmp[[reg_code]])] <- NA_real_
+    }
+
+    attr(cmp, "region_code") <- reg_code
+    cmp
+  })
+
   circular_tbl_r <- shiny::reactive({
     process_planet_indicators(
       country_code = iso_r(),
@@ -186,7 +221,7 @@ app_server <- function(input, output, session) {
   output$plot_faceted <- shiny::renderPlot(
     {
       res <- make_faceted_income_country_barchart(
-        comparison = comparison_r(),
+        comparison = comparison_with_region_r(), # <-- now includes region column
         indicator_meta = indicator_meta,
         iso = iso_r()
       )
@@ -194,7 +229,6 @@ app_server <- function(input, output, session) {
     },
     res = 96
   )
-
   output$plot_circular <- shiny::renderPlot(
     {
       plot_circular_bar(

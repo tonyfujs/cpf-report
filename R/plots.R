@@ -310,6 +310,21 @@ make_faceted_income_country_barchart <- function(
   groups_keep <- c("LMC", "UMC", "HIC", "LIC")
   iso3 <- toupper(iso)
 
+  # Detect if there's an extra aggregate (e.g., the region code like "LCN") present in the comparison
+  known_cols <- c(
+    "indicator_code",
+    "selected_year",
+    "INDICATOR_NAME",
+    iso3,
+    groups_keep
+  )
+  extra_aggs <- setdiff(names(comparison), known_cols)
+
+  # We only expect at most one region aggregate here, but support >1 gracefully
+  if (length(extra_aggs) > 0) {
+    groups_keep <- c(groups_keep, extra_aggs)
+  }
+
   series_for_norm <- c(groups_keep, iso3)
 
   # --- Meta filter / section mapping ---
@@ -432,11 +447,15 @@ make_faceted_income_country_barchart <- function(
     )
 
   # --- Order & aesthetics
-  desired_order <- c("HIC", "UMC", "LMC", "LIC", iso3)
+  income_order <- c("HIC", "UMC", "LMC", "LIC")
+  extras_order <- setdiff(groups_keep, income_order) # likely the region code(s)
+  desired_order <- c(income_order, extras_order, iso3)
+
   present_order <- c(
     desired_order[desired_order %in% unique(agg$group_code)],
     setdiff(unique(agg$group_code), desired_order)
   )
+
   agg <- agg %>%
     group_by(sub_category_l) %>%
     mutate(group_code = factor(group_code, levels = present_order)) %>%
