@@ -101,15 +101,10 @@ get_region_code_for_iso <- function(iso3, countries) {
     return(NA_character_)
   }
 
-  # Extract region name and id, robust to flattened vs nested schema
-  region_value <- NA_character_
+  # Extract region id, robust to flattened vs nested schema
   region_id <- NA_character_
 
-  # Case 1: flattened columns like region.value / region.id
-  if ("region.value" %in% names(row)) {
-    region_value <- row[["region.value"]]
-    if (is.character(region_value)) region_value <- trimws(region_value)
-  }
+  # Case 1: flattened column like region.id
   if ("region.id" %in% names(row)) {
     region_id <- row[["region.id"]]
     if (is.character(region_id)) region_id <- trimws(region_id)
@@ -119,49 +114,26 @@ get_region_code_for_iso <- function(iso3, countries) {
   if (("region" %in% names(row)) && is.list(row$region)) {
     r <- row$region[[1]]
     if (is.list(r)) {
-      if (!is.null(r$value) && is.character(r$value)) {
-        region_value <- trimws(r$value)
-      }
       if (!is.null(r$id) && is.character(r$id)) {
         region_id <- trimws(r$id)
       }
     }
   }
 
-  # Normalize common variants in value
-  norm <- function(x) {
-    x <- trimws(tolower(as.character(x)))
-    x <- gsub("\\s+", " ", x)
-    x
-  }
-  region_value_norm <- norm(region_value)
-
-  # Map by region "value" (human label) first
-  value_to_code <- c(
-    "east asia & pacific" = "EAS",
-    "europe & central asia" = "ECS",
-    "latin america & caribbean" = "LCN",
-    "middle east & north africa" = "MEA",
-    "north america" = "NAC",
-    "south asia" = "SAS",
-    "sub-saharan africa" = "SSA"
+  # Map by region "id" only
+  id_to_code <- c(
+    "EAS" = "EAS",
+    "ECS" = "ECS",
+    "LCN" = "LCN",
+    "MEA" = "MEA",
+    "NAC" = "NAC",
+    "SAS" = "SAS",
+    "SSF" = "SSA"
   )
-  code <- unname(value_to_code[region_value_norm])
 
-  # Fallback: map by region "id" from the Countries API (e.g., SSF -> SSA)
-  if (is.na(code) || length(code) == 0) {
-    id_to_code <- c(
-      "EAS" = "EAS",
-      "ECS" = "ECS",
-      "LCN" = "LCN",
-      "MEA" = "MEA",
-      "NAC" = "NAC",
-      "SAS" = "SAS",
-      "SSF" = "SSA" # Sub-Saharan Africa (WB region id) -> SSA (planet aggregate code)
-    )
-    if (!is.na(region_id) && nzchar(region_id)) {
-      code <- unname(id_to_code[toupper(region_id)])
-    }
+  code <- NA_character_
+  if (!is.na(region_id) && nzchar(region_id)) {
+    code <- unname(id_to_code[toupper(region_id)])
   }
 
   # Final guard
