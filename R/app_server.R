@@ -251,10 +251,8 @@ app_server <- function(input, output, session) {
       plot_single_group(df_for_plot) +
         ggplot2::labs(
           title = paste0(
-            "Flower — ",
             iso_r(),
             " vs Region",
-            input$flower_subcat
           )
         )
     },
@@ -276,10 +274,8 @@ app_server <- function(input, output, session) {
       plot_single_group(df_for_plot) +
         ggplot2::labs(
           title = paste0(
-            "Flower — ",
             iso_r(),
             " vs Income group",
-            input$flower_subcat
           )
         )
     },

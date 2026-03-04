@@ -44,13 +44,11 @@ app_ui <- function(request) {
             shiny::fluidRow(
               shiny::column(
                 width = 6,
-                shiny::h5("Flower — Country vs Region (PLACEHOLDER)"),
-                shiny::plotOutput("plot_flower_region", height = "560px") # adjust if needed
+                shiny::plotOutput("plot_flower_region", height = "660px")
               ),
               shiny::column(
                 width = 6,
-                shiny::h5("Flower — Country vs Income group (PLACEHOLDER)"),
-                shiny::plotOutput("plot_flower_income", height = "560px")
+                shiny::plotOutput("plot_flower_income", height = "660px")
               )
             ),
             shiny::div(
