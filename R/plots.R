@@ -532,22 +532,21 @@ make_faceted_income_country_barchart <- function(
 #         negative (polarity=-1): x = - (1 - A)      in [-1,  0]
 #     Band is mapped the same way (p25, p75).
 #
-#
-# Required columns in `data`:
-#   indicator_code, indicator_label, score_std_raw, band_p25_std_raw, band_p75_std_raw
+# Visual:
+#   - Shaded band = peer IQR (p25–p75) mapped to the x-domain
+#   - Country marker = thick line at the country x-position (no dot)
 #
 plot_indicator_normalized_iqr <- function(
   data,
   polarity_map = NULL,
   title = NULL,
-  subtitle = NULL,
+  subtitle = "Shaded band shows peer interquartile range (p25–p75).",
   caption = NULL,
   sort_by = c("score_desc", "abs_desc", "alpha", "as_is"),
   wrap_width = 32,
   clamp = TRUE,
   # Colors
-  better_color = "#2E8B57",
-  worse_color = "#D96666",
+  marker_color = "#2E8B57",
   zero_line_color = "grey55",
   group_colors = NULL,
   # Axis/labels
@@ -557,19 +556,18 @@ plot_indicator_normalized_iqr <- function(
   title_compact = TRUE,
   margin_compact = TRUE,
   label_prefix = NULL,
-  # Scale mode (NEW option "signed_absolute")
+  # Scale mode
   scale_mode = c("signed_absolute", "absolute", "relative"),
-  # Geometry thickness
-  bar_as_rect = TRUE,
-  bar_height = 0.24, # thicker than before
-  bar_linewidth = 3.2, # used only when bar_as_rect = FALSE
-  band_height = 0.32, # thinner than before but still > bar_height
+  # Geometry thickness / styles
+  band_height = 0.24, # thinner
   band_alpha = 0.26,
-  show_points = TRUE,
-  point_size = 2.6,
-  show_zero_line = NULL # default depends on scale_mode
+  marker_height = 0.34, # thicker than band
+  marker_type = c("tick", "hline"), # "tick" = vertical stroke; "hline" = short horizontal capsule
+  marker_halfwidth = 0.025, # used only when marker_type = "hline"
+  show_points = FALSE
 ) {
   scale_mode <- match.arg(scale_mode)
+  marker_type <- match.arg(marker_type)
   sort_by <- match.arg(sort_by)
 
   required_cols <- c(
@@ -603,12 +601,11 @@ plot_indicator_normalized_iqr <- function(
     )
   }
 
-  # Map to plotting x-domain depending on mode
+  # Map x-domain
   if (scale_mode == "relative") {
-    # Inputs on [-1,1] BEFORE polarity
     d <- d %>%
       dplyr::mutate(
-        score = .data$score_std_raw * .data$polarity,
+        x_val = .data$score_std_raw * .data$polarity,
         band_min_raw = pmin(.data$band_p25_std_raw, .data$band_p75_std_raw) *
           .data$polarity,
         band_max_raw = pmax(.data$band_p25_std_raw, .data$band_p75_std_raw) *
@@ -616,75 +613,69 @@ plot_indicator_normalized_iqr <- function(
       )
     clamp_fun <- function(x) pmax(pmin(x, 1), -1)
     x_limits <- c(-1, 1)
-    draw_zero <- if (is.null(show_zero_line)) TRUE else isTRUE(show_zero_line)
+    draw_zero <- TRUE
   } else if (scale_mode == "absolute") {
-    # Inputs in [0,1] BEFORE polarity; higher is better after flip by (1 - x) when polarity=-1
     d <- d %>%
       dplyr::mutate(
-        score = dplyr::if_else(
+        x_val = dplyr::if_else(
           .data$polarity == -1,
           1 - .data$score_std_raw,
           .data$score_std_raw
         ),
-        band_a = dplyr::if_else(
+        a25 = dplyr::if_else(
           .data$polarity == -1,
           1 - .data$band_p25_std_raw,
           .data$band_p25_std_raw
         ),
-        band_b = dplyr::if_else(
+        a75 = dplyr::if_else(
           .data$polarity == -1,
           1 - .data$band_p75_std_raw,
           .data$band_p75_std_raw
         ),
-        band_min_raw = pmin(.data$band_a, .data$band_b),
-        band_max_raw = pmax(.data$band_a, .data$band_b)
+        band_min_raw = pmin(.data$a25, .data$a75),
+        band_max_raw = pmax(.data$a25, .data$a75)
       )
     clamp_fun <- function(x) pmax(pmin(x, 1), 0)
     x_limits <- c(0, 1)
-    draw_zero <- if (is.null(show_zero_line)) FALSE else isTRUE(show_zero_line)
+    draw_zero <- FALSE
   } else {
-    # scale_mode == "signed_absolute"
-    # Inputs in [0,1] BEFORE polarity. Place positives on right half, negatives on left half,
-    # with better performance to the RIGHT in each half.
+    # signed_absolute
     d <- d %>%
       dplyr::mutate(
-        score = dplyr::case_when(
+        x_val = dplyr::case_when(
           .data$polarity == 1 ~ .data$score_std_raw, # [0, +1]
           .data$polarity == -1 ~ -(1 - .data$score_std_raw) # [-1,  0]
         ),
-        # Map band p25/p75 similarly
-        band_p25_map = dplyr::case_when(
+        b25 = dplyr::case_when(
           .data$polarity == 1 ~ .data$band_p25_std_raw,
           .data$polarity == -1 ~ -(1 - .data$band_p25_std_raw)
         ),
-        band_p75_map = dplyr::case_when(
+        b75 = dplyr::case_when(
           .data$polarity == 1 ~ .data$band_p75_std_raw,
           .data$polarity == -1 ~ -(1 - .data$band_p75_std_raw)
         ),
-        band_min_raw = pmin(.data$band_p25_map, .data$band_p75_map),
-        band_max_raw = pmax(.data$band_p25_map, .data$band_p75_map)
+        band_min_raw = pmin(.data$b25, .data$b75),
+        band_max_raw = pmax(.data$b25, .data$b75)
       )
     clamp_fun <- function(x) pmax(pmin(x, 1), -1)
     x_limits <- c(-1, 1)
-    draw_zero <- if (is.null(show_zero_line)) TRUE else isTRUE(show_zero_line)
+    draw_zero <- TRUE
   }
 
-  # Clamp for display
+  # Clamp (display)
   if (isTRUE(clamp)) {
     d <- d %>%
       dplyr::mutate(
-        score_clamped = clamp_fun(.data$score),
-        band_xmin = clamp_fun(.data$band_min_raw),
-        band_xmax = clamp_fun(.data$band_max_raw),
-        clipped = (.data$score != .data$score_clamped)
+        x = clamp_fun(.data$x_val),
+        xmin = clamp_fun(.data$band_min_raw),
+        xmax = clamp_fun(.data$band_max_raw)
       )
   } else {
     d <- d %>%
       dplyr::mutate(
-        score_clamped = .data$score,
-        band_xmin = .data$band_min_raw,
-        band_xmax = .data$band_max_raw,
-        clipped = FALSE
+        x = .data$x_val,
+        xmin = .data$band_min_raw,
+        xmax = .data$band_max_raw
       )
   }
 
@@ -704,8 +695,8 @@ plot_indicator_normalized_iqr <- function(
   d <- d %>%
     dplyr::mutate(
       .order_key = dplyr::case_when(
-        sort_by == "score_desc" ~ -(.data$score_clamped),
-        sort_by == "abs_desc" ~ -abs(.data$score_clamped),
+        sort_by == "score_desc" ~ -(.data$x),
+        sort_by == "abs_desc" ~ -abs(.data$x),
         sort_by == "alpha" ~ 0,
         TRUE ~ dplyr::row_number()
       )
@@ -721,7 +712,7 @@ plot_indicator_normalized_iqr <- function(
       indicator_f = forcats::fct_rev(factor(.data$indicator_wrapped))
     )
 
-  # Colors
+  # Colors for bands by Group
   has_group <- "Group" %in% names(d)
   if (!has_group) {
     d$Group <- "All"
@@ -732,22 +723,15 @@ plot_indicator_normalized_iqr <- function(
     d$band_fill <- "#A0CBE8"
   }
 
-  # In "relative" mode use diverging bar colors; in absolute/signed_absolute we can use 1 color
-  d$bar_col <- if (scale_mode == "relative") {
-    ifelse(d$score_clamped >= 0, better_color, worse_color)
-  } else {
-    better_color
-  }
-
-  band_half <- pmin(pmax(band_height, 0.05), 0.95) / 2
-  bar_half <- pmin(pmax(bar_height, 0.03), band_height - 0.02) / 2
+  band_half <- pmin(pmax(band_height, 0.04), 0.95) / 2
+  marker_half <- pmin(pmax(marker_height, 0.05), 0.95) / 2
 
   p <- ggplot2::ggplot(d) +
-    # IQR band (thinner than before, still > bar)
+    # IQR band (thin)
     ggplot2::geom_rect(
       ggplot2::aes(
-        xmin = .data$band_xmin,
-        xmax = .data$band_xmax,
+        xmin = .data$xmin,
+        xmax = .data$xmax,
         ymin = as.numeric(.data$indicator_f) - band_half,
         ymax = as.numeric(.data$indicator_f) + band_half,
         fill = .data$Group
@@ -756,69 +740,48 @@ plot_indicator_normalized_iqr <- function(
       color = NA,
       inherit.aes = FALSE
     ) +
-    # Divider at 0 (type splitter for signed/relative, off for absolute unless requested)
+    # Divider at 0 when signed/relative
     {
       if (draw_zero) {
         ggplot2::geom_vline(
           xintercept = 0,
           color = zero_line_color,
-          linewidth = 0.45
+          linewidth = 0.5
         )
       } else {
         ggplot2::geom_blank()
       }
     } +
-    # Country bar (thicker rectangle)
+    # Country marker (thicker than band), no dot
     {
-      if (isTRUE(bar_as_rect)) {
-        ggplot2::geom_rect(
+      if (marker_type == "tick") {
+        ggplot2::geom_segment(
           ggplot2::aes(
-            xmin = if (scale_mode == "absolute") {
-              x_limits[1]
-            } else {
-              pmin(0, .data$score_clamped)
-            },
-            xmax = .data$score_clamped,
-            ymin = as.numeric(.data$indicator_f) - bar_half,
-            ymax = as.numeric(.data$indicator_f) + bar_half
+            x = .data$x,
+            xend = .data$x,
+            y = as.numeric(.data$indicator_f) - marker_half,
+            yend = as.numeric(.data$indicator_f) + marker_half
           ),
-          inherit.aes = FALSE,
-          fill = d$bar_col,
-          color = NA
+          color = marker_color,
+          linewidth = 2.0,
+          lineend = "butt",
+          inherit.aes = FALSE
         )
       } else {
         ggplot2::geom_segment(
           ggplot2::aes(
-            x = if (scale_mode == "absolute") x_limits[1] else 0,
-            xend = .data$score_clamped,
-            y = .data$indicator_f,
-            yend = .data$indicator_f,
-            color = .data$bar_col
+            x = .data$x - marker_halfwidth,
+            xend = .data$x + marker_halfwidth,
+            y = as.numeric(.data$indicator_f),
+            yend = as.numeric(.data$indicator_f)
           ),
-          linewidth = bar_linewidth,
+          color = marker_color,
+          linewidth = 3.2,
           lineend = "round",
-          inherit.aes = FALSE,
-          show.legend = FALSE
-        )
-      }
-    } +
-    # Tip point
-    {
-      if (isTRUE(show_points)) {
-        ggplot2::geom_point(
-          ggplot2::aes(x = .data$score_clamped, y = .data$indicator_f),
-          shape = 21,
-          size = point_size,
-          stroke = 0.3,
-          fill = "white",
-          color = "grey20",
           inherit.aes = FALSE
         )
-      } else {
-        ggplot2::geom_blank()
       }
     } +
-    ggplot2::scale_color_identity() +
     {
       if (!is.null(group_colors)) {
         ggplot2::scale_fill_manual(values = group_colors, guide = "none")
@@ -840,8 +803,10 @@ plot_indicator_normalized_iqr <- function(
       x = if (show_axis_title) {
         if (scale_mode == "relative") {
           "Relative to reference"
-        } else {
+        } else if (scale_mode == "absolute") {
           "Achievement (standardized)"
+        } else {
+          "Signed absolute (left: lower-is-better; right: higher-is-better)"
         }
       } else {
         NULL
@@ -883,8 +848,7 @@ plot_indicator_normalized_iqr <- function(
       } else {
         grid::unit(c(10, 12, 10, 12), "pt")
       }
-    ) +
-    ggplot2::guides(fill = "none")
+    )
 
   return(p)
 }

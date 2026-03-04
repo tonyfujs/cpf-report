@@ -44,8 +44,9 @@ app_server <- function(input, output, session) {
     )
   }
 
-  # ---- PLACEHOLDER (absolute scale) -------------------------------------------
+  # ---- PLACEHOLDER (absolute scale with some lower-is-better flags) -----------
   # Map PercentileRank (0..100) -> [0,1] and a narrow symmetric IQR band.
+  # Add a crude polarity guess for demo: -1 if label contains emissions/exposure/etc.
   .placeholder_std_absolute <- function(df_group, band_halfwidth = 0.10) {
     if (nrow(df_group) == 0) {
       return(tibble::tibble(
@@ -54,18 +55,29 @@ app_server <- function(input, output, session) {
         Group = character(),
         score_std_raw = numeric(),
         band_p25_std_raw = numeric(),
-        band_p75_std_raw = numeric()
+        band_p75_std_raw = numeric(),
+        polarity = numeric()
       ))
     }
     s <- pmax(pmin(df_group$PercentileRank / 100, 1), 0)
+
+    # crude demo polarity inference from label
+    lower_is_better <- grepl(
+      "(emission|emissions|pollution|hazard|pm2\\.5|exposure|drought|mortality|waste)",
+      df_group$Indicator,
+      ignore.case = TRUE,
+      perl = TRUE
+    )
+    pol <- ifelse(lower_is_better, -1, +1)
 
     tibble::tibble(
       indicator_code = paste0("PLH_", seq_len(nrow(df_group))),
       indicator_label = df_group$Indicator,
       Group = df_group$Group,
-      score_std_raw = s, # BEFORE polarity, in [0,1]
-      band_p25_std_raw = pmax(0, s - band_halfwidth), # fake band around country (demo only)
-      band_p75_std_raw = pmin(1, s + band_halfwidth)
+      score_std_raw = s, # BEFORE polarity
+      band_p25_std_raw = pmax(0, s - band_halfwidth), # placeholder band
+      band_p75_std_raw = pmin(1, s + band_halfwidth),
+      polarity = pol # DEMO polarity
     )
   }
 
@@ -220,23 +232,19 @@ app_server <- function(input, output, session) {
     plot_indicator_normalized_iqr(
       data = df_std,
       scale_mode = "signed_absolute",
-      polarity_map = NULL,
-      title = title_txt,
-      subtitle = "PLACEHOLDER: absolute achievement",
-      sort_by = "score_desc",
-      group_colors = group_colors,
-      # Absolute mode, thicker bars, thinner band than before:
-      bar_as_rect = TRUE,
-      bar_height = 0.18,
-      band_height = 0.36,
-      band_alpha = 0.28,
-      show_points = TRUE,
-      # Clean axis
+      marker_type = "tick",
+      marker_height = 0.34,
+      band_height = 0.24,
+      band_alpha = 0.26,
+      marker_color = "#2E8B57",
       show_axis_text = FALSE,
       show_axis_title = FALSE,
       label_compact = TRUE,
       title_compact = TRUE,
-      margin_compact = TRUE
+      margin_compact = TRUE,
+      group_colors = group_colors,
+      title = title_txt,
+      subtitle = "Shaded band shows peer interquartile range (p25–p75)."
     )
   }
 
