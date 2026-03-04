@@ -187,7 +187,7 @@ plot_circular_bar <- function(
       linewidth = 0.4
     ) +
     ggplot2::coord_polar(start = 0, clip = "on") + # keep text contained
-    ggplot2::ylim(-100 * circle_scale, ylim_upper)
+    ggplot2::ylim(-100 * circle_scale, ylim_upper) +
     ggplot2::scale_fill_manual(
       values = group_colors,
       limits = group_levels,
