@@ -43,7 +43,7 @@ app_ui <- function(request) {
             shiny::fluidRow(
               shiny::column(
                 width = 6,
-                shiny::plotOutput("plot_flower_region", height = "25em")
+                shiny::plotOutput("plot_flower_region", height = "500px")
               ),
               shiny::column(
                 width = 6,
