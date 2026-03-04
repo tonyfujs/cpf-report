@@ -20,11 +20,6 @@ app_ui <- function(request) {
             shiny::plotOutput("plot_faceted", height = "450px")
           ),
           shiny::tabPanel(
-            "Circular (Percentiles)",
-            shiny::plotOutput("plot_circular", height = "600px")
-          ),
-          # === NEW TAB: Flower (Region vs Income), Sub-category selector, using plot_single_group() ===
-          shiny::tabPanel(
             "Flower (Region vs Income)",
             shiny::fluidRow(
               shiny::column(
@@ -66,7 +61,48 @@ app_ui <- function(request) {
               )
             )
           ),
+          shiny::tabPanel(
+            "Circular (Percentiles)",
+            shiny::plotOutput("plot_circular", height = "600px")
+          ),
 
+          shiny::tabPanel(
+            "New Visual (experimental)",
+            # One toggle used by all subcategory panels
+            shiny::fluidRow(
+              shiny::column(
+                width = 12,
+                shiny::div(
+                  style = "margin-bottom: 6px;",
+                  shiny::radioButtons(
+                    inputId = "ref_toggle",
+                    label = NULL,
+                    choices = c("Region", "Income group"),
+                    selected = "Region",
+                    inline = TRUE
+                  )
+                )
+              )
+            ),
+            shiny::tabsetPanel(
+              shiny::tabPanel(
+                "Agriculture",
+                shiny::plotOutput("plot_agri_ref", height = "560px")
+              ),
+              shiny::tabPanel(
+                "Climate change",
+                shiny::plotOutput("plot_clim_ref", height = "560px")
+              ),
+              shiny::tabPanel(
+                "Environment",
+                shiny::plotOutput("plot_env_ref", height = "560px")
+              ),
+              shiny::tabPanel(
+                "Water",
+                shiny::plotOutput("plot_water_ref", height = "560px")
+              )
+            )
+          ),
           # tabPanel(
           #   title = "Debug (Environment Aggregates)",
           #   sidebarLayout(
@@ -132,44 +168,7 @@ app_ui <- function(request) {
           #       uiOutput("diag_rows_table")
           #     )
           #   )
-          # ),
-          shiny::tabPanel(
-            "Indicators by Sub-category",
-            # One toggle used by all subcategory panels
-            shiny::fluidRow(
-              shiny::column(
-                width = 12,
-                shiny::div(
-                  style = "margin-bottom: 6px;",
-                  shiny::radioButtons(
-                    inputId = "ref_toggle",
-                    label = NULL,
-                    choices = c("Region", "Income group"),
-                    selected = "Region",
-                    inline = TRUE
-                  )
-                )
-              )
-            ),
-            shiny::tabsetPanel(
-              shiny::tabPanel(
-                "Agriculture",
-                shiny::plotOutput("plot_agri_ref", height = "560px")
-              ),
-              shiny::tabPanel(
-                "Climate change",
-                shiny::plotOutput("plot_clim_ref", height = "560px")
-              ),
-              shiny::tabPanel(
-                "Environment",
-                shiny::plotOutput("plot_env_ref", height = "560px")
-              ),
-              shiny::tabPanel(
-                "Water",
-                shiny::plotOutput("plot_water_ref", height = "560px")
-              )
-            )
-          )
+          # )
         )
       )
     )

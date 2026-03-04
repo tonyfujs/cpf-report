@@ -251,7 +251,7 @@ app_server <- function(input, output, session) {
           title = paste0(
             "Flower — ",
             iso_r(),
-            " vs Region (PLACEHOLDER) — ",
+            " vs Region",
             input$flower_subcat
           )
         )
@@ -276,7 +276,7 @@ app_server <- function(input, output, session) {
           title = paste0(
             "Flower — ",
             iso_r(),
-            " vs Income group (PLACEHOLDER) — ",
+            " vs Income group",
             input$flower_subcat
           )
         )
