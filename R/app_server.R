@@ -175,39 +175,76 @@ app_server <- function(input, output, session) {
   #       real standardized data (country vs region / income-group).
 
   # Helper to DRY the two-panel rendering for each group
-  .render_ref_panels <- function(df_group, iso3, subcat_label) {
+  # --- One renderer per sub-category, toggling Region vs Income group ----------
+
+  .render_ref_plot <- function(df_group, iso3, subcat_label, ref_toggle_value) {
     shiny::validate(shiny::need(
       nrow(df_group) > 0,
       paste("No", subcat_label, "indicators available")
     ))
-    # PLACEHOLDER: country vs REGION standardized
+
+    # PLACEHOLDER standardized inputs for both references
     df_region_std <- .placeholder_std_from_percentile(df_group)
-    # PLACEHOLDER: country vs INCOME GROUP standardized
     df_income_std <- .placeholder_std_from_percentile(df_group)
 
-    # Titles; you can refine later
-    title_region <- paste0(iso3, " vs Region — ", subcat_label)
-    title_income <- paste0(iso3, " vs Income Group — ", subcat_label)
+    is_region <- identical(ref_toggle_value, "Region")
+    df_std <- if (is_region) df_region_std else df_income_std
 
-    list(
-      region_plot = plot_indicator_normalized_iqr(
-        data = df_region_std,
-        polarity_map = NULL, # default +1 for all, until your metadata arrives
-        title = title_region,
-        subtitle = "PLACEHOLDER: standardized inputs will come from the data pipeline (mean-centered, ±2×IQR → ±1; IQR band is 25–75th).",
-        sort_by = "score_desc",
-        group_colors = group_colors
-      ),
-      income_plot = plot_indicator_normalized_iqr(
-        data = df_income_std,
-        polarity_map = NULL,
-        title = title_income,
-        subtitle = "PLACEHOLDER: standardized inputs will come from the data pipeline (mean-centered, ±2×IQR → ±1; IQR band is 25–75th).",
-        sort_by = "score_desc",
-        group_colors = group_colors
-      )
+    title_txt <- paste0(
+      subcat_label,
+      " — ",
+      iso3,
+      " vs ",
+      if (is_region) "Region" else "Income group"
+    )
+
+    plot_indicator_normalized_iqr(
+      data = df_std,
+      polarity_map = NULL, # default +1 until your metadata arrives
+      title = title_txt,
+      subtitle = "PLACEHOLDER: standardized inputs will come from the data pipeline (mean-centered, ±2×IQR → ±1; band = p25–p75).",
+      sort_by = "score_desc",
+      group_colors = group_colors,
+      # Label/axis density for compact view:
+      show_axis_text = FALSE,
+      show_axis_title = FALSE,
+      label_compact = TRUE,
+      title_compact = TRUE,
+      margin_compact = TRUE
     )
   }
+
+  output$plot_agri_ref <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Agriculture")
+      .render_ref_plot(df, iso_r(), "Agriculture", input$ref_toggle)
+    },
+    res = 96
+  )
+
+  output$plot_clim_ref <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Climate change")
+      .render_ref_plot(df, iso_r(), "Climate change", input$ref_toggle)
+    },
+    res = 96
+  )
+
+  output$plot_env_ref <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Environment")
+      .render_ref_plot(df, iso_r(), "Environment", input$ref_toggle)
+    },
+    res = 96
+  )
+
+  output$plot_water_ref <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Water")
+      .render_ref_plot(df, iso_r(), "Water", input$ref_toggle)
+    },
+    res = 96
+  )
 
   # -------------------------- Agriculture --------------------------------------
   output$plot_agri_region <- shiny::renderPlot(
