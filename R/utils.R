@@ -177,14 +177,12 @@ get_region_code_for_iso <- function(iso3, countries) {
 #' @param indicator_meta tibble from get_indicator_meta()
 #' @param iso ISO3
 #' @param countries WBG_Countries tibble (needed to get region code if not already present)
-#' @param seed_base integer to make results deterministic but different from other sims
 #' @return comparison tibble with Environment rows having simulated aggregates where missing
 add_env_simulated_aggregates <- function(
   comparison,
   indicator_meta,
   iso,
-  countries,
-  seed_base = 20260304L
+  countries
 ) {
   # Defensive: required columns
   iso3 <- toupper(iso)
@@ -264,23 +262,7 @@ add_env_simulated_aggregates <- function(
       next
     } # enough peers exist; skip
 
-    # Build a deterministic seed from indicator_code + iso + base
-    key <- paste0(out$indicator_code[i], "::", iso3, "::", seed_base)
-    # Use digest if available; else simple fallback
-    seed <- tryCatch(
-      {
-        if (requireNamespace("digest", quietly = TRUE)) {
-          as.integer(substr(digest::digest(key, algo = "xxhash64"), 1, 8), 16L)
-        } else {
-          # crude deterministic fallback
-          sum(utf8ToInt(key)) * 7919
-        }
-      },
-      error = function(e) {
-        sum(utf8ToInt(key)) * 7919
-      }
-    )
-    set.seed(seed %% .Machine$integer.max)
+    set.seed(42)
 
     # Choose a base level from whatever we have: mean of existing aggs, else country, else global median across comparison for this indicator, else 1
     row_vals <- ensure_numeric(unlist(

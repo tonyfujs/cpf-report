@@ -235,8 +235,7 @@ app_server <- function(input, output, session) {
       comparison = cmp,
       indicator_meta = indicator_meta,
       iso = iso_r(),
-      countries = countries,
-      seed_base = 20260304L
+      countries = countries
     )
   })
 
