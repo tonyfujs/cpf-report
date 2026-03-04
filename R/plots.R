@@ -625,7 +625,7 @@ plot_indicator_normalized_iqr <- function(
   marker_type = c("tick", "hline"),
   marker_halfwidth = 0.025,
   show_points = FALSE,
-  row_spacing = 0.15
+  row_spacing = 0.7 # 0-1: controls vertical compaction (lower = tighter)
 ) {
   scale_mode <- match.arg(scale_mode)
   marker_type <- match.arg(marker_type)
@@ -790,6 +790,11 @@ plot_indicator_normalized_iqr <- function(
   band_half <- pmin(pmax(band_height, 0.04), 0.95) / 2
   marker_half <- pmin(pmax(marker_height, 0.05), 0.95) / 2
 
+  n_indicators <- nlevels(d$indicator_f)
+  y_limits <- c(0.5, n_indicators + 0.5) *
+    row_spacing +
+    (1 - row_spacing) * (n_indicators + 1) / 2
+
   # Build plot
   p <- ggplot2::ggplot(d) +
     # Shaded IQR band
@@ -867,8 +872,8 @@ plot_indicator_normalized_iqr <- function(
     ggplot2::scale_y_continuous(
       breaks = seq_along(levels(d$indicator_f)),
       labels = levels(d$indicator_f),
-      expand = ggplot2::expansion(mult = c(0.02, 0.06)) |>
-        purrr::modify(~ . * row_spacing) # Apply row_spacing to y expansion
+      limits = y_limits,
+      expand = ggplot2::expansion(mult = 0.06)
     ) +
     ggplot2::labs(
       x = if (show_axis_title) {
