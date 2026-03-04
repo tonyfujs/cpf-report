@@ -625,7 +625,7 @@ plot_indicator_normalized_iqr <- function(
   marker_type = c("tick", "hline"),
   marker_halfwidth = 0.025,
   show_points = FALSE,
-  row_spacing = 0.85
+  row_spacing = 0.15
 ) {
   scale_mode <- match.arg(scale_mode)
   marker_type <- match.arg(marker_type)
