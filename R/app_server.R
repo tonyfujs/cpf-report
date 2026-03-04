@@ -226,7 +226,6 @@ app_server <- function(input, output, session) {
       sort_by = "score_desc",
       group_colors = group_colors,
       # Absolute mode, thicker bars, thinner band than before:
-      scale_mode = "absolute",
       bar_as_rect = TRUE,
       bar_height = 0.18,
       band_height = 0.36,
