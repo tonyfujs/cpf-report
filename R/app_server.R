@@ -169,13 +169,7 @@ app_server <- function(input, output, session) {
     res = 96
   )
 
-  # --- New: Sub-category indicators vs reference (side-by-side) ----------------
-  # NOTE: For now we feed PLACEHOLDER standardized values so the UI renders.
-  #       Replace the .placeholder_std_from_percentile() calls with your
-  #       real standardized data (country vs region / income-group).
-
-  # Helper to DRY the two-panel rendering for each group
-  # --- One renderer per sub-category, toggling Region vs Income group ----------
+  # --- Single-plot per sub-category with toggle (Region vs Income group) -----
 
   .render_ref_plot <- function(df_group, iso3, subcat_label, ref_toggle_value) {
     shiny::validate(shiny::need(
@@ -183,7 +177,7 @@ app_server <- function(input, output, session) {
       paste("No", subcat_label, "indicators available")
     ))
 
-    # PLACEHOLDER standardized inputs for both references
+    # PLACEHOLDER standardized inputs for both references — replace with real pipeline later
     df_region_std <- .placeholder_std_from_percentile(df_group)
     df_income_std <- .placeholder_std_from_percentile(df_group)
 
@@ -200,12 +194,12 @@ app_server <- function(input, output, session) {
 
     plot_indicator_normalized_iqr(
       data = df_std,
-      polarity_map = NULL, # default +1 until your metadata arrives
+      polarity_map = NULL, # default +1 until metadata
       title = title_txt,
       subtitle = "PLACEHOLDER: standardized inputs will come from the data pipeline (mean-centered, ±2×IQR → ±1; band = p25–p75).",
       sort_by = "score_desc",
       group_colors = group_colors,
-      # Label/axis density for compact view:
+      # Compact visual defaults per your request:
       show_axis_text = FALSE,
       show_axis_title = FALSE,
       label_compact = TRUE,
@@ -242,74 +236,6 @@ app_server <- function(input, output, session) {
     {
       df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Water")
       .render_ref_plot(df, iso_r(), "Water", input$ref_toggle)
-    },
-    res = 96
-  )
-
-  # -------------------------- Agriculture --------------------------------------
-  output$plot_agri_region <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Agriculture")
-      .render_ref_panels(df, iso_r(), "Agriculture")$region_plot
-    },
-    res = 96
-  )
-
-  output$plot_agri_income <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Agriculture")
-      .render_ref_panels(df, iso_r(), "Agriculture")$income_plot
-    },
-    res = 96
-  )
-
-  # ------------------------- Climate change ------------------------------------
-  output$plot_clim_region <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Climate change")
-      .render_ref_panels(df, iso_r(), "Climate change")$region_plot
-    },
-    res = 96
-  )
-
-  output$plot_clim_income <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Climate change")
-      .render_ref_panels(df, iso_r(), "Climate change")$income_plot
-    },
-    res = 96
-  )
-
-  # --------------------------- Environment -------------------------------------
-  output$plot_env_region <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Environment")
-      .render_ref_panels(df, iso_r(), "Environment")$region_plot
-    },
-    res = 96
-  )
-
-  output$plot_env_income <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Environment")
-      .render_ref_panels(df, iso_r(), "Environment")$income_plot
-    },
-    res = 96
-  )
-
-  # ------------------------------ Water ----------------------------------------
-  output$plot_water_region <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Water")
-      .render_ref_panels(df, iso_r(), "Water")$region_plot
-    },
-    res = 96
-  )
-
-  output$plot_water_income <- shiny::renderPlot(
-    {
-      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Water")
-      .render_ref_panels(df, iso_r(), "Water")$income_plot
     },
     res = 96
   )
