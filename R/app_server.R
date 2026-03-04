@@ -252,7 +252,7 @@ app_server <- function(input, output, session) {
         ggplot2::labs(
           title = paste0(
             iso_r(),
-            " vs Region",
+            " vs Region"
           )
         )
     },
@@ -275,7 +275,7 @@ app_server <- function(input, output, session) {
         ggplot2::labs(
           title = paste0(
             iso_r(),
-            " vs Income group",
+            " vs Income group"
           )
         )
     },
