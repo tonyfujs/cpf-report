@@ -78,36 +78,99 @@ slugify_name <- function(indicator_name) {
     str_remove("^_|_$")
 }
 
-# Map WBG_Countries$region.value to planet regional aggregate codes
-# @return scalar region code like "EAS","ECS","LCN","MEA","NAC","SAS","SSA" or NA
+# Map WBG_Countries region to planet regional aggregate code used in REF_AREA_ID
+# Supports both flattened (region.value) and nested (region$list) shapes and trims whitespace.
+# Returns one of: "EAS","ECS","LCN","MEA","NAC","SAS","SSA" or NA
 get_region_code_for_iso <- function(iso3, countries) {
-  stopifnot(all(c("id", "region.value") %in% names(countries)))
-  iso3 <- toupper(iso3)
+  iso3 <- toupper(as.character(iso3))
 
-  region_name <- countries %>%
-    dplyr::filter(toupper(.data$id) == iso3) %>%
-    dplyr::pull(.data$`region.value`) %>%
-    {
-      if (length(.) == 0) NA_character_ else .[[1]]
-    }
-
-  if (is.na(region_name) || region_name == "Aggregates") {
+  stopifnot(is.data.frame(countries))
+  if (!nrow(countries)) {
     return(NA_character_)
   }
 
-  region_map <- c(
-    "East Asia & Pacific" = "EAS",
-    "Europe & Central Asia" = "ECS",
-    "Latin America & Caribbean" = "LCN",
-    "Middle East & North Africa" = "MEA",
-    "North America" = "NAC",
-    "South Asia" = "SAS",
-    "Sub-Saharan Africa" = "SSA"
+  # Try to locate the row for this ISO3
+  row <- tryCatch(
+    {
+      countries[which(toupper(countries$id) == iso3)[1], , drop = FALSE]
+    },
+    error = function(e) NULL
   )
 
-  code <- unname(region_map[region_name])
-  if (is.na(code)) NA_character_ else code
+  if (is.null(row) || nrow(row) == 0) {
+    return(NA_character_)
+  }
+
+  # Extract region name and id, robust to flattened vs nested schema
+  region_value <- NA_character_
+  region_id <- NA_character_
+
+  # Case 1: flattened columns like region.value / region.id
+  if ("region.value" %in% names(row)) {
+    region_value <- row[["region.value"]]
+    if (is.character(region_value)) region_value <- trimws(region_value)
+  }
+  if ("region.id" %in% names(row)) {
+    region_id <- row[["region.id"]]
+    if (is.character(region_id)) region_id <- trimws(region_id)
+  }
+
+  # Case 2: nested list-column named `region`
+  if (("region" %in% names(row)) && is.list(row$region)) {
+    r <- row$region[[1]]
+    if (is.list(r)) {
+      if (!is.null(r$value) && is.character(r$value)) {
+        region_value <- trimws(r$value)
+      }
+      if (!is.null(r$id) && is.character(r$id)) {
+        region_id <- trimws(r$id)
+      }
+    }
+  }
+
+  # Normalize common variants in value
+  norm <- function(x) {
+    x <- trimws(tolower(as.character(x)))
+    x <- gsub("\\s+", " ", x)
+    x
+  }
+  region_value_norm <- norm(region_value)
+
+  # Map by region "value" (human label) first
+  value_to_code <- c(
+    "east asia & pacific" = "EAS",
+    "europe & central asia" = "ECS",
+    "latin america & caribbean" = "LCN",
+    "middle east & north africa" = "MEA",
+    "north america" = "NAC",
+    "south asia" = "SAS",
+    "sub-saharan africa" = "SSA"
+  )
+  code <- unname(value_to_code[region_value_norm])
+
+  # Fallback: map by region "id" from the Countries API (e.g., SSF -> SSA)
+  if (is.na(code) || length(code) == 0) {
+    id_to_code <- c(
+      "EAS" = "EAS",
+      "ECS" = "ECS",
+      "LCN" = "LCN",
+      "MEA" = "MEA",
+      "NAC" = "NAC",
+      "SAS" = "SAS",
+      "SSF" = "SSA" # Sub-Saharan Africa (WB region id) -> SSA (planet aggregate code)
+    )
+    if (!is.na(region_id) && nzchar(region_id)) {
+      code <- unname(id_to_code[toupper(region_id)])
+    }
+  }
+
+  # Final guard
+  if (is.null(code) || length(code) == 0 || is.na(code)) {
+    return(NA_character_)
+  }
+  code
 }
+
 
 compute_benchmark_metrics <- function(obs_values, country_value) {
   obs_values <- obs_values[!is.na(obs_values)]
