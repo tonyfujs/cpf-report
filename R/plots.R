@@ -510,44 +510,61 @@ make_faceted_income_country_barchart <- function(
 # @param group_colors named vector for Group fill (optional). If provided, the band color
 #                     will follow the group color with alpha; else a neutral is used.
 # @return ggplot object
+# --- Normalized indicator plot with IQR band (reference-centered, polarity applied) ----
+# Bars show country position on a standardized axis [-1, 1] where 0 = reference mean.
+# IQR (p25–p75) is drawn as a band. All standardization is upstream.
+#
 plot_indicator_normalized_iqr <- function(
   data,
   polarity_map = NULL,
   title = NULL,
   subtitle = NULL,
   caption = NULL,
-  sort_by = c("score_desc","abs_desc","alpha","as_is"),
-  wrap_width = 40,
+  sort_by = c("score_desc", "abs_desc", "alpha", "as_is"),
+  wrap_width = 38,
   clamp = TRUE,
   band_alpha = 0.35,
   band_height = 0.6,
   better_color = "#3CB371",
-  worse_color  = "#E57373",
+  worse_color = "#E57373",
   zero_line_color = "grey40",
   show_points = TRUE,
   point_size = 2.5,
-  group_colors = NULL
+  group_colors = NULL,
+  # --- New knobs for label density / axis cleanliness ---
+  show_axis_text = FALSE,
+  show_axis_title = FALSE,
+  label_compact = TRUE,
+  title_compact = TRUE,
+  margin_compact = TRUE,
+  label_prefix = NULL
 ) {
   sort_by <- match.arg(sort_by)
 
   required_cols <- c(
-    "indicator_code", "indicator_label",
-    "score_std_raw", "band_p25_std_raw", "band_p75_std_raw"
+    "indicator_code",
+    "indicator_label",
+    "score_std_raw",
+    "band_p25_std_raw",
+    "band_p75_std_raw"
   )
   missing_cols <- setdiff(required_cols, names(data))
   if (length(missing_cols) > 0) {
-    stop("plot_indicator_normalized_iqr(): missing columns: ",
-         paste(missing_cols, collapse = ", "))
+    stop(
+      "plot_indicator_normalized_iqr(): missing columns: ",
+      paste(missing_cols, collapse = ", ")
+    )
   }
 
   d <- tibble::as_tibble(data)
 
   # Resolve polarity: data$polarity > polarity_map[indicator_code] > +1
   if (!"polarity" %in% names(d)) {
-    if (is.null(polarity_map)) polarity_map <- numeric(0)
+    if (is.null(polarity_map)) {
+      polarity_map <- numeric(0)
+    }
     d$polarity <- dplyr::coalesce(polarity_map[d$indicator_code], 1)
   } else {
-    # Ensure only +1 / -1
     d$polarity <- dplyr::case_when(
       is.na(d$polarity) ~ 1,
       d$polarity >= 0 ~ 1,
@@ -555,12 +572,14 @@ plot_indicator_normalized_iqr <- function(
     )
   }
 
-  # Apply polarity (flip) to standardized inputs; compute band min/max safely
+  # Apply polarity (flip); compute band min/max safely
   d <- d %>%
     dplyr::mutate(
       score = .data$score_std_raw * .data$polarity,
-      band_min_raw = pmin(.data$band_p25_std_raw, .data$band_p75_std_raw) * .data$polarity,
-      band_max_raw = pmax(.data$band_p25_std_raw, .data$band_p75_std_raw) * .data$polarity
+      band_min_raw = pmin(.data$band_p25_std_raw, .data$band_p75_std_raw) *
+        .data$polarity,
+      band_max_raw = pmax(.data$band_p25_std_raw, .data$band_p75_std_raw) *
+        .data$polarity
     )
 
   # Clamp to [-1, 1] for display (optional)
@@ -583,10 +602,16 @@ plot_indicator_normalized_iqr <- function(
       )
   }
 
-  # Indicator labels
+  # Indicator labels (compact mode slightly reduces wrap width and lineheight)
+  ww <- if (label_compact) max(24, wrap_width - 4) else wrap_width
   d <- d %>%
     dplyr::mutate(
-      indicator_wrapped = stringr::str_wrap(.data$indicator_label, width = wrap_width)
+      indicator_wrapped = stringr::str_wrap(.data$indicator_label, width = ww),
+      indicator_wrapped = if (!is.null(label_prefix)) {
+        paste0(label_prefix, " ", indicator_wrapped)
+      } else {
+        indicator_wrapped
+      }
     )
 
   # Sort order
@@ -594,112 +619,138 @@ plot_indicator_normalized_iqr <- function(
     dplyr::mutate(
       .order_key = dplyr::case_when(
         sort_by == "score_desc" ~ -(.data$score_clamped),
-        sort_by == "abs_desc"   ~ -abs(.data$score_clamped),
-        sort_by == "alpha"      ~ 0,
-        TRUE                    ~ dplyr::row_number()
+        sort_by == "abs_desc" ~ -abs(.data$score_clamped),
+        sort_by == "alpha" ~ 0,
+        TRUE ~ dplyr::row_number()
       )
     )
-
   if (sort_by == "alpha") {
     d <- d %>% dplyr::arrange(.data$indicator_wrapped)
   } else if (sort_by != "as_is") {
     d <- d %>% dplyr::arrange(.data$.order_key, .data$indicator_wrapped)
   }
-
   d <- d %>%
-    dplyr::mutate(indicator_f = forcats::fct_rev(factor(.data$indicator_wrapped)))
+    dplyr::mutate(
+      indicator_f = forcats::fct_rev(factor(.data$indicator_wrapped))
+    )
 
-  # Visual encodings
   has_group <- "Group" %in% names(d)
   if (!has_group) {
     d$Group <- "All"
   }
 
-  # Band fill: from group_colors (if provided) or neutral
   if (!is.null(group_colors) && all(unique(d$Group) %in% names(group_colors))) {
     d$band_fill <- group_colors[d$Group]
   } else {
-    d$band_fill <- "#A0CBE8" # neutral bluish default
+    d$band_fill <- "#A0CBE8"
   }
-
-  # Bar color by direction (better/worse relative to reference at 0)
   d$bar_col <- ifelse(d$score_clamped >= 0, better_color, worse_color)
 
-  # Debug logging
   if (planet_debug_enabled()) {
     planet_log("plot_indicator_normalized_iqr(): rows=", nrow(d))
-    planet_log_print("plot_indicator_normalized_iqr(): head(data):", utils::head(d, 6))
   }
 
-  # Build the plot
-  # Geometry strategy:
-  #  - geom_rect for IQR band: xmin=band_xmin, xmax=band_xmax, centered around y
-  #  - geom_segment from 0 to score (bar)
-  #  - optional point at bar tip
-  #  - vline at x=0
-  y_num <- as.numeric(d$indicator_f)
   band_half <- pmin(pmax(band_height, 0.05), 0.95) / 2
 
   p <- ggplot2::ggplot(d) +
-    # IQR band per row
     ggplot2::geom_rect(
       ggplot2::aes(
-        xmin = .data$band_xmin, xmax = .data$band_xmax,
+        xmin = .data$band_xmin,
+        xmax = .data$band_xmax,
         ymin = as.numeric(.data$indicator_f) - band_half,
         ymax = as.numeric(.data$indicator_f) + band_half,
         fill = .data$Group
       ),
-      inherit.aes = FALSE,
       alpha = band_alpha,
-      color = NA
+      color = NA,
+      inherit.aes = FALSE
     ) +
-    # Zero reference line
-    ggplot2::geom_vline(xintercept = 0, color = zero_line_color, linewidth = 0.4) +
-    # Country bar (from 0 to score)
+    ggplot2::geom_vline(
+      xintercept = 0,
+      color = zero_line_color,
+      linewidth = 0.4
+    ) +
     ggplot2::geom_segment(
       ggplot2::aes(
-        x = 0, xend = .data$score_clamped,
-        y = .data$indicator_f, yend = .data$indicator_f,
+        x = 0,
+        xend = .data$score_clamped,
+        y = .data$indicator_f,
+        yend = .data$indicator_f,
         color = .data$bar_col
       ),
-      linewidth = 2, lineend = "round", inherit.aes = FALSE, show.legend = FALSE
+      linewidth = 2,
+      lineend = "round",
+      inherit.aes = FALSE,
+      show.legend = FALSE
     ) +
-    # Tip point
-    { if (isTRUE(show_points))
+    {
+      if (isTRUE(show_points)) {
         ggplot2::geom_point(
           ggplot2::aes(x = .data$score_clamped, y = .data$indicator_f),
-          shape = 21, size = point_size, stroke = 0.3, fill = "white", color = "grey20",
+          shape = 21,
+          size = point_size,
+          stroke = 0.3,
+          fill = "white",
+          color = "grey20",
           inherit.aes = FALSE
         )
-      else ggplot2::geom_blank()
+      } else {
+        ggplot2::geom_blank()
+      }
     } +
-    # Left/right coloring via manual scale (we computed bar_col strings already)
     ggplot2::scale_color_identity() +
-    # Group fill scale (for bands)
     {
       if (!is.null(group_colors)) {
         ggplot2::scale_fill_manual(values = group_colors, guide = "none")
-      } else ggplot2::scale_fill_discrete(guide = "none")
+      } else {
+        ggplot2::scale_fill_discrete(guide = "none")
+      }
     } +
     ggplot2::scale_x_continuous(
       limits = c(-1, 1),
-      breaks = c(-1, -0.5, 0, 0.5, 1),
-      labels = c("−1", "−0.5", "0", "0.5", "1"),
+      breaks = if (show_axis_text) c(-1, -0.5, 0, 0.5, 1) else NULL,
+      labels = if (show_axis_text) c("−1", "−0.5", "0", "0.5", "1") else NULL,
       expand = ggplot2::expansion(mult = c(0.02, 0.02))
     ) +
     ggplot2::labs(
-      x = "Relative performance (−1 worse ← 0 reference mean → +1 better)",
+      x = if (show_axis_title) "Relative performance (standardized)" else NULL,
       y = NULL,
-      title = title %||% "Country vs reference (standardized to IQR; polarity applied)",
-      subtitle = subtitle %||% "Bars show country position; band shows reference IQR (25–75th pct). Values are standardized upstream; this plot only applies polarity and clamps to [−1, 1].",
+      title = if (title_compact) {
+        (title %||% "")
+      } else {
+        (title %||% "Indicators vs reference")
+      },
+      subtitle = subtitle,
       caption = caption
     ) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
       panel.grid.major.y = ggplot2::element_blank(),
-      axis.text.y = ggplot2::element_text(size = 10),
-      plot.title.position = "plot"
+      axis.text.y = ggplot2::element_text(
+        size = if (label_compact) 9.5 else 10.5,
+        lineheight = if (label_compact) 0.92 else 1.0
+      ),
+      axis.text.x = if (show_axis_text) {
+        ggplot2::element_text(size = 9)
+      } else {
+        ggplot2::element_blank()
+      },
+      axis.title.x = if (show_axis_title) {
+        ggplot2::element_text(size = 10)
+      } else {
+        ggplot2::element_blank()
+      },
+      plot.title = ggplot2::element_text(
+        size = if (title_compact) 12.5 else 14,
+        face = "bold"
+      ),
+      plot.title.position = "plot",
+      plot.margin = if (margin_compact) {
+        grid::unit(c(4, 6, 4, 6), "pt")
+      } else {
+        grid::unit(c(10, 12, 10, 12), "pt")
+      }
     ) +
     ggplot2::guides(fill = "none")
 
