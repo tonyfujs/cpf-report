@@ -171,6 +171,163 @@ get_region_code_for_iso <- function(iso3, countries) {
   code
 }
 
+#' Add simulated aggregate values for Environment indicators only
+#' Ensures >= 2 non-NA series (country + at least one peer), ideally fills LMC/UMC/HIC/LIC and Region.
+#' @param comparison wide table from build_income_comparison() already extended with Region column (if present)
+#' @param indicator_meta tibble from get_indicator_meta()
+#' @param iso ISO3
+#' @param countries WBG_Countries tibble (needed to get region code if not already present)
+#' @param seed_base integer to make results deterministic but different from other sims
+#' @return comparison tibble with Environment rows having simulated aggregates where missing
+add_env_simulated_aggregates <- function(
+  comparison,
+  indicator_meta,
+  iso,
+  countries,
+  seed_base = 20260304L
+) {
+  # Defensive: required columns
+  iso3 <- toupper(iso)
+  needed <- c(
+    "indicator_code",
+    "selected_year",
+    iso3,
+    "LMC",
+    "UMC",
+    "HIC",
+    "LIC"
+  )
+  for (nm in needed) {
+    if (!nm %in% names(comparison)) {
+      comparison[[nm]] <- if (nm %in% c("indicator_code", "selected_year")) {
+        comparison[[nm]]
+      } else {
+        NA_real_
+      }
+    }
+  }
+
+  # Ensure region column exists (placeholder if absent)
+  reg_code <- tryCatch(
+    get_region_code_for_iso(iso3, countries),
+    error = function(e) NA_character_
+  )
+  if (
+    !is.na(reg_code) && nzchar(reg_code) && !(reg_code %in% names(comparison))
+  ) {
+    # Default region placeholder: mean of income groups (same logic you used)
+    comparison[[reg_code]] <- rowMeans(
+      comparison[, c("LMC", "UMC", "HIC", "LIC")],
+      na.rm = TRUE
+    )
+    comparison[[reg_code]][is.nan(comparison[[reg_code]])] <- NA_real_
+  }
+
+  # Determine the Environment indicators to target
+  env_codes <- indicator_meta %>%
+    dplyr::mutate(sub_category_l = stringr::str_to_lower(sub_category)) %>%
+    dplyr::filter(sub_category_l == "environment") %>%
+    dplyr::pull(indicator_code) %>%
+    unique()
+
+  if (length(env_codes) == 0) {
+    return(comparison)
+  }
+
+  # Which aggregate columns should we try to fill? (income + region if present)
+  income_cols <- c("LMC", "UMC", "HIC", "LIC")
+  extras <- setdiff(
+    names(comparison),
+    c("indicator_code", "selected_year", "INDICATOR_NAME", iso3, income_cols)
+  )
+  # Typically extras contains the region code like "SSA"
+  agg_cols <- c(income_cols, extras)
+
+  # Work on a copy
+  out <- comparison
+
+  # Deterministic per indicator + country: stable across runs
+  ensure_numeric <- function(x) suppressWarnings(as.numeric(x))
+
+  for (i in seq_len(nrow(out))) {
+    if (!(out$indicator_code[i] %in% env_codes)) {
+      next
+    }
+
+    # Count available non-NA series among iso + aggregates
+    vals_now <- ensure_numeric(unlist(
+      out[i, c(iso3, agg_cols)],
+      use.names = FALSE
+    ))
+    non_na <- sum(!is.na(vals_now))
+    if (non_na >= 2) {
+      next
+    } # enough peers exist; skip
+
+    # Build a deterministic seed from indicator_code + iso + base
+    key <- paste0(out$indicator_code[i], "::", iso3, "::", seed_base)
+    # Use digest if available; else simple fallback
+    seed <- tryCatch(
+      {
+        if (requireNamespace("digest", quietly = TRUE)) {
+          as.integer(substr(digest::digest(key, algo = "xxhash64"), 1, 8), 16L)
+        } else {
+          # crude deterministic fallback
+          sum(utf8ToInt(key)) * 7919
+        }
+      },
+      error = function(e) {
+        sum(utf8ToInt(key)) * 7919
+      }
+    )
+    set.seed(seed %% .Machine$integer.max)
+
+    # Choose a base level from whatever we have: mean of existing aggs, else country, else global median across comparison for this indicator, else 1
+    row_vals <- ensure_numeric(unlist(
+      out[i, c(agg_cols, iso3)],
+      use.names = FALSE
+    ))
+    base <- suppressWarnings(mean(row_vals, na.rm = TRUE))
+    if (is.nan(base)) {
+      country_v <- ensure_numeric(out[[iso3]][i])
+      if (!is.na(country_v)) {
+        base <- country_v
+      } else {
+        # try global median across same indicator (any group)
+        same_ind <- out$indicator_code == out$indicator_code[i]
+        all_vals <- ensure_numeric(unlist(
+          out[same_ind, c(iso3, agg_cols)],
+          use.names = FALSE
+        ))
+        base <- suppressWarnings(stats::median(all_vals, na.rm = TRUE))
+        if (is.nan(base)) base <- 1
+      }
+    }
+
+    # Generate a small jittered profile around base for each aggregate col that is NA
+    # Shape: mildly different per aggregate, bounded non-negative
+    mult <- c(LMC = 0.92, UMC = 1.00, HIC = 1.08, LIC = 0.85)
+    # If there are extras (e.g., region), assign a slightly above-base multiplier
+    for (ex in extras) {
+      mult[[ex]] <- 1.02
+    }
+
+    for (col in agg_cols) {
+      if (is.na(out[[col]][i])) {
+        # jitter each value by ±5% around the multiplier
+        m <- if (!is.null(mult[[col]])) mult[[col]] else 1.0
+        jitter <- stats::runif(1, min = -0.05, max = 0.05)
+        sim_val <- max(0, base * m * (1 + jitter))
+        out[[col]][i] <- sim_val
+      }
+    }
+
+    # After filling, we now have many peers; nothing else required.
+  }
+
+  out
+}
+
 
 compute_benchmark_metrics <- function(obs_values, country_value) {
   obs_values <- obs_values[!is.na(obs_values)]

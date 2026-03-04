@@ -223,6 +223,23 @@ app_server <- function(input, output, session) {
     cmp
   })
 
+  # Optional: simulate Environment aggregates so the facet renders (toggle by env var PLANET_SIM_ENV=1)
+  comparison_with_region_sim_r <- shiny::reactive({
+    cmp <- comparison_with_region_r()
+    sim_on <- identical(Sys.getenv("PLANET_SIM_ENV", "0"), "1")
+    if (!sim_on) {
+      return(cmp)
+    }
+
+    add_env_simulated_aggregates(
+      comparison = cmp,
+      indicator_meta = indicator_meta,
+      iso = iso_r(),
+      countries = countries,
+      seed_base = 20260304L
+    )
+  })
+
   circular_tbl_r <- shiny::reactive({
     process_planet_indicators(
       country_code = iso_r(),
@@ -234,8 +251,11 @@ app_server <- function(input, output, session) {
   # --- Plots -----------------------------------------------------------------
   output$plot_faceted <- shiny::renderPlot(
     {
+      # Use the simulated version if PLANET_SIM_ENV=1, else passthrough
+      cmp <- comparison_with_region_sim_r()
+
       res <- make_faceted_income_country_barchart(
-        comparison = comparison_with_region_r(), # includes region column
+        comparison = cmp,
         indicator_meta = indicator_meta,
         iso = iso_r()
       )
