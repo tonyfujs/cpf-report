@@ -95,7 +95,6 @@ get_region_code_for_iso <- function(iso3, countries) {
     return(NA_character_)
   }
 
-  # Canonical WB region names to planet aggregate codes
   region_map <- c(
     "East Asia & Pacific" = "EAS",
     "Europe & Central Asia" = "ECS",

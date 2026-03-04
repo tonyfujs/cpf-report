@@ -179,10 +179,23 @@ app_server <- function(input, output, session) {
     cmp <- comparison_r()
     req(cmp, nrow(cmp) > 0)
 
-    # region code for the selected country
-    reg_code <- get_region_code_for_iso(iso_r(), countries)
+    # region code for the selected country (e.g., SEN -> "SSA")
+    reg_code <- tryCatch(
+      get_region_code_for_iso(iso_r(), countries),
+      error = function(e) NA_character_
+    )
 
-    # If no region found, just pass-through (plot will still show 4 income + country)
+    # TEMP debug: show what we resolved
+    if (planet_debug_enabled()) {
+      planet_log(
+        "region mapping: iso =",
+        iso_r(),
+        "-> reg_code =",
+        ifelse(is.na(reg_code), "NA", reg_code)
+      )
+    }
+
+    # If no region found, pass-through
     if (is.na(reg_code) || !nzchar(reg_code)) {
       attr(cmp, "region_code") <- NA_character_
       return(cmp)
@@ -191,17 +204,18 @@ app_server <- function(input, output, session) {
     # If region column already present (later when you have real aggregates), keep it
     if (!(reg_code %in% names(cmp))) {
       # Placeholder: mean of income aggregates per row (ignore NA)
-      # NOTE: If all four are NA for a row, result will be NA (that bar will be absent for that indicator)
       income_cols <- c("LMC", "UMC", "HIC", "LIC")
+
+      # Ensure any missing income column exists (as NA) to keep rowMeans stable
       missing_income <- setdiff(income_cols, names(cmp))
       if (length(missing_income) > 0) {
-        # Be explicit: if the base comparison somehow lacks an income column, create it as NA
         for (mc in missing_income) {
           cmp[[mc]] <- NA_real_
         }
       }
+
+      # Row-wise mean; convert NaN (all-NA rows) to NA
       cmp[[reg_code]] <- rowMeans(cmp[, income_cols], na.rm = TRUE)
-      # When all NA, rowMeans returns NaN; convert to NA
       cmp[[reg_code]][is.nan(cmp[[reg_code]])] <- NA_real_
     }
 
@@ -221,7 +235,7 @@ app_server <- function(input, output, session) {
   output$plot_faceted <- shiny::renderPlot(
     {
       res <- make_faceted_income_country_barchart(
-        comparison = comparison_with_region_r(), # <-- now includes region column
+        comparison = comparison_with_region_r(), # includes region column
         indicator_meta = indicator_meta,
         iso = iso_r()
       )
@@ -229,6 +243,7 @@ app_server <- function(input, output, session) {
     },
     res = 96
   )
+
   output$plot_circular <- shiny::renderPlot(
     {
       plot_circular_bar(

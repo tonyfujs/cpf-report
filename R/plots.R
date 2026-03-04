@@ -532,9 +532,9 @@ make_faceted_income_country_barchart <- function(
       title = paste0(
         "Comparison by sub-category — ",
         iso3,
-        " vs income aggregates"
+        " vs income + region"
       ),
-      subtitle = "Per-indicator min–max across {LMC, UMC, HIC, LIC, country}; bars are the mean across indicators"
+      subtitle = "Per-indicator min–max across {income aggregates, region, country}; bars are the mean across indicators"
     ) +
     theme_minimal(base_size = 12) +
     theme(
