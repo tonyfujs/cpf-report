@@ -549,74 +549,53 @@ make_faceted_income_country_barchart <- function(
 }
 
 
-# --- Normalized indicator plot with IQR band (reference-centered, polarity applied) ----
-# Bars show country position on a standardized axis [-1, 1] where 0 = reference mean.
-# The IQR (p25–p75) of the reference group is drawn as a band behind each bar.
-# IMPORTANT: All standardization is done upstream. This function ONLY:
-#   - applies polarity (flip),
-#   - clamps values (optional),
-#   - and draws the plot.
-#
-# Required columns in `data` (one row per indicator):
-#   - indicator_code: character
-#   - indicator_label: character (will be wrapped for display)
-#   - score_std_raw: numeric  (country standardized position BEFORE polarity)
-#   - band_p25_std_raw: numeric (ref p25 standardized BEFORE polarity)
-#   - band_p75_std_raw: numeric (ref p75 standardized BEFORE polarity)
-#
-# Optional columns:
-#   - Group: character (for color grouping; e.g., "Agriculture", "Water", ...)
-#   - polarity: numeric in {+1, -1}. If absent, we use polarity_map or default +1.
-#
-# Notes:
-#   - Standardization upstream should implement: mean as center; ±2*IQR -> ±1 scaling;
-#     and a percent-of-center fallback if IQR == 0, then clamp to a sensible range.
-#   - This function will still clip to [-1, 1] for display if clamp=TRUE.
-#
-# @export
-# @param data tibble; see required columns above.
-# @param polarity_map named numeric vector c(indicator_code = +1/-1). Used only if
-#                     data$polarity is missing. Default: all +1.
-# @param title,subtitle,caption character; plot annotations. Defaults are informative.
-# @param sort_by one of c("score_desc","abs_desc","alpha","as_is"). Controls row order.
-# @param wrap_width integer; label wrap width for indicator labels (default 40).
-# @param clamp logical; if TRUE, clamp bars/bands to [-1, 1] (default TRUE).
-# @param band_alpha numeric in [0,1]; fill alpha for IQR band (default 0.35).
-# @param band_height numeric in (0,1]; relative band height per row (default 0.6).
-# @param better_color color for positive bars (default "#3CB371").
-# @param worse_color  color for negative bars (default "#E57373").
-# @param zero_line_color color for reference line at x=0 (default "grey40").
-# @param show_points logical; draw a point at the bar tip (default TRUE).
-# @param point_size numeric; size of the tip point (default 2.5).
-# @param group_colors named vector for Group fill (optional). If provided, the band color
-#                     will follow the group color with alpha; else a neutral is used.
-# @return ggplot object
-# --- Normalized indicator plot with IQR band (reference-centered, polarity applied) ----
-# Bars show country position on a standardized axis [-1, 1] where 0 = reference mean.
-# IQR (p25–p75) is drawn as a band. All standardization is upstream.
-#
-# scale_mode:
-#   - "absolute": inputs in [0,1] BEFORE polarity; flip as (1 - x) if polarity == -1.
-#                 Axis is [0,1]. No zero/reference line by default.
-#   - "relative": inputs on [-1,1] BEFORE polarity; flip as (x * polarity).
-#                 Axis is [-1,1]. Vertical zero line is drawn.
-#
-# Thickness:
-#   - bar_as_rect = TRUE draws a thicker bar rectangle with height bar_height (row-relative).
-#   - band_height controls the IQR band's thickness; keep band_height > bar_height.
-#
-# scale_mode:
-#   - "absolute": inputs ∈ [0,1] BEFORE polarity; flip as (1 - x) if polarity == -1; axis [0,1]
-#   - "relative": inputs ∈ [-1,1] BEFORE polarity; multiply by polarity; axis [-1,1]
-#   - "signed_absolute": inputs ∈ [0,1] BEFORE polarity; map to a signed axis by indicator type:
-#         positive (polarity=+1): x = +A             in [0, +1]
-#         negative (polarity=-1): x = - (1 - A)      in [-1,  0]
-#     Band is mapped the same way (p25, p75).
-#
-# Visual:
-#   - Shaded band = peer IQR (p25–p75) mapped to the x-domain
-#   - Country marker = thick line at the country x-position (no dot)
-#
+#' Normalized indicator plot with IQR band (reference-centered, polarity applied)
+#'
+#' Bars show country position on a standardized axis where 0 = reference mean.
+#' The IQR (p25–p75) of the reference group is drawn as a band behind each bar.
+#' All standardization is done upstream; this function applies polarity, clamps values,
+#' and renders the plot.
+#'
+#' Required columns in `data` (one row per indicator):
+#'   - indicator_code: character
+#'   - indicator_label: character (will be wrapped for display)
+#'   - score_std_raw: numeric (country standardized position BEFORE polarity)
+#'   - band_p25_std_raw, band_p75_std_raw: numeric (ref quantiles BEFORE polarity)
+#'
+#' Optional columns:
+#'   - Group: character (for color grouping; e.g., "Agriculture", "Water")
+#'   - polarity: numeric in {+1, -1}. If absent, uses polarity_map or defaults to +1
+#'
+#' scale_mode determines coordinate mapping:
+#'   - "absolute": inputs ∈ [0,1]; flip as (1 - x) if polarity == -1; axis [0,1]
+#'   - "relative": inputs ∈ [-1,1]; multiply by polarity; axis [-1,1]
+#'   - "signed_absolute": inputs ∈ [0,1]; map to signed axis by polarity:
+#'       positive (polarity=+1): x ∈ [0, +1]
+#'       negative (polarity=-1): x ∈ [-1, 0]
+#'
+#' Visual elements:
+#'   - Shaded band = peer IQR (p25–p75) mapped to x-domain
+#'   - Country marker = thick line at country x-position (no dot)
+#'   - Vertical zero line drawn for signed/relative modes
+#'
+#' @export
+#' @param data tibble with required/optional columns (see above)
+#' @param polarity_map named numeric vector c(indicator_code = +1/-1)
+#' @param title,subtitle,caption character; plot annotations
+#' @param sort_by one of c("score_desc","abs_desc","alpha","as_is")
+#' @param wrap_width integer; label wrap width (default 32)
+#' @param clamp logical; clamp bars/bands to axis limits (default TRUE)
+#' @param marker_color,zero_line_color,group_colors color specifications
+#' @param show_axis_text,show_axis_title,label_compact,title_compact,margin_compact logical
+#' @param label_prefix optional prefix for indicator labels
+#' @param scale_mode one of c("signed_absolute", "absolute", "relative")
+#' @param band_height,band_alpha numeric; IQR band height and transparency
+#' @param marker_height numeric; country marker height
+#' @param marker_type one of c("tick", "hline")
+#' @param marker_halfwidth numeric; used when marker_type = "hline"
+#' @param show_points logical (unused; kept for compatibility)
+#' @param row_spacing numeric in (0,1]; lower = tighter rows
+#' @return ggplot object
 plot_indicator_normalized_iqr <- function(
   data,
   polarity_map = NULL,
@@ -640,12 +619,13 @@ plot_indicator_normalized_iqr <- function(
   # Scale mode
   scale_mode = c("signed_absolute", "absolute", "relative"),
   # Geometry thickness / styles
-  band_height = 0.24, # thinner
+  band_height = 0.24,
   band_alpha = 0.26,
-  marker_height = 0.34, # thicker than band
-  marker_type = c("tick", "hline"), # "tick" = vertical stroke; "hline" = short horizontal capsule
-  marker_halfwidth = 0.025, # used only when marker_type = "hline"
-  show_points = FALSE
+  marker_height = 0.34,
+  marker_type = c("tick", "hline"),
+  marker_halfwidth = 0.025,
+  show_points = FALSE,
+  row_spacing = 0.85
 ) {
   scale_mode <- match.arg(scale_mode)
   marker_type <- match.arg(marker_type)
@@ -883,15 +863,12 @@ plot_indicator_normalized_iqr <- function(
         NULL
       },
       expand = ggplot2::expansion(mult = c(0.02, 0.02))
-    )
-
-  # --- Option A: add a labeled Y scale (labels show the indicator names) -----
-  y_levels <- levels(d$indicator_f)
-  p <- p +
+    ) +
     ggplot2::scale_y_continuous(
-      breaks = seq_along(y_levels),
-      labels = y_levels,
-      expand = ggplot2::expansion(mult = c(0.02, 0.06))
+      breaks = seq_along(levels(d$indicator_f)),
+      labels = levels(d$indicator_f),
+      expand = ggplot2::expansion(mult = c(0.02, 0.06)) |>
+        purrr::modify(~ . * row_spacing) # Apply row_spacing to y expansion
     ) +
     ggplot2::labs(
       x = if (show_axis_title) {
@@ -914,7 +891,7 @@ plot_indicator_normalized_iqr <- function(
       subtitle = subtitle,
       caption = caption
     ) +
-    ggplot2::coord_cartesian(clip = "off") + # prevents long labels from being clipped
+    ggplot2::coord_cartesian(clip = "off") +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
