@@ -91,23 +91,67 @@ app_ui <- function(request) {
           #   )
           # ),
           shiny::tabPanel(
-            "Polar by Sub-category",
+            "Indicators vs Reference (by Sub-category)",
             shiny::tabsetPanel(
               shiny::tabPanel(
                 "Agriculture",
-                shiny::plotOutput("plot_agri", height = "520px")
+                shiny::fluidRow(
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Region"),
+                    shiny::plotOutput("plot_agri_region", height = "520px")
+                  ),
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Income Group"),
+                    shiny::plotOutput("plot_agri_income", height = "520px")
+                  )
+                )
               ),
               shiny::tabPanel(
                 "Climate change",
-                shiny::plotOutput("plot_clim", height = "520px")
+                shiny::fluidRow(
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Region"),
+                    shiny::plotOutput("plot_clim_region", height = "520px")
+                  ),
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Income Group"),
+                    shiny::plotOutput("plot_clim_income", height = "520px")
+                  )
+                )
               ),
               shiny::tabPanel(
                 "Environment",
-                shiny::plotOutput("plot_env", height = "520px")
+                shiny::fluidRow(
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Region"),
+                    shiny::plotOutput("plot_env_region", height = "520px")
+                  ),
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Income Group"),
+                    shiny::plotOutput("plot_env_income", height = "520px")
+                  )
+                )
               ),
               shiny::tabPanel(
                 "Water",
-                shiny::plotOutput("plot_water", height = "520px")
+                shiny::fluidRow(
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Region"),
+                    shiny::plotOutput("plot_water_region", height = "520px")
+                  ),
+                  shiny::column(
+                    width = 6,
+                    shiny::h5("Country vs Income Group"),
+                    shiny::plotOutput("plot_water_income", height = "520px")
+                  )
+                )
               )
             )
           )

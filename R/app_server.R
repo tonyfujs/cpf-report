@@ -4,6 +4,46 @@ library(DT)
 #' @title App Server
 #' @keywords internal
 app_server <- function(input, output, session) {
+  # ---- Group colors for bands (same palette you used elsewhere) ---------------
+  group_colors <- c(
+    "Agriculture" = "#8CD17E",
+    "Water" = "#A0CBE8",
+    "Environment" = "#F1CE63",
+    "Climate change" = "#F4B084"
+  )
+
+  # ---- PLACEHOLDER standardization (UI demo only; replace with real pipeline) --
+  # We DO NOT have peer distributions here, so we map PercentileRank (0..100)
+  # to a pseudo standardized [-1,1] score and a tiny symmetric IQR band around 0.
+  # *** TODO: Replace this with your real standardized inputs when available. ***
+  .placeholder_std_from_percentile <- function(
+    df_group,
+    band_halfwidth = 0.12
+  ) {
+    if (nrow(df_group) == 0) {
+      return(tibble::tibble(
+        indicator_code = character(),
+        indicator_label = character(),
+        Group = character(),
+        score_std_raw = numeric(),
+        band_p25_std_raw = numeric(),
+        band_p75_std_raw = numeric()
+      ))
+    }
+
+    # Deterministic mapping: (p - 50)/50 -> [-1, 1], then shrink a bit for demo
+    s <- pmax(pmin((df_group$PercentileRank - 50) / 50, 1), -1) * 0.8
+
+    tibble::tibble(
+      indicator_code = paste0("PLH_", seq_len(nrow(df_group))), # placeholder codes
+      indicator_label = df_group$Indicator,
+      Group = df_group$Group,
+      score_std_raw = s, # BEFORE polarity
+      band_p25_std_raw = -band_halfwidth, # symmetric placeholder band
+      band_p75_std_raw = band_halfwidth
+    )
+  }
+
   # --- Load pins once at app start ------------------------------------------
   board <- tryCatch(get_board(), error = function(e) e)
   shiny::validate(shiny::need(
@@ -129,50 +169,110 @@ app_server <- function(input, output, session) {
     res = 96
   )
 
-  output$plot_agri <- shiny::renderPlot(
+  # --- New: Sub-category indicators vs reference (side-by-side) ----------------
+  # NOTE: For now we feed PLACEHOLDER standardized values so the UI renders.
+  #       Replace the .placeholder_std_from_percentile() calls with your
+  #       real standardized data (country vs region / income-group).
+
+  # Helper to DRY the two-panel rendering for each group
+  .render_ref_panels <- function(df_group, iso3, subcat_label) {
+    shiny::validate(shiny::need(
+      nrow(df_group) > 0,
+      paste("No", subcat_label, "indicators available")
+    ))
+    # PLACEHOLDER: country vs REGION standardized
+    df_region_std <- .placeholder_std_from_percentile(df_group)
+    # PLACEHOLDER: country vs INCOME GROUP standardized
+    df_income_std <- .placeholder_std_from_percentile(df_group)
+
+    # Titles; you can refine later
+    title_region <- paste0(iso3, " vs Region — ", subcat_label)
+    title_income <- paste0(iso3, " vs Income Group — ", subcat_label)
+
+    list(
+      region_plot = plot_indicator_normalized_iqr(
+        data = df_region_std,
+        polarity_map = NULL, # default +1 for all, until your metadata arrives
+        title = title_region,
+        subtitle = "PLACEHOLDER: standardized inputs will come from the data pipeline (mean-centered, ±2×IQR → ±1; IQR band is 25–75th).",
+        sort_by = "score_desc",
+        group_colors = group_colors
+      ),
+      income_plot = plot_indicator_normalized_iqr(
+        data = df_income_std,
+        polarity_map = NULL,
+        title = title_income,
+        subtitle = "PLACEHOLDER: standardized inputs will come from the data pipeline (mean-centered, ±2×IQR → ±1; IQR band is 25–75th).",
+        sort_by = "score_desc",
+        group_colors = group_colors
+      )
+    )
+  }
+
+  # -------------------------- Agriculture --------------------------------------
+  output$plot_agri_region <- shiny::renderPlot(
     {
       df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Agriculture")
-      shiny::validate(shiny::need(
-        nrow(df) > 0,
-        "No Agriculture indicators available"
-      ))
-      plot_single_group(df)
+      .render_ref_panels(df, iso_r(), "Agriculture")$region_plot
     },
     res = 96
   )
 
-  output$plot_clim <- shiny::renderPlot(
+  output$plot_agri_income <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Agriculture")
+      .render_ref_panels(df, iso_r(), "Agriculture")$income_plot
+    },
+    res = 96
+  )
+
+  # ------------------------- Climate change ------------------------------------
+  output$plot_clim_region <- shiny::renderPlot(
     {
       df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Climate change")
-      shiny::validate(shiny::need(
-        nrow(df) > 0,
-        "No Climate change indicators available"
-      ))
-      plot_single_group(df)
+      .render_ref_panels(df, iso_r(), "Climate change")$region_plot
     },
     res = 96
   )
 
-  output$plot_env <- shiny::renderPlot(
+  output$plot_clim_income <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Climate change")
+      .render_ref_panels(df, iso_r(), "Climate change")$income_plot
+    },
+    res = 96
+  )
+
+  # --------------------------- Environment -------------------------------------
+  output$plot_env_region <- shiny::renderPlot(
     {
       df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Environment")
-      shiny::validate(shiny::need(
-        nrow(df) > 0,
-        "No Environment indicators available"
-      ))
-      plot_single_group(df)
+      .render_ref_panels(df, iso_r(), "Environment")$region_plot
     },
     res = 96
   )
 
-  output$plot_water <- shiny::renderPlot(
+  output$plot_env_income <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Environment")
+      .render_ref_panels(df, iso_r(), "Environment")$income_plot
+    },
+    res = 96
+  )
+
+  # ------------------------------ Water ----------------------------------------
+  output$plot_water_region <- shiny::renderPlot(
     {
       df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Water")
-      shiny::validate(shiny::need(
-        nrow(df) > 0,
-        "No Water indicators available"
-      ))
-      plot_single_group(df)
+      .render_ref_panels(df, iso_r(), "Water")$region_plot
+    },
+    res = 96
+  )
+
+  output$plot_water_income <- shiny::renderPlot(
+    {
+      df <- circular_tbl_r() %>% dplyr::filter(.data$Group == "Water")
+      .render_ref_panels(df, iso_r(), "Water")$income_plot
     },
     res = 96
   )
