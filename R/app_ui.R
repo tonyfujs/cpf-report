@@ -25,7 +25,6 @@ app_ui <- function(request) {
               shiny::column(
                 width = 12,
                 shiny::div(
-                  style = "margin-bottom: 6px;",
                   shiny::radioButtons(
                     inputId = "flower_subcat",
                     label = "Sub-category",
@@ -44,15 +43,15 @@ app_ui <- function(request) {
             shiny::fluidRow(
               shiny::column(
                 width = 6,
-                shiny::plotOutput("plot_flower_region", height = "660px")
+                shiny::plotOutput("plot_flower_region", height = "25em")
               ),
               shiny::column(
                 width = 6,
-                shiny::plotOutput("plot_flower_income", height = "660px")
+                shiny::plotOutput("plot_flower_income", height = "500px")
               )
             ),
             shiny::div(
-              style = "margin-top: 8px; color: #666;",
+              style = "margin-top: 2px; color: #666;",
               shiny::em(
                 "Note: PLACEHOLDER visuals. Once the pipeline emits benchmarked scores ",
                 "relative to (a) Region and (b) Income group, these flowers will reflect those references."
