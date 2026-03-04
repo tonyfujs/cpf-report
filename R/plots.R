@@ -514,6 +514,20 @@ make_faceted_income_country_barchart <- function(
 # Bars show country position on a standardized axis [-1, 1] where 0 = reference mean.
 # IQR (p25–p75) is drawn as a band. All standardization is upstream.
 #
+# --- Normalized indicator plot with IQR band (absolute or relative) ----------
+# Bars + band for per-indicator performance. All standardization is upstream.
+# This function ONLY applies polarity and draws.
+#
+# scale_mode:
+#   - "absolute": inputs in [0,1] BEFORE polarity; flip as (1 - x) if polarity == -1.
+#                 Axis is [0,1]. No zero/reference line by default.
+#   - "relative": inputs on [-1,1] BEFORE polarity; flip as (x * polarity).
+#                 Axis is [-1,1]. Vertical zero line is drawn.
+#
+# Thickness:
+#   - bar_as_rect = TRUE draws a thicker bar rectangle with height bar_height (row-relative).
+#   - band_height controls the IQR band's thickness; keep band_height > bar_height.
+#
 plot_indicator_normalized_iqr <- function(
   data,
   polarity_map = NULL,
@@ -521,24 +535,33 @@ plot_indicator_normalized_iqr <- function(
   subtitle = NULL,
   caption = NULL,
   sort_by = c("score_desc", "abs_desc", "alpha", "as_is"),
-  wrap_width = 38,
+  wrap_width = 34,
   clamp = TRUE,
-  band_alpha = 0.35,
-  band_height = 0.6,
-  better_color = "#3CB371",
-  worse_color = "#E57373",
+  # Colors
+  better_color = "#2E8B57",
+  worse_color = "#D96666",
   zero_line_color = "grey40",
-  show_points = TRUE,
-  point_size = 2.5,
   group_colors = NULL,
-  # --- New knobs for label density / axis cleanliness ---
+  # Axis/labels
   show_axis_text = FALSE,
   show_axis_title = FALSE,
   label_compact = TRUE,
   title_compact = TRUE,
   margin_compact = TRUE,
-  label_prefix = NULL
+  label_prefix = NULL,
+  # Scale mode
+  scale_mode = c("absolute", "relative"),
+  # Geometry thickness
+  bar_as_rect = TRUE,
+  bar_height = 0.20, # fraction of row height; set < band_height
+  bar_linewidth = 3.0, # used only when bar_as_rect = FALSE
+  band_height = 0.34, # fraction of row height; > bar_height
+  band_alpha = 0.28,
+  show_points = TRUE,
+  point_size = 2.6,
+  show_zero_line = NULL # default depends on scale_mode
 ) {
+  scale_mode <- match.arg(scale_mode)
   sort_by <- match.arg(sort_by)
 
   required_cols <- c(
@@ -558,7 +581,7 @@ plot_indicator_normalized_iqr <- function(
 
   d <- tibble::as_tibble(data)
 
-  # Resolve polarity: data$polarity > polarity_map[indicator_code] > +1
+  # Polarity resolution
   if (!"polarity" %in% names(d)) {
     if (is.null(polarity_map)) {
       polarity_map <- numeric(0)
@@ -572,24 +595,56 @@ plot_indicator_normalized_iqr <- function(
     )
   }
 
-  # Apply polarity (flip); compute band min/max safely
-  d <- d %>%
-    dplyr::mutate(
-      score = .data$score_std_raw * .data$polarity,
-      band_min_raw = pmin(.data$band_p25_std_raw, .data$band_p75_std_raw) *
-        .data$polarity,
-      band_max_raw = pmax(.data$band_p25_std_raw, .data$band_p75_std_raw) *
-        .data$polarity
-    )
-
-  # Clamp to [-1, 1] for display (optional)
-  if (isTRUE(clamp)) {
-    clamp01 <- function(x) pmax(pmin(x, 1), -1)
+  # Transform by mode
+  if (scale_mode == "relative") {
+    # Inputs are on [-1, 1] BEFORE polarity
     d <- d %>%
       dplyr::mutate(
-        score_clamped = clamp01(.data$score),
-        band_xmin = clamp01(.data$band_min_raw),
-        band_xmax = clamp01(.data$band_max_raw),
+        score = .data$score_std_raw * .data$polarity,
+        band_min_raw = pmin(.data$band_p25_std_raw, .data$band_p75_std_raw) *
+          .data$polarity,
+        band_max_raw = pmax(.data$band_p25_std_raw, .data$band_p75_std_raw) *
+          .data$polarity
+      )
+
+    clamp_fun <- function(x) pmax(pmin(x, 1), -1)
+    x_limits <- c(-1, 1)
+    draw_zero <- if (is.null(show_zero_line)) TRUE else isTRUE(show_zero_line)
+  } else {
+    # absolute: inputs are in [0,1] BEFORE polarity
+    d <- d %>%
+      dplyr::mutate(
+        score = dplyr::if_else(
+          .data$polarity == -1,
+          1 - .data$score_std_raw,
+          .data$score_std_raw
+        ),
+        band_a = dplyr::if_else(
+          .data$polarity == -1,
+          1 - .data$band_p25_std_raw,
+          .data$band_p25_std_raw
+        ),
+        band_b = dplyr::if_else(
+          .data$polarity == -1,
+          1 - .data$band_p75_std_raw,
+          .data$band_p75_std_raw
+        ),
+        band_min_raw = pmin(.data$band_a, .data$band_b),
+        band_max_raw = pmax(.data$band_a, .data$band_b)
+      )
+
+    clamp_fun <- function(x) pmax(pmin(x, 1), 0)
+    x_limits <- c(0, 1)
+    draw_zero <- if (is.null(show_zero_line)) FALSE else isTRUE(show_zero_line)
+  }
+
+  # Clamp (display only)
+  if (isTRUE(clamp)) {
+    d <- d %>%
+      dplyr::mutate(
+        score_clamped = clamp_fun(.data$score),
+        band_xmin = clamp_fun(.data$band_min_raw),
+        band_xmax = clamp_fun(.data$band_max_raw),
         clipped = (.data$score != .data$score_clamped)
       )
   } else {
@@ -602,8 +657,8 @@ plot_indicator_normalized_iqr <- function(
       )
   }
 
-  # Indicator labels (compact mode slightly reduces wrap width and lineheight)
-  ww <- if (label_compact) max(24, wrap_width - 4) else wrap_width
+  # Labels
+  ww <- if (label_compact) max(22, wrap_width - 6) else wrap_width
   d <- d %>%
     dplyr::mutate(
       indicator_wrapped = stringr::str_wrap(.data$indicator_label, width = ww),
@@ -614,7 +669,7 @@ plot_indicator_normalized_iqr <- function(
       }
     )
 
-  # Sort order
+  # Order
   d <- d %>%
     dplyr::mutate(
       .order_key = dplyr::case_when(
@@ -634,25 +689,27 @@ plot_indicator_normalized_iqr <- function(
       indicator_f = forcats::fct_rev(factor(.data$indicator_wrapped))
     )
 
+  # Colors
   has_group <- "Group" %in% names(d)
   if (!has_group) {
     d$Group <- "All"
   }
-
   if (!is.null(group_colors) && all(unique(d$Group) %in% names(group_colors))) {
     d$band_fill <- group_colors[d$Group]
   } else {
     d$band_fill <- "#A0CBE8"
   }
-  d$bar_col <- ifelse(d$score_clamped >= 0, better_color, worse_color)
-
-  if (planet_debug_enabled()) {
-    planet_log("plot_indicator_normalized_iqr(): rows=", nrow(d))
-  }
+  d$bar_col <- ifelse(
+    scale_mode == "relative",
+    ifelse(d$score_clamped >= 0, better_color, worse_color),
+    better_color
+  ) # absolute: always higher=better after polarity, so 1 color
 
   band_half <- pmin(pmax(band_height, 0.05), 0.95) / 2
+  bar_half <- pmin(pmax(bar_height, 0.03), band_height - 0.02) / 2
 
   p <- ggplot2::ggplot(d) +
+    # IQR band (thicker than bar)
     ggplot2::geom_rect(
       ggplot2::aes(
         xmin = .data$band_xmin,
@@ -665,24 +722,49 @@ plot_indicator_normalized_iqr <- function(
       color = NA,
       inherit.aes = FALSE
     ) +
-    ggplot2::geom_vline(
-      xintercept = 0,
-      color = zero_line_color,
-      linewidth = 0.4
-    ) +
-    ggplot2::geom_segment(
-      ggplot2::aes(
-        x = 0,
-        xend = .data$score_clamped,
-        y = .data$indicator_f,
-        yend = .data$indicator_f,
-        color = .data$bar_col
-      ),
-      linewidth = 2,
-      lineend = "round",
-      inherit.aes = FALSE,
-      show.legend = FALSE
-    ) +
+    # Zero/reference line if relative
+    {
+      if (draw_zero) {
+        ggplot2::geom_vline(
+          xintercept = 0,
+          color = zero_line_color,
+          linewidth = 0.4
+        )
+      } else {
+        ggplot2::geom_blank()
+      }
+    } +
+    # Country bar (thicker)
+    {
+      if (isTRUE(bar_as_rect)) {
+        ggplot2::geom_rect(
+          ggplot2::aes(
+            xmin = pmin(0, .data$score_clamped),
+            xmax = pmax(0, .data$score_clamped),
+            ymin = as.numeric(.data$indicator_f) - bar_half,
+            ymax = as.numeric(.data$indicator_f) + bar_half
+          ),
+          inherit.aes = FALSE,
+          fill = d$bar_col,
+          color = NA
+        )
+      } else {
+        ggplot2::geom_segment(
+          ggplot2::aes(
+            x = if (scale_mode == "relative") 0 else x_limits[1],
+            xend = .data$score_clamped,
+            y = .data$indicator_f,
+            yend = .data$indicator_f,
+            color = .data$bar_col
+          ),
+          linewidth = bar_linewidth,
+          lineend = "round",
+          inherit.aes = FALSE,
+          show.legend = FALSE
+        )
+      }
+    } +
+    # Tip point (optional)
     {
       if (isTRUE(show_points)) {
         ggplot2::geom_point(
@@ -707,13 +789,23 @@ plot_indicator_normalized_iqr <- function(
       }
     } +
     ggplot2::scale_x_continuous(
-      limits = c(-1, 1),
-      breaks = if (show_axis_text) c(-1, -0.5, 0, 0.5, 1) else NULL,
-      labels = if (show_axis_text) c("−1", "−0.5", "0", "0.5", "1") else NULL,
+      limits = x_limits,
+      breaks = if (show_axis_text) pretty(x_limits, n = 5) else NULL,
+      labels = if (show_axis_text) {
+        scales::label_number(accuracy = 0.1)
+      } else {
+        NULL
+      },
       expand = ggplot2::expansion(mult = c(0.02, 0.02))
     ) +
     ggplot2::labs(
-      x = if (show_axis_title) "Relative performance (standardized)" else NULL,
+      x = if (show_axis_title) {
+        if (scale_mode == "absolute") {
+          "Achievement (0–1, higher is better)"
+        } else {
+          "Relative performance"
+        }
+      },
       y = NULL,
       title = if (title_compact) {
         (title %||% "")
@@ -747,7 +839,7 @@ plot_indicator_normalized_iqr <- function(
       ),
       plot.title.position = "plot",
       plot.margin = if (margin_compact) {
-        grid::unit(c(4, 6, 4, 6), "pt")
+        grid::unit(c(4, 8, 4, 6), "pt")
       } else {
         grid::unit(c(10, 12, 10, 12), "pt")
       }
@@ -757,5 +849,4 @@ plot_indicator_normalized_iqr <- function(
   return(p)
 }
 
-# helper: infix OR for NULL
 `%||%` <- function(a, b) if (is.null(a)) b else a

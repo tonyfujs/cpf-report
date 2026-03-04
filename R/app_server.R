@@ -44,6 +44,31 @@ app_server <- function(input, output, session) {
     )
   }
 
+  # ---- PLACEHOLDER (absolute scale) -------------------------------------------
+  # Map PercentileRank (0..100) -> [0,1] and a narrow symmetric IQR band.
+  .placeholder_std_absolute <- function(df_group, band_halfwidth = 0.10) {
+    if (nrow(df_group) == 0) {
+      return(tibble::tibble(
+        indicator_code = character(),
+        indicator_label = character(),
+        Group = character(),
+        score_std_raw = numeric(),
+        band_p25_std_raw = numeric(),
+        band_p75_std_raw = numeric()
+      ))
+    }
+    s <- pmax(pmin(df_group$PercentileRank / 100, 1), 0)
+
+    tibble::tibble(
+      indicator_code = paste0("PLH_", seq_len(nrow(df_group))),
+      indicator_label = df_group$Indicator,
+      Group = df_group$Group,
+      score_std_raw = s, # BEFORE polarity, in [0,1]
+      band_p25_std_raw = pmax(0, s - band_halfwidth), # fake band around country (demo only)
+      band_p75_std_raw = pmin(1, s + band_halfwidth)
+    )
+  }
+
   # --- Load pins once at app start ------------------------------------------
   board <- tryCatch(get_board(), error = function(e) e)
   shiny::validate(shiny::need(
@@ -177,9 +202,9 @@ app_server <- function(input, output, session) {
       paste("No", subcat_label, "indicators available")
     ))
 
-    # PLACEHOLDER standardized inputs for both references — replace with real pipeline later
-    df_region_std <- .placeholder_std_from_percentile(df_group)
-    df_income_std <- .placeholder_std_from_percentile(df_group)
+    # PLACEHOLDER absolute standardized inputs
+    df_region_std <- .placeholder_std_absolute(df_group)
+    df_income_std <- .placeholder_std_absolute(df_group)
 
     is_region <- identical(ref_toggle_value, "Region")
     df_std <- if (is_region) df_region_std else df_income_std
@@ -194,12 +219,19 @@ app_server <- function(input, output, session) {
 
     plot_indicator_normalized_iqr(
       data = df_std,
-      polarity_map = NULL, # default +1 until metadata
+      polarity_map = NULL,
       title = title_txt,
-      subtitle = "PLACEHOLDER: standardized inputs will come from the data pipeline (mean-centered, ±2×IQR → ±1; band = p25–p75).",
+      subtitle = "PLACEHOLDER: absolute achievement scale (0–1, higher is better). Band is peer IQR; polarity applied in plot.",
       sort_by = "score_desc",
       group_colors = group_colors,
-      # Compact visual defaults per your request:
+      # Absolute mode, thicker bars, thinner band than before:
+      scale_mode = "absolute",
+      bar_as_rect = TRUE,
+      bar_height = 0.22,
+      band_height = 0.34,
+      band_alpha = 0.28,
+      show_points = TRUE,
+      # Clean axis
       show_axis_text = FALSE,
       show_axis_title = FALSE,
       label_compact = TRUE,
