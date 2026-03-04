@@ -39,14 +39,25 @@ if (!exists("planet_log_print", mode = "function")) {
 }
 
 # --- Circular barplot ---------------------------------------------------------
-
 #' Circular barplot of percentile ranks (all groups)
 #' @export
 #' @param data tibble with Group, Indicator, PercentileRank (0–100)
 #' @param exclude_social logical
-#' @param wrap_width integer
+#' @param wrap_width integer (label word wrap). If NULL, auto-computed.
+#' @param circle_scale numeric in (0, 1]; <1 shrinks the whole circle toward center.
+#' @param legend_compact logical to shrink legend glyphs/text/spacing.
+#' @param legend_position one of c("right","bottom","none")
 #' @return ggplot
-plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
+plot_circular_bar <- function(
+  data,
+  exclude_social = TRUE,
+  wrap_width = NULL,
+  circle_scale = 0.92, # <---- shrink circle a bit by default
+  legend_compact = TRUE,
+  legend_position = "right"
+) {
+  stopifnot(circle_scale > 0, circle_scale <= 1)
+
   if (planet_debug_enabled()) {
     planet_log("plot_circular_bar(): input rows =", nrow(data))
     if (!all(c("Group", "Indicator", "PercentileRank") %in% names(data))) {
@@ -60,15 +71,15 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
     }
   }
 
-  d <- data %>% filter(!is.na(PercentileRank))
+  d <- data %>% dplyr::filter(!is.na(PercentileRank))
   if (exclude_social) {
-    d <- d %>% filter(Group != "Social Development")
+    d <- d %>% dplyr::filter(Group != "Social Development")
   }
 
   if (planet_debug_enabled()) {
     by_grp <- d %>%
-      count(Group, name = "n_indicators") %>%
-      arrange(desc(n_indicators))
+      dplyr::count(Group, name = "n_indicators") %>%
+      dplyr::arrange(dplyr::desc(n_indicators))
     planet_log_print(
       "plot_circular_bar(): indicators by group after filtering:",
       by_grp
@@ -83,37 +94,71 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
     "Climate change" = "#F4B084"
   )
 
+  # Order & wrap
   d <- d %>%
-    mutate(Group = factor(Group, levels = group_levels)) %>%
-    arrange(Group, desc(PercentileRank), Indicator) %>%
-    mutate(Indicator_wrapped = stringr::str_wrap(Indicator, width = wrap_width))
+    dplyr::mutate(Group = factor(Group, levels = group_levels)) %>%
+    dplyr::arrange(Group, dplyr::desc(PercentileRank), Indicator)
 
-  d$id <- seq_along(d$Indicator)
   n <- nrow(d)
-  d$angle <- 90 - 360 * (d$id - 0.5) / max(n, 1)
-  d$angle <- as.numeric(d$angle)
+  if (is.null(wrap_width)) {
+    # fewer wedges -> longer wrap; more wedges -> tighter wrap
+    wrap_width <- pmax(12, pmin(28, round(120 / max(n, 1))))
+  }
+  d <- d %>%
+    dplyr::mutate(
+      Indicator_wrapped = stringr::str_wrap(Indicator, width = wrap_width)
+    )
+
+  d$id <- seq_len(n)
+  d$angle <- as.numeric(90 - 360 * (d$id - 0.5) / max(n, 1))
   d$hjust <- ifelse(d$angle < -90, 1, 0)
   d$angle <- ifelse(d$angle < -90, d$angle + 180, d$angle)
 
-  ymax <- max(d$PercentileRank, na.rm = TRUE) + 15
-  label_radius <- ymax + 4
-  label_size <- max(2, min(4, 60 / max(n, 1)))
+  # Geometry sizing
+  ymax <- max(d$PercentileRank, na.rm = TRUE)
+  pad_outer <- 8 # small text padding band
+  label_radius0 <- ymax + 12 # original radius outside bars
+  # Keep labels INSIDE by scaling everything inward
+  label_radius <- circle_scale * label_radius0
+  bar_ymax <- circle_scale * ymax
+  point_size <- 9 * circle_scale + 1.5 # scale points a touch
+  number_size <- 5 * circle_scale + 1
+  label_size <- max(2, min(4.2, 70 / max(n, 1))) * circle_scale
 
   if (planet_debug_enabled()) {
-    planet_log("plot_circular_bar(): n=", n, "ymax=", ymax)
+    planet_log(
+      "plot_circular_bar(): n=",
+      n,
+      "ymax=",
+      ymax,
+      "label_radius=",
+      label_radius,
+      "wrap_width=",
+      wrap_width
+    )
   }
 
-  ggplot(d, aes(x = factor(id), y = PercentileRank, fill = Group)) +
-    geom_bar(stat = "identity", width = 1, color = "white") +
-    geom_point(
-      aes(y = PercentileRank, fill = Group),
+  # Legend sizing tweaks
+  leg_text <- if (legend_compact) element_text(size = 9) else element_text()
+  leg_key <- if (legend_compact) grid::unit(10, "pt") else grid::unit(14, "pt")
+  leg_sp_x <- if (legend_compact) grid::unit(4, "pt") else grid::unit(8, "pt")
+  leg_sp_y <- if (legend_compact) grid::unit(4, "pt") else grid::unit(8, "pt")
+
+  g <-
+    ggplot2::ggplot(
+      d,
+      ggplot2::aes(x = factor(id), y = PercentileRank, fill = Group)
+    ) +
+    ggplot2::geom_bar(stat = "identity", width = 1, color = "white") +
+    ggplot2::geom_point(
+      ggplot2::aes(y = PercentileRank),
       shape = 21,
-      size = 11,
+      size = point_size,
       stroke = 0.5,
       color = "white"
     ) +
-    geom_text(
-      aes(
+    ggplot2::geom_text(
+      ggplot2::aes(
         y = label_radius - 2,
         angle = angle,
         label = Indicator_wrapped,
@@ -123,44 +168,60 @@ plot_circular_bar <- function(data, exclude_social = TRUE, wrap_width = 20) {
       lineheight = 0.95,
       show.legend = FALSE
     ) +
-    geom_text(
-      aes(y = PercentileRank, label = round(PercentileRank, 0)),
+    ggplot2::geom_text(
+      ggplot2::aes(y = PercentileRank, label = round(PercentileRank, 0)),
       color = "black",
       fontface = "bold",
-      size = 6
+      size = number_size
     ) +
-    geom_segment(
-      aes(
+    ggplot2::geom_segment(
+      ggplot2::aes(
         x = as.factor(id),
         xend = as.factor(id),
-        y = PercentileRank + 9,
-        yend = label_radius - 10
+        y = PercentileRank + 7 * circle_scale,
+        yend = label_radius - 9 * circle_scale
       ),
       inherit.aes = FALSE,
-      color = "gray",
+      color = "gray50",
       linewidth = 0.4
     ) +
-    coord_polar(start = 0) +
-    ylim(-100, ymax + 6) +
-    scale_fill_manual(
+    ggplot2::coord_polar(start = 0, clip = "on") + # keep text contained
+    ggplot2::ylim(-100 * circle_scale, label_radius + pad_outer) +
+    ggplot2::scale_fill_manual(
       values = group_colors,
       limits = group_levels,
       drop = FALSE
     ) +
-    theme_minimal(base_size = 14) +
-    theme(
-      legend.position = "right",
-      legend.title = element_blank(),
-      axis.text.y = element_blank(),
-      axis.ticks = element_blank(),
-      axis.title = element_blank(),
-      panel.grid = element_blank(),
-      plot.title = element_text(size = 20, hjust = 0.5, face = "bold"),
-      axis.text.x = element_blank()
+    ggplot2::theme_minimal(base_size = 14) +
+    ggplot2::theme(
+      legend.position = legend_position,
+      legend.title = ggplot2::element_blank(),
+      legend.text = leg_text,
+      legend.key.size = leg_key,
+      legend.spacing.x = leg_sp_x,
+      legend.spacing.y = leg_sp_y,
+      legend.box.margin = ggplot2::margin(t = 2, r = 2, b = 2, l = 2),
+      axis.text.y = ggplot2::element_blank(),
+      axis.ticks = ggplot2::element_blank(),
+      axis.title = ggplot2::element_blank(),
+      panel.grid = ggplot2::element_blank(),
+      plot.title = ggplot2::element_text(size = 20, hjust = 0.5, face = "bold"),
+      axis.text.x = ggplot2::element_blank(),
+      plot.margin = ggplot2::margin(t = 5.5, r = 18, b = 5.5, l = 5.5) # give room near legend
     ) +
-    labs(title = "Percentile Rank by Indicator (Circular Barplot)")
-}
+    ggplot2::labs(title = "Percentile Rank by Indicator (Circular Barplot)")
 
+  # Optionally put legend items on 1 row when at bottom to save height
+  if (identical(legend_position, "bottom")) {
+    g <- g +
+      ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1, byrow = TRUE))
+  }
+  if (identical(legend_position, "none")) {
+    g <- g + ggplot2::theme(legend.position = "none")
+  }
+
+  g
+}
 # --- Single-group polar bar ---------------------------------------------------
 
 #' Polar bar for a single group (one sub-category)

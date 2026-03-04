@@ -200,7 +200,9 @@ app_server <- function(input, output, session) {
       plot_circular_bar(
         circular_tbl_r(),
         exclude_social = TRUE,
-        wrap_width = 20
+        wrap_width = 20,
+        legend_position = "bottom",
+        legend_compact = TRUE,
       )
     },
     res = 96
