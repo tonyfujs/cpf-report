@@ -23,9 +23,9 @@ app_ui <- function(request) {
             "Circular (Percentiles)",
             shiny::plotOutput("plot_circular", height = "600px")
           ),
+          # === NEW TAB: Flower (Region vs Income), Sub-category selector, using plot_single_group() ===
           shiny::tabPanel(
             "Flower (Region vs Income)",
-            # Sub-category toggle (applies to both flower plots below)
             shiny::fluidRow(
               shiny::column(
                 width = 12,
@@ -50,18 +50,19 @@ app_ui <- function(request) {
               shiny::column(
                 width = 6,
                 shiny::h5("Flower — Country vs Region (PLACEHOLDER)"),
-                shiny::plotOutput("plot_flower_region", height = "620px")
+                shiny::plotOutput("plot_flower_region", height = "560px") # adjust if needed
               ),
               shiny::column(
                 width = 6,
                 shiny::h5("Flower — Country vs Income group (PLACEHOLDER)"),
-                shiny::plotOutput("plot_flower_income", height = "620px")
+                shiny::plotOutput("plot_flower_income", height = "560px")
               )
             ),
             shiny::div(
               style = "margin-top: 8px; color: #666;",
               shiny::em(
-                "Note: These are placeholder visuals."
+                "Note: PLACEHOLDER visuals. Once the pipeline emits benchmarked scores ",
+                "relative to (a) Region and (b) Income group, these flowers will reflect those references."
               )
             )
           ),

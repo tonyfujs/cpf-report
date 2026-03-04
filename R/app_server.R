@@ -206,20 +206,35 @@ app_server <- function(input, output, session) {
     res = 96
   )
 
-  # --- Flower side-by-side (PLACEHOLDER) filtered by Sub-category --------------
+  # --- Flower side-by-side using plot_single_group() (PLACEHOLDER) -------------
 
-  # Placeholder builders for “relative” scoring — for now they just pass through.
-  # TODO: Replace these with benchmarked percentiles when the pipeline is ready.
-  .build_flower_region_placeholder <- function(df_circ) df_circ
-  .build_flower_income_placeholder <- function(df_circ) df_circ
+  # Convert circular_tbl_r() rows to what plot_single_group() requires:
+  #   - Indicator (string)
+  #   - BenchmarkingScore in [0,1]
+  #   - Group (one of the four sub-categories)
+  .build_flower_df_placeholder <- function(df_circ_group) {
+    if (nrow(df_circ_group) == 0) {
+      return(tibble::tibble(
+        Indicator = character(),
+        BenchmarkingScore = numeric(),
+        Group = character()
+      ))
+    }
+    tibble::tibble(
+      Indicator = df_circ_group$Indicator,
+      BenchmarkingScore = pmax(pmin(df_circ_group$PercentileRank / 100, 1), 0),
+      Group = df_circ_group$Group
+    )
+  }
 
-  # Reactive filter of the circular table by selected sub-category
+  # Reactive: the sub-category slice of the circular table
   flower_df_r <- shiny::reactive({
     req(circular_tbl_r(), input$flower_subcat)
     circular_tbl_r() %>%
       dplyr::filter(.data$Group == input$flower_subcat)
   })
 
+  # REGION flower (PLACEHOLDER: currently identical to base; later swap in "relative to Region" scores)
   output$plot_flower_region <- shiny::renderPlot(
     {
       df_sub <- flower_df_r()
@@ -227,13 +242,11 @@ app_server <- function(input, output, session) {
         nrow(df_sub) > 0,
         paste("No", input$flower_subcat, "indicators available")
       ))
-      df_reg <- .build_flower_region_placeholder(df_sub)
 
-      plot_circular_bar(
-        df_reg,
-        exclude_social = TRUE,
-        wrap_width = 20
-      ) +
+      # TODO: Replace with real region-benchmarked scores when pipeline is ready
+      df_for_plot <- .build_flower_df_placeholder(df_sub)
+
+      plot_single_group(df_for_plot) +
         ggplot2::labs(
           title = paste0(
             "Flower — ",
@@ -246,6 +259,7 @@ app_server <- function(input, output, session) {
     res = 96
   )
 
+  # INCOME-GROUP flower (PLACEHOLDER: currently identical to base; later swap in "relative to Income group" scores)
   output$plot_flower_income <- shiny::renderPlot(
     {
       df_sub <- flower_df_r()
@@ -253,13 +267,11 @@ app_server <- function(input, output, session) {
         nrow(df_sub) > 0,
         paste("No", input$flower_subcat, "indicators available")
       ))
-      df_inc <- .build_flower_income_placeholder(df_sub)
 
-      plot_circular_bar(
-        df_inc,
-        exclude_social = TRUE,
-        wrap_width = 20
-      ) +
+      # TODO: Replace with real income-benchmarked scores when pipeline is ready
+      df_for_plot <- .build_flower_df_placeholder(df_sub)
+
+      plot_single_group(df_for_plot) +
         ggplot2::labs(
           title = paste0(
             "Flower — ",
