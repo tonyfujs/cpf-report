@@ -67,12 +67,12 @@ def get_best_year_for_indicator(
     if count_max_year >= MIN_COUNTRIES_FOR_LATEST:
         return max_year
 
-    post_2010 = ind_data[ind_data["year"] > MIN_YEAR_CUTOFF]
-    if post_2010.empty:
-        return ">2010"
-
-    coverage = post_2010.groupby("year")["country_code"].nunique()
-    return int(coverage.idxmax())
+    # Coverage at max year is below threshold.
+    # Excel sets selected_year = ">2010" and then uses AVERAGEIFS with criteria ">2010",
+    # which in Excel means "average over all years strictly greater than 2010".
+    # The ">2010" sentinel tells the caller to average all post-2010 observations
+    # for both the focal country and the comparison pool.
+    return ">2010"
 
 
 def get_global_best_year(
