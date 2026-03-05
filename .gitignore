@@ -5,6 +5,7 @@
 .DS_Store
 .quarto
 docs/
+inputs/
 cpf-slides_files/
 cpf-charts-prep_files/
 *.html
@@ -24,3 +25,5 @@ original csv
 *.arrow
 
 old_files
+
+.env
