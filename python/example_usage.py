@@ -1,18 +1,9 @@
-"""
-example_usage.py
-================
-Demonstrates run_grid_analysis() and validates outputs against the Excel sheets.
-
-Usage:
-    python example_usage.py
-"""
-
 import sys
 sys.path.insert(0, ".")
 
 import pandas as pd
 from data_inputs import load_data
-from analysis   import run_grid_analysis
+from analysis   import preprocess_data
 
 EXCEL_PATH = "./inputs/GRID_Master_Yemen_U2.xlsx"
 
@@ -26,7 +17,7 @@ data = ds["data"]
 ref  = ds["ref"]
 
 # Compute results for plotting and tables
-results = run_grid_analysis(data, ref, country_code=country_code, benchmark=benchmark)
+results = preprocess_data(data, ref, country_code=country_code, benchmark=benchmark)
 
 # Tables output 
 

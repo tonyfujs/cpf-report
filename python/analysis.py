@@ -5,7 +5,7 @@ Layer 3 – Main analysis function.
 
 Single entry point
 ------------------
-    run_grid_analysis(data, ref, country_code, benchmark)
+    preprocess_data(data, ref, country_code, benchmark)
 
 Returns a dict of three DataFrames that replicate the three Excel output sheets,
 computed entirely from the 'Data' and 'Ref' sheets:
@@ -159,7 +159,7 @@ def _resolve_country_window(
 # Main analysis function
 # ---------------------------------------------------------------------------
 
-def run_grid_analysis(
+def preprocess_data(
     data: pd.DataFrame,
     ref: pd.DataFrame,
     country_code: str,
