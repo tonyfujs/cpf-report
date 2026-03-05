@@ -195,7 +195,7 @@ def benchmarking_score(
 
     score = (world_worst_corrected - country_value) / denom
     if score < 0 or score > 1:
-        return "N/A"
+        return np.nan
     return round(score, 6)
 
 

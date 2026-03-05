@@ -5,7 +5,7 @@ import pandas as pd
 from data_inputs import load_data
 from analysis   import preprocess_data
 
-EXCEL_PATH = "./inputs/GRID_Master_Yemen_U2.xlsx"
+EXCEL_PATH = "./inputs/GRID_Master_Yemen_subset_with_aggregates.xlsx"
 
 # Define globals
 country_code = "PER"
