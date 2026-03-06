@@ -318,8 +318,6 @@ prep_indicator_wide_from_tables <- function(api_data,
   }
 
   # Map group_label to the appropriate mean_pr_* column
-  # For income groups: use country's actual income level from WBG_Countries pin
-  # For regions: typically MNA, LCN, etc.
   if (group_label == "income_group") {
     # Get the country's income level from the countries pin
     country_income <- get_country_income_level(iso3, countries_df)
@@ -353,22 +351,21 @@ prep_indicator_wide_from_tables <- function(api_data,
            paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
     }
   } else if (group_label == "region") {
-    # Get the country's region from the countries pin
-    country_region <- get_country_region(iso3, countries_df)
+    # Extract the region code from bar_chart: it's the one mean_pr_* column
+    # that is NOT one of the income codes (HIC, UMI, LMI, LIC)
+    all_mean_pr_cols <- grep("^mean_pr_", names(bc), value = TRUE)
+    income_codes <- c("HIC", "UMI", "LMI", "LIC")
+    mean_pr_income <- paste0("mean_pr_", income_codes)
+    region_cols <- setdiff(all_mean_pr_cols, mean_pr_income)
     
-    if (is.na(country_region)) {
-      stop("Country '", iso3, "' not found in WBG_Countries pin or has no region.")
+    if (length(region_cols) == 0) {
+      stop("No region column found in bar_chart. Available: ",
+           paste(gsub("^mean_pr_", "", all_mean_pr_cols), collapse = ", "))
     }
     
-    # Use the country's actual region code
-    group_code <- country_region
-    
-    # Verify the region is available in bar_chart
-    group_col <- paste0("mean_pr_", group_code)
-    if (!group_col %in% names(bc)) {
-      stop("Region '", group_code, "' not available in bar_chart. Available: ",
-           paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
-    }
+    # Use the first (typically only) region column
+    group_col <- region_cols[1]
+    group_code <- sub("^mean_pr_", "", group_col)
   } else {
     # Assume group_label is a direct group code
     group_code <- group_label
