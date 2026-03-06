@@ -422,6 +422,17 @@ plot_indicator_bars_three_groups <- function(
   chars_available <- (width_per_indicator_px / 9) * 0.85  # 0.85 fudge for dodging
   wrap_width <- max(as.integer(chars_available), 12)  # minimum 12 chars
   
+  # Calculate title wrap width (title uses full width, so less overhead)
+  title_available_width_px <- max(plot_width_px - 50, 400)
+  # At ~8px per char for bold title text
+  title_wrap_width <- max(as.integer(title_available_width_px / 8), 30)
+  
+  # Create wrapped title
+  title_text <- stringr::str_wrap(
+    paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
+    width = title_wrap_width
+  )
+  
   d <- d %>%
     dplyr::mutate(
       group_display = factor(
@@ -479,7 +490,7 @@ plot_indicator_bars_three_groups <- function(
     ggplot2::labs(
       x = NULL,
       y = NULL,
-      title = paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
+      title = title_text,
       subtitle = NULL,
       caption = NULL
     ) +
