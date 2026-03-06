@@ -78,6 +78,17 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
+  # --- Minimum bar height for visibility ----------------------------------------
+  # For values very close to 0, display at minimum height (±0.03) while keeping true value for label
+  d <- d %>%
+    dplyr::mutate(
+      value_display = dplyr::case_when(
+        is.na(.data$value) ~ NA_real_,
+        abs(.data$value) < 0.03 & .data$value != 0 ~ sign(.data$value) * 0.03,
+        TRUE ~ .data$value
+      )
+    )
+
   # --- Color assignment --------------------------------------------------------
   d <- d %>%
     dplyr::mutate(fill = ifelse(.data$is_country, country_fill, fill_default))
@@ -115,7 +126,7 @@ plot_bar_chart_comparison_against_groups <- function(
   }
 
   # --- Build plot --------------------------------------------------------------
-  p <- ggplot2::ggplot(d, ggplot2::aes(x = name, y = value, fill = fill)) +
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = name, y = value_display, fill = fill)) +
     ggplot2::geom_col(
       width = bar_width,
       color = "grey20",
@@ -127,7 +138,7 @@ plot_bar_chart_comparison_against_groups <- function(
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
           ggplot2::aes(
-            y = .data$value + 0.04,
+            y = .data$value_display + 0.04,
             label = dplyr::if_else(
               is.na(.data$value),
               "",
@@ -256,6 +267,11 @@ plot_indicator_bars_country_vs_single_group <- function(
     ) %>%
     dplyr::filter(!is.na(who)) %>%
     dplyr::mutate(
+      score_display = dplyr::case_when(
+        is.na(score) ~ NA_real_,
+        abs(score) < 0.03 & score != 0 ~ sign(score) * 0.03,
+        TRUE ~ score
+      ),
       who = factor(who, levels = c("Country", "Group")),
       indicator_display = {
         # Truncate at 25 chars, but extend if it creates duplicates
@@ -291,7 +307,7 @@ plot_indicator_bars_country_vs_single_group <- function(
   # --- Plot (side-by-side/dodged) --------------------------------------------
   p <- ggplot2::ggplot(
     d,
-    ggplot2::aes(x = indicator_f, y = score, fill = fill_key)
+    ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
     ggplot2::geom_col(
       position = ggplot2::position_dodge(width = 0.8),
@@ -395,6 +411,11 @@ plot_indicator_bars_three_groups <- function(
       values_to = "score"
     ) %>%
     dplyr::mutate(
+      score_display = dplyr::case_when(
+        is.na(score) ~ NA_real_,
+        abs(score) < 0.03 & score != 0 ~ sign(score) * 0.03,
+        TRUE ~ score
+      ),
       group_display = dplyr::case_when(
         group_type == "country" ~ paste0("Country\n(", country_code, ")"),
         group_type == "income_group" ~ paste0("Income Group\n(", income_group_code, ")"),
@@ -460,7 +481,7 @@ plot_indicator_bars_three_groups <- function(
   # --- Plot (side-by-side/dodged with three bars per indicator) ---------------
   p <- ggplot2::ggplot(
     d,
-    ggplot2::aes(x = indicator_f, y = score, fill = fill_key)
+    ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
     ggplot2::geom_col(
       position = ggplot2::position_dodge(width = 0.8),
