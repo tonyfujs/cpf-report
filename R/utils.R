@@ -15,11 +15,32 @@ suppressPackageStartupMessages({
 
 # --- Fetch JSON from the CPF API ----------------------------------------------
 
+#' Determine CPF API base URL based on environment variable
+#'
+#' @description
+#' Reads the `CPF_USE_DEV_API` environment variable to determine whether to use
+#' the dev or production API. Defaults to "TRUE" (use dev API) for backward compatibility.
+#'
+#' @param use_dev character or logical. If not provided, reads from `CPF_USE_DEV_API` env var.
+#'   Accepts "true", "1", "yes" (case-insensitive) for dev, anything else for prod.
+#'
+#' @return character: the full base URL for the CPF API
+#' @export
+get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE")) {
+  use_dev_bool <- tolower(as.character(use_dev)) %in% c("true", "1", "yes")
+  
+  if (use_dev_bool) {
+    "https://datanalytics-int.worldbank.org/dev-cpf-api/get_data"
+  } else {
+    "https://datanalytics-int.worldbank.org/cpf-api/get_data"
+  }
+}
+
 #' Fetch CPF API data with httr2 and an Authorization header
 #'
 #' @param country_code ISO3, e.g. "USA"
 #' @param benchmark one of "income_group" or "region"
-#' @param base_url API base endpoint (no query params)
+#' @param base_url API base endpoint (no query params). Defaults to URL determined by CPF_USE_DEV_API env var.
 #' @param api_key API key (defaults to CONNECT_API_KEY env var)
 #' @param auth_scheme "Key" (default) or "Bearer"
 #' @param timeout_sec request timeout in seconds
@@ -28,7 +49,7 @@ suppressPackageStartupMessages({
 fetch_cpf_api_data <- function(
     country_code,
     benchmark   = c("income_group", "region"),
-    base_url    = "https://datanalytics-int.worldbank.org/dev-cpf-api/get_data",
+    base_url    = get_cpf_base_url(),
     api_key     = Sys.getenv("CONNECT_API_KEY"),
     auth_scheme = c("Key", "Bearer"),
     timeout_sec = 20
