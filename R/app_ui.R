@@ -5,6 +5,7 @@ app_ui <- function(request) {
     shiny::titlePanel("Planet Diagnostics"),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
+        width = 3,
         # Use a text input for ISO3 so we don't depend on any local metadata
         shiny::textInput(
           inputId = "iso",
@@ -40,7 +41,7 @@ app_ui <- function(request) {
           shiny::tabPanel(
             "Indicators",
             value = "tab_indicators",
-            shiny::plotOutput("plot_indicators", height = "1000px")
+            shiny::plotOutput("plot_indicators", height = "700px")
           )
         )
       )
