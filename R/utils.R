@@ -98,7 +98,7 @@ get_board <- function() {
 #' @export
 #' @param board pins board (optional; if NULL, calls get_board())
 #' @param pin_name character
-#' @return tibble with country metadata
+#' @return tibble with country metadata (excludes regional/income aggregates)
 read_countries_pin <- function(
     board = NULL,
     pin_name = "jwalzergoldfeld/WBG_Countries") {
@@ -106,7 +106,17 @@ read_countries_pin <- function(
     board <- get_board()
   }
   df <- pins::pin_read(board, pin_name)
-  tibble::as_tibble(df)
+  
+  # Filter to only actual countries: exclude aggregates by checking that
+  # income level ID is not NA and region ID is not NA
+  df %>%
+    tibble::as_tibble() %>%
+    dplyr::filter(
+      !is.na(incomeLevel.id),
+      incomeLevel.id != "NA",
+      !is.na(region.id),
+      region.id != "NA"
+    )
 }
 
 #' Get the region code for a country
