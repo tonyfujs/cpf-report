@@ -4,11 +4,13 @@ app_server <- function(input, output, session) {
   # We rely on excel_plots.R for these plotting functions:
   # - plot_bar_chart_comparison_against_groups()
   # - plot_indicator_bars_country_vs_single_group()
+  # - plot_indicator_bars_three_groups()
   #
   # Utils in utils.R provide:
   # - fetch_cpf_api_data()
   # - prep_bar_input_country_vs_groups()
-  # - prep_indicator_wide_country_vs_group()
+  # - prep_indicator_wide_from_tables()
+  # - prep_indicator_wide_merged_three_groups()
   # - available_groups_from_api()
 
   suppressPackageStartupMessages({
@@ -99,7 +101,7 @@ app_server <- function(input, output, session) {
     )
   }, res = 96)
 
-  # --- Second tab: indicator benchmarks from income group and region -----------
+  # --- Second tab: indicator benchmarks (country vs income group vs region) ----
   output$plot_indicators <- shiny::renderPlot({
     iso3           <- iso_r()
     sector         <- input$sector_ind %||% "Environment"
@@ -109,53 +111,24 @@ app_server <- function(input, output, session) {
     api_data_income <- api_data_income_r()
     api_data_region <- api_data_region_r()
 
-    # Prepare data from tables array
-    df_ind_income <- prep_indicator_wide_from_tables(
-      api_data         = api_data_income,
+    # Prepare merged data with three comparisons: country, income_group, region
+    df_ind_merged <- prep_indicator_wide_merged_three_groups(
+      api_data_income  = api_data_income,
+      api_data_region  = api_data_region,
       sector           = sector,
       country_code     = iso3,
-      group_label      = "income_group",
       countries_df     = countries_data
     )
     
-    df_ind_region <- prep_indicator_wide_from_tables(
-      api_data         = api_data_region,
-      sector           = sector,
-      country_code     = iso3,
-      group_label      = "region",
-      countries_df     = countries_data
-    )
+    cat("\n=== Merged DataFrame (Country vs Income Group vs Region) ===\n")
+    print(df_ind_merged)
     
-    cat("\n=== DataFrame (Income Group) ===\n")
-    print(df_ind_income)
-    
-    cat("\n=== DataFrame (Region) ===\n")
-    print(df_ind_region)
-    
-    # Create both plots
-    plot_income <- plot_indicator_bars_country_vs_single_group(
-      data         = df_ind_income,
+    # Create single plot with three bars per indicator
+    plot_indicator_bars_three_groups(
+      data         = df_ind_merged,
       subcategory  = sector,
       country_code = iso3,
-      group_code   = "income_group",
-      group_type   = "income",
       bar_width    = 0.70
-    )
-    
-    plot_region <- plot_indicator_bars_country_vs_single_group(
-      data         = df_ind_region,
-      subcategory  = sector,
-      country_code = iso3,
-      group_code   = "region",
-      group_type   = "region",
-      bar_width    = 0.70
-    )
-    
-    # Stack plots vertically
-    gridExtra::grid.arrange(
-      grobs = list(plot_income, plot_region),
-      ncol  = 1,
-      nrow  = 2
     )
   }, res = 96)
 }

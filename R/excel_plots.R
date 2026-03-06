@@ -322,3 +322,164 @@ plot_indicator_bars_country_vs_single_group <- function(
 
   return(p)
 }
+
+#' Bars for indicators with three comparisons: country vs income group vs region
+#'
+#' @param data A tibble with columns:
+#'   - indicator: character
+#'   - country: numeric (expected range [-1,1])
+#'   - income_group: numeric (expected range [-1,1])
+#'   - region: numeric (expected range [-1,1])
+#' @param subcategory Character, e.g. "Environment", "Water"
+#' @param country_code Character, ISO3 code (for display purposes)
+#' @param subcategory_colors Named vector assigning hex colors
+#' @param bar_width Numeric bar width
+#'
+#' @examples
+#' df_three <- tibble::tibble(
+#'   indicator = c(
+#'     "Crop yield",
+#'     "Water stress",
+#'     "CO2 intensity"
+#'   ),
+#'   country = c(0.22, -0.18, 0.05),
+#'   income_group = c(0.40, -0.10, 0.12),
+#'   region = c(0.35, -0.08, 0.10)
+#' )
+#'
+#' plot_indicator_bars_three_groups(
+#'   df_three,
+#'   subcategory = "environment",
+#'   country_code = "MEX"
+#' )
+#'
+#' @return ggplot object
+#' @export
+plot_indicator_bars_three_groups <- function(
+  data,
+  subcategory,
+  country_code,
+  subcategory_colors = c(
+    "Agriculture" = "#4CAF50",
+    "Water" = "#5DA5DA",
+    "Environment" = "#F4D35E",
+    "Climate Change" = "#F4A261"
+  ),
+  bar_width = 0.70
+) {
+  # --- Resolve subcategory & colors ------------------------------------------
+  subcat_clean <- subcategory %>%
+    stringr::str_replace_all("_", " ") %>%
+    stringr::str_to_title()
+
+  group_fill <- subcategory_colors[[subcat_clean]]
+  if (is.null(group_fill)) {
+    group_fill <- "#A0CBE8"
+  }
+  country_fill <- "#E74C3C"
+  region_fill <- "#50C878"
+
+  # --- Validate expected columns ----------------------------------------
+  if (!all(c("indicator", "country", "income_group", "region") %in% names(data))) {
+    stop("Input must contain columns: indicator, country, income_group, region")
+  }
+
+  d <- tibble::as_tibble(data) %>%
+    tidyr::pivot_longer(
+      cols = c(country, income_group, region),
+      names_to = "group_type",
+      values_to = "score"
+    ) %>%
+    dplyr::mutate(
+      group_display = dplyr::case_when(
+        group_type == "country" ~ paste0("Country\n(", country_code, ")"),
+        group_type == "income_group" ~ "Income\nGroup",
+        group_type == "region" ~ "Region",
+        TRUE ~ NA_character_
+      )
+    ) %>%
+    dplyr::filter(!is.na(group_display)) %>%
+    dplyr::mutate(
+      group_display = factor(
+        group_display,
+        levels = c(
+          paste0("Country\n(", country_code, ")"),
+          "Income\nGroup",
+          "Region"
+        )
+      ),
+      indicator_display = {
+        # Truncate at 25 chars, but extend if it creates duplicates
+        truncated <- ifelse(
+          nchar(indicator) > 25,
+          paste0(substr(indicator, 1, 25), "..."),
+          indicator
+        )
+        # Check for duplicates and extend truncation if needed
+        dup_indices <- duplicated(truncated) | duplicated(truncated, fromLast = TRUE)
+        ifelse(
+          dup_indices & nchar(indicator) > 25,
+          paste0(substr(indicator, 1, 35), "..."),
+          truncated
+        )
+      },
+      indicator_f = factor(indicator_display, levels = unique(indicator_display)),
+      fill_key = group_type
+    )
+
+  # --- Fixed y-scale in [-1, 1] ----------------------------------------------
+  y_limits <- c(-1, 1)
+
+  fill_vals <- c(
+    "country" = country_fill,
+    "income_group" = group_fill,
+    "region" = region_fill
+  )
+
+  # --- Plot (side-by-side/dodged with three bars per indicator) ---------------
+  p <- ggplot2::ggplot(
+    d,
+    ggplot2::aes(x = indicator_f, y = score, fill = fill_key)
+  ) +
+    ggplot2::geom_col(
+      position = ggplot2::position_dodge(width = 0.8),
+      width = bar_width,
+      color = "grey20",
+      linewidth = 0.25,
+      na.rm = TRUE
+    ) +
+    ggplot2::scale_fill_manual(
+      values = fill_vals,
+      labels = c(
+        "country" = paste0("Country (", country_code, ")"),
+        "income_group" = "Income Group",
+        "region" = "Region"
+      ),
+      name = NULL
+    ) +
+    ggplot2::scale_y_continuous(
+      limits = y_limits,
+      breaks = seq(-1, 1, by = 0.5),
+      labels = scales::label_number(accuracy = 0.1),
+      expand = ggplot2::expansion(mult = c(0.02, 0.06))
+    ) +
+    ggplot2::labs(
+      x = NULL,
+      y = NULL,
+      title = subcat_clean,
+      subtitle = NULL,
+      caption = NULL
+    ) +
+    ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
+      plot.subtitle = ggplot2::element_text(size = 13, hjust = 0.5),
+      panel.grid.major.x = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank(),
+      axis.text.x = ggplot2::element_text(size = 10, angle = 35, hjust = 1),
+      legend.position = "top",
+      legend.margin = ggplot2::margin(b = 10)
+    )
+
+  return(p)
+}

@@ -421,3 +421,52 @@ prep_indicator_wide_from_tables <- function(api_data,
 
   d
 }
+
+# 4) Merge income group and region data into a single wide table (three comparisons)
+# Used for the merged indicators tab visualization with three bars per indicator
+#' @export
+prep_indicator_wide_merged_three_groups <- function(api_data_income,
+                                                     api_data_region,
+                                                     sector,
+                                                     country_code,
+                                                     countries_df = NULL) {
+  iso3 <- toupper(country_code)
+  
+  # Get income group data
+  df_income <- prep_indicator_wide_from_tables(
+    api_data         = api_data_income,
+    sector           = sector,
+    country_code     = iso3,
+    group_label      = "income_group",
+    countries_df     = countries_df
+  )
+  
+  # Get region data
+  df_region <- prep_indicator_wide_from_tables(
+    api_data         = api_data_region,
+    sector           = sector,
+    country_code     = iso3,
+    group_label      = "region",
+    countries_df     = countries_df
+  )
+  
+  # Extract the income group code (it's the group_label column in df_income)
+  # and region code (it's the group_label column in df_region)
+  income_group_col <- setdiff(names(df_income), c("indicator", iso3))
+  region_col <- setdiff(names(df_region), c("indicator", iso3))
+  
+  # Merge by indicator
+  d <- df_income %>%
+    select(indicator, !! iso3, !! income_group_col[1]) %>%
+    rename(income_group = !! income_group_col[1]) %>%
+    left_join(
+      df_region %>%
+        select(indicator, !! iso3, !! region_col[1]) %>%
+        rename(region = !! region_col[1]),
+      by = "indicator"
+    ) %>%
+    # Make sure country column is named "country"
+    rename(country = !! iso3)
+  
+  d
+}
