@@ -293,6 +293,15 @@ prep_indicator_wide_from_tables <- function(api_data,
     filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_label]]))) %>%
     # Join with graphs to get direction
     left_join(graphs_df, by = "indicator_short") %>%
+    # Warn about missing direction info and remove those rows
+    {
+      missing_dirs <- filter(., is.na(direction))
+      if (nrow(missing_dirs) > 0) {
+        warning("Removed indicators missing direction info from graphs: ",
+                paste(unique(missing_dirs$indicator_short), collapse = ", "))
+      }
+      filter(., !is.na(direction))
+    } %>%
     # Apply polarity transformation to both country and group percentiles (0-1 scale)
     mutate(
       "{iso3}" := mapply(
