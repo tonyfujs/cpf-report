@@ -153,6 +153,16 @@ plot_bar_chart_comparison_against_groups <- function(
         ggplot2::geom_blank()
       }
     } +
+    ggplot2::geom_text(
+      ggplot2::aes(
+        y = 0.01,
+        label = dplyr::if_else(is.na(.data$value), "N/A", "")
+      ),
+      vjust = 0,
+      size = 3,
+      color = "gray50",
+      na.rm = FALSE
+    ) +
     ggplot2::scale_fill_identity() +
     ggplot2::scale_y_continuous(
       limits = y_limits,
@@ -317,6 +327,17 @@ plot_indicator_bars_country_vs_single_group <- function(
       na.rm = TRUE
     ) +
     ggplot2::scale_fill_manual(values = fill_vals, name = NULL) +
+    ggplot2::geom_text(
+      ggplot2::aes(
+        y = 0,
+        label = dplyr::if_else(is.na(.data$score), "N/A", "")
+      ),
+      vjust = 0.5,
+      hjust = 0.5,
+      size = 3,
+      color = "gray50",
+      na.rm = FALSE
+    ) +
     ggplot2::scale_y_continuous(
       limits = y_limits,
       breaks = seq(-1, 1, by = 0.5),
@@ -498,6 +519,17 @@ plot_indicator_bars_three_groups <- function(
         "region" = paste0("Region (", reg_code, ")")
       ),
       name = NULL
+    ) +
+    ggplot2::geom_text(
+      ggplot2::aes(
+        y = 0,
+        label = dplyr::if_else(is.na(.data$score), "N/A", "")
+      ),
+      vjust = 0.5,
+      hjust = 0.5,
+      size = 3,
+      color = "gray50",
+      na.rm = FALSE
     ) +
     ggplot2::scale_x_discrete(
       expand = ggplot2::expansion(add = c(0.5, 0.5))
