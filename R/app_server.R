@@ -108,8 +108,7 @@ app_server <- function(input, output, session) {
       heights = c(1, 1.1),
       top   = grid::textGrob(
         paste0(iso3, " vs Income Groups & Region — Subcategory Averages"),
-        gp = grid::gpar(fontsize = 16, fontface = "bold"),
-        y = unit(0.97, "npc")
+        gp = grid::gpar(fontsize = 16, fontface = "bold")
       )
     )
   }, res = 96)
