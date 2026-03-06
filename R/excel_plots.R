@@ -157,8 +157,8 @@ plot_bar_chart_comparison_against_groups <- function(
     ) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
-      plot.margin = ggplot2::margin(t = 5, r = 10, b = 5, l = 10, unit = "pt"),
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5, margin = ggplot2::margin(b = 3)),
+      plot.margin = ggplot2::margin(t = 2, r = 10, b = 2, l = 10, unit = "pt"),
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
       axis.text.x = ggplot2::element_text(size = 10)
@@ -366,7 +366,7 @@ plot_indicator_bars_three_groups <- function(
     "Environment" = "#F4D35E",
     "Climate Change" = "#F4A261"
   ),
-  bar_width = 0.56
+  bar_width = 0.45
 ) {
   # --- Resolve subcategory & colors ------------------------------------------
   subcat_clean <- subcategory %>%
@@ -448,6 +448,9 @@ plot_indicator_bars_three_groups <- function(
       ),
       name = NULL
     ) +
+    ggplot2::scale_x_discrete(
+      expand = ggplot2::expansion(add = c(0.5, 0.5))
+    ) +
     ggplot2::scale_y_continuous(
       limits = y_limits,
       breaks = seq(-1, 1, by = 0.5),
@@ -467,7 +470,7 @@ plot_indicator_bars_three_groups <- function(
       plot.subtitle = ggplot2::element_text(size = 13, hjust = 0.5),
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(size = 10, angle = 90, hjust = 0.5),
+      axis.text.x = ggplot2::element_text(size = 10),
       legend.position = "top",
       legend.margin = ggplot2::margin(b = 10)
     )
