@@ -16,7 +16,7 @@ app_ui <- function(request) {
             inputId = "sector_ind",
             label   = "Subcategory:",
             choices = c("Agriculture", "Climate change", "Environment", "Water"),
-            selected = "Environment"
+            selected = "Agriculture"
           ),
           shiny::helpText(
             "Choose a subcategory to view country vs income group and region comparisons."
