@@ -2189,7 +2189,7 @@
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "f795b7eaaa9d33355dbd3da8ece52bfd"
+      "checksum": "63ff482789c1e20c1d1673fa8320fb7d"
     },
     "app.R": {
       "checksum": "4ccdf0ff56438e3414a4377cb2e19c31"
@@ -2243,22 +2243,22 @@
       "checksum": "f515c580859dd1efd243637754a0a55b"
     },
     "R/app_server.R": {
-      "checksum": "f2f876a6f5ea70de99cd51a99ec8d085"
+      "checksum": "163dbbdddf35aca92839a60968d130d9"
     },
     "R/app_ui.R": {
-      "checksum": "9a8a75d6be1be28d839087f79e06ee7b"
+      "checksum": "e80d1421fe5b167ede688f99a9de7449"
+    },
+    "R/constants.R": {
+      "checksum": "271ec571f3eead545fe8797e0a4b675e"
     },
     "R/excel_plots.R": {
-      "checksum": "54c1e0cb8f19b6af9ff719ed87e6ddc3"
-    },
-    "R/plots.R": {
-      "checksum": "bb366598dc079b9892c8b4da6760ae1f"
+      "checksum": "4856ab28211cd3e5833e684580f1a6d1"
     },
     "R/run_app.R": {
       "checksum": "af1ddb14b07340037f7cbd260a11469c"
     },
     "R/utils.R": {
-      "checksum": "6287ba328b7d512905d38d2c432df381"
+      "checksum": "4b7a3ce9100c15918ce26d63b59fcfbc"
     },
     "README.md": {
       "checksum": "5fdd017aca94e0d1ac564e5adb26539b"
