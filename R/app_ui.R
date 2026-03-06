@@ -9,7 +9,7 @@ app_ui <- function(request) {
         shiny::textInput(
           inputId = "iso",
           label   = "Country (ISO3):",
-          value   = "USA",
+          value   = "SEN",
           placeholder = "e.g., USA, MEX, IND"
         ),
         shiny::hr(),
