@@ -115,15 +115,17 @@ prep_bar_input_country_vs_groups <- function(api_data,
         slice(1)
 
       if (nrow(row)) {
-        vals <- list(
-          HIC = row$mean_pr_HIC %||% NA_real_,
-          UMI = row$mean_pr_UMI %||% NA_real_,
-          LMI = row$mean_pr_LMI %||% NA_real_,
-          LIC = row$mean_pr_LIC %||% NA_real_,
-          LCN = row$mean_pr_LCN %||% NA_real_,  # present in sample
-          COUNTRY = row$country_pr %||% NA_real_
-        ) %>% unlist(use.names = TRUE)
-
+        # Dynamically extract all mean_pr_* columns instead of hardcoding
+        mean_pr_cols <- grep("^mean_pr_", names(row), value = TRUE)
+        vals_list <- setNames(
+          lapply(mean_pr_cols, function(col) row[[col]] %||% NA_real_),
+          sub("^mean_pr_", "", mean_pr_cols)
+        )
+        
+        # Add country percentile rank
+        vals_list[["COUNTRY"]] <- row$country_pr %||% NA_real_
+        
+        vals <- unlist(vals_list, use.names = TRUE)
         vals <- .scale_0_100_to_0_1_if_needed(vals)
 
         group_names <- intersect(include_groups, names(vals))
