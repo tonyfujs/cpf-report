@@ -29,13 +29,13 @@ app_ui <- function(request) {
           shiny::tabPanel(
             "Subcategory Aggregates",
             value = "tab_2x2",
-            shiny::p("Compares country against all income groups (HIC, UMI, LMI, LIC) and selected region."),
-            shiny::plotOutput("plot_sector_grid", height = "600px")
+            # shiny::p("Compares country against all income groups (HIC, UMI, LMI, LIC) and selected region."),
+            shiny::plotOutput("plot_sector_grid", height = "500px")
           ),
           shiny::tabPanel(
             "Indicators",
             value = "tab_indicators",
-            shiny::plotOutput("plot_indicators", height = "600px")
+            shiny::plotOutput("plot_indicators", height = "400px")
           )
         )
       )

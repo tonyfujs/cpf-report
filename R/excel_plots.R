@@ -145,6 +145,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::scale_fill_identity() +
     ggplot2::scale_y_continuous(
       limits = y_limits,
+      breaks = seq(0, 1, by = 0.25),
       labels = y_labels,
       expand = expand_y
     ) +
@@ -411,7 +412,7 @@ plot_indicator_bars_three_groups <- function(
       ),
       indicator_display = {
         # Wrap text at 25 characters with newlines
-        wrapped <- stringr::str_wrap(indicator, width = 25)
+        wrapped <- stringr::str_wrap(indicator, width = 20)
         wrapped
       },
       indicator_f = factor(indicator_display, levels = unique(indicator_display)),
@@ -471,8 +472,8 @@ plot_indicator_bars_three_groups <- function(
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
       axis.text.x = ggplot2::element_text(size = 10),
-      legend.position = "top",
-      legend.margin = ggplot2::margin(b = 10)
+      legend.position = "right",
+      legend.margin = ggplot2::margin(l = 10)
     )
 
   return(p)
