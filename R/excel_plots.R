@@ -255,7 +255,12 @@ plot_indicator_bars_country_vs_single_group <- function(
     dplyr::filter(!is.na(who)) %>%
     dplyr::mutate(
       who = factor(who, levels = c("Country", "Group")),
-      indicator_f = factor(indicator, levels = unique(indicator)),
+      indicator_display = ifelse(
+        nchar(indicator) > 25,
+        paste0(substr(indicator, 1, 25), "..."),
+        indicator
+      ),
+      indicator_f = factor(indicator_display, levels = unique(indicator_display)),
       fill_key = code
     )
 

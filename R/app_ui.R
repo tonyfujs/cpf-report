@@ -38,7 +38,7 @@ app_ui <- function(request) {
             shiny::plotOutput("plot_sector_grid", height = "750px")
           ),
           shiny::tabPanel(
-            "Indicators (Country vs Groups)",
+            "Indicators",
             value = "tab_indicators",
             shiny::plotOutput("plot_indicators", height = "1000px")
           )
