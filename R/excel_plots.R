@@ -127,13 +127,14 @@ plot_bar_chart_comparison_against_groups <- function(
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
           ggplot2::aes(
+            y = .data$value + 0.04,
             label = dplyr::if_else(
               is.na(.data$value),
               "",
               scales::number(.data$value, accuracy = value_accuracy)
             )
           ),
-          vjust = -0.35,
+          vjust = 0,
           size = 3,
           na.rm = TRUE
         )

@@ -2,7 +2,7 @@
 #' @keywords internal
 app_ui <- function(request) {
   shiny::fluidPage(
-    shiny::titlePanel("Planet Diagnostics — API-Driven"),
+    shiny::titlePanel("Planet Diagnostics"),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
         # Use a text input for ISO3 so we don't depend on any local metadata
@@ -11,9 +11,6 @@ app_ui <- function(request) {
           label   = "Country (ISO3):",
           value   = "USA",
           placeholder = "e.g., USA, MEX, IND"
-        ),
-        shiny::helpText(
-          "Data source: World Bank Data Analytics CPF API (income_group and region benchmarks)."
         ),
         shiny::hr(),
         # Controls for the second tab
