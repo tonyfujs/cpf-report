@@ -277,8 +277,9 @@ prep_indicator_wide_from_tables <- function(api_data,
          paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
   }
 
-  # Build direction lookup from graphs
-  direction_lookup <- .build_direction_lookup(api_data$graphs)
+  # Extract graphs data with direction info
+  graphs_df <- tibble::as_tibble(api_data$graphs %||% tibble()) %>%
+    select(indicator_short, direction)
 
   d <- bc %>%
     mutate(.sector_key = .norm_sector(sector)) %>%
@@ -290,23 +291,24 @@ prep_indicator_wide_from_tables <- function(api_data,
       "{group_label}"  := .data[[group_col]]
     ) %>%
     filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_label]]))) %>%
+    # Join with graphs to get direction
+    left_join(graphs_df, by = "indicator_short") %>%
     # Apply polarity transformation to both country and group percentiles (0-1 scale)
     mutate(
-      .direction = direction_lookup[indicator_short],
       "{iso3}" := mapply(
         transform_percentile_by_polarity,
         .data[[iso3]],
-        .data$.direction,
+        direction,
         SIMPLIFY = TRUE
       ),
       "{group_label}" := mapply(
         transform_percentile_by_polarity,
         .data[[group_label]],
-        .data$.direction,
+        direction,
         SIMPLIFY = TRUE
       )
     ) %>%
-    select(-indicator_short, -.direction)
+    select(-indicator_short, -direction)
 
   d
 }
