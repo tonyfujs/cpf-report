@@ -329,7 +329,7 @@ plot_indicator_bars_country_vs_single_group <- function(
     ggplot2::scale_fill_manual(values = fill_vals, name = NULL) +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 1,
+        y = 0.1,
         label = dplyr::if_else(is.na(.data$score), "N/A", "")
       ),
       position = ggplot2::position_dodge(width = 0.8),
@@ -522,7 +522,7 @@ plot_indicator_bars_three_groups <- function(
     ) +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 1,
+        y = 0.1,
         label = dplyr::if_else(is.na(.data$score), "N/A", "")
       ),
       position = ggplot2::position_dodge(width = 0.8),
