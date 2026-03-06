@@ -53,12 +53,19 @@ app_server <- function(input, output, session) {
     sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
     plots <- lapply(sectors, function(sec) {
-      # Get income groups from income_group API call only
+      # Dynamically determine which groups to include: income codes + region
+      all_groups <- available_groups_from_api(api_data)
+      income_codes <- c("HIC", "UMI", "LMI", "LIC")
+      income_groups <- intersect(income_codes, all_groups)
+      region_groups <- setdiff(all_groups, income_codes)
+      include_groups <- c(income_groups, region_groups)
+      
+      # Get income groups and region from income_group API call
       bar_data <- prep_bar_input_country_vs_groups(
         api_data         = api_data,
         sector           = sec,
         country_code     = iso3,
-        include_groups   = c("HIC", "UMI", "LMI", "LIC"),
+        include_groups   = include_groups,
         prefer_sector_means = TRUE
       )
       
