@@ -387,10 +387,10 @@ prep_indicator_wide_from_tables <- function(api_data,
     transmute(
       indicator = indicator_full,
       indicator_short = indicator_short,
-      "{iso3}"         := country_pr,
-      "{group_label}"  := .data[[group_col]]
+      country = country_pr,
+      "{group_label}" := .data[[group_col]]
     ) %>%
-    filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_label]]))) %>%
+    filter(!(is.na(country) & is.na(.data[[group_label]]))) %>%
     # Join with graphs to get direction
     left_join(graphs_df, by = "indicator_short") %>%
     # Warn about missing direction info and remove those rows
@@ -404,9 +404,9 @@ prep_indicator_wide_from_tables <- function(api_data,
     } %>%
     # Apply polarity transformation to both country and group percentiles (0-1 scale)
     mutate(
-      "{iso3}" := mapply(
+      country := mapply(
         transform_percentile_by_polarity,
-        .data[[iso3]],
+        country,
         direction,
         SIMPLIFY = TRUE
       ),
@@ -433,6 +433,7 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
   iso3 <- toupper(country_code)
   
   # Get income group data
+  # This returns: indicator, country, income_group
   df_income <- prep_indicator_wide_from_tables(
     api_data         = api_data_income,
     sector           = sector,
@@ -442,6 +443,7 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
   )
   
   # Get region data
+  # This returns: indicator, country, region
   df_region <- prep_indicator_wide_from_tables(
     api_data         = api_data_region,
     sector           = sector,
@@ -450,23 +452,14 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
     countries_df     = countries_df
   )
   
-  # Extract the income group code and region code
-  income_group_col <- setdiff(names(df_income), c("indicator", iso3))
-  region_col <- setdiff(names(df_region), c("indicator", iso3))
-  
-  # Prepare income data: rename country and income_group columns early to avoid join conflicts
-  df_inc_prep <- df_income %>%
-    select(indicator, !! iso3, !! income_group_col[1]) %>%
-    rename(country = !! iso3, income_group = !! income_group_col[1])
-  
-  # Prepare region data: rename country and region columns early
-  df_reg_prep <- df_region %>%
-    select(indicator, !! iso3, !! region_col[1]) %>%
-    rename(country = !! iso3, region = !! region_col[1])
-  
   # Merge by indicator and country
-  d <- df_inc_prep %>%
-    left_join(df_reg_prep, by = c("indicator", "country"))
+  # Both dataframes have "country" and "indicator" columns consistently named
+  d <- df_income %>%
+    left_join(
+      df_region %>% select(indicator, region),
+      by = "indicator"
+    ) %>%
+    select(indicator, country, income_group, region)
   
   d
 }
