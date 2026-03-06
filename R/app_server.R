@@ -19,15 +19,31 @@ app_server <- function(input, output, session) {
     library(gridExtra)  # for grid.arrange 2×2
   })
 
-  # --- Reactive ISO3 (uppercased, 3 letters) ----------------------------------
+  # --- Load countries data once at app startup (pin read happens once) -------
+  countries_data <- read_countries_pin()
+  country_choices <- setNames(
+    countries_data$id,        # ISO3 codes as values
+    countries_data$name       # Country names as labels
+  )
+
+  # --- Render country selector UI (dropdown with country names) ---------------
+  output$country_selector_ui <- shiny::renderUI({
+    shiny::selectInput(
+      inputId = "iso",
+      label = "Country:",
+      choices = country_choices,
+      selected = "SEN"
+    )
+  })
+
+  # --- Reactive ISO3 (from dropdown selection) --------------------------------
   iso_r <- shiny::reactive({
-    iso <- toupper(trimws(input$iso %||% "USA"))
-    # Minimal guard: keep only A-Z
-    iso <- gsub("[^A-Z]", "", iso)
-    if (nchar(iso) != 3) {
-      return("USA")
+    iso <- input$iso %||% "SEN"
+    # Simple validation (dropdown ensures it's a valid ISO3)
+    if (!nchar(iso) == 3) {
+      return("SEN")
     }
-    iso
+    toupper(iso)
   })
 
   # --- Fetch API response (income_group and region benchmarks) ----------------
@@ -45,11 +61,6 @@ app_server <- function(input, output, session) {
       benchmark    = "region"
       # base_url default used
     )
-  })
-
-  # --- Load country metadata from pin (income level, region, etc.) -----------
-  countries_r <- shiny::reactive({
-    read_countries_pin()
   })
 
   # --- First tab: 2×2 sector grid of comparison bars (income groups only) -----
@@ -105,7 +116,6 @@ app_server <- function(input, output, session) {
   output$plot_indicators <- shiny::renderPlot({
     iso3           <- iso_r()
     sector         <- input$sector_ind %||% "Environment"
-    countries_data <- countries_r()
 
     # Use both API calls for indicator data
     api_data_income <- api_data_income_r()

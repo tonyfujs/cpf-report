@@ -6,13 +6,8 @@ app_ui <- function(request) {
     shiny::sidebarLayout(
       shiny::sidebarPanel(
         width = 3,
-        # Use a text input for ISO3 so we don't depend on any local metadata
-        shiny::textInput(
-          inputId = "iso",
-          label   = "Country (ISO3):",
-          value   = "SEN",
-          placeholder = "e.g., USA, MEX, IND"
-        ),
+        # Country dropdown rendered from server with data from countries pin
+        shiny::uiOutput("country_selector_ui"),
         shiny::hr(),
         # Controls for the second tab (hidden on 2x2 tab)
         shiny::conditionalPanel(
