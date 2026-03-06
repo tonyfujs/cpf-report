@@ -96,6 +96,9 @@ app_server <- function(input, output, session) {
             is_country = TRUE
           )
         )
+      
+      cat("\n=== Bar Data for", sec, "===\n")
+      print(bar_data)
 
       plot_bar_chart_comparison_against_groups(
         data         = bar_data,
@@ -140,6 +143,12 @@ app_server <- function(input, output, session) {
       group_label      = "region",
       rescale_minus1_1 = TRUE
     )
+    
+    cat("\n=== DataFrame (Income Group) ===\n")
+    print(df_ind_income)
+    
+    cat("\n=== DataFrame (Region) ===\n")
+    print(df_ind_region)
     
     # Create both plots
     plot_income <- plot_indicator_bars_country_vs_single_group(
