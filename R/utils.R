@@ -71,6 +71,56 @@ fetch_cpf_api_data <- function(
   if (is.finite(mx) && mx > 1.5) x / 100 else x
 }
 
+#' Apply polarity-aware transformation to percentile ranks
+#'
+#' @description
+#' Transforms percentile ranks based on indicator polarity (direction).
+#' For "higher_is_better" indicators, keeps 0-1 scale. For "lower_is_better"
+#' indicators, inverts to negative scale (-1 to 0), so that:
+#'   - 0.9 (90th percentile) appears as -0.1 (bad when lower is better)
+#'   - 0.01 (1st percentile) appears as -0.99 (good when lower is better)
+#'
+#' @param percentile_rank numeric vector of percentile ranks (0-1 scale)
+#' @param direction character, one of "higher_is_better" or "lower_is_better"
+#'
+#' @return
+#' numeric vector of transformed values ready for visualization:
+#'   - 0 to 1 for "higher_is_better"
+#'   - 0 to -1 for "lower_is_better"
+#'
+#' @examples
+#' # Higher is better: 0.9 (90th percentile) -> 0.9
+#' transform_percentile_by_polarity(0.9, "higher_is_better")
+#'
+#' # Lower is better: 0.9 (90th percentile) -> -0.1 (bad when lower is better)
+#' transform_percentile_by_polarity(0.9, "lower_is_better")
+#'
+#' # Lower is better: 0.01 (1st percentile) -> -0.99 (good when lower is better)
+#' transform_percentile_by_polarity(0.01, "lower_is_better")
+#'
+#' @export
+transform_percentile_by_polarity <- function(percentile_rank, direction) {
+  direction <- match.arg(direction, choices = c("higher_is_better", "lower_is_better"))
+  
+  if (direction == "higher_is_better") {
+    # Keep 0-1 scale as-is: positive bars stretch upward
+    return(percentile_rank)
+  } else {
+    # For lower_is_better: invert to negative (0 to -1)
+    # 0.9 becomes -0.1 (bad when lower is better)
+    # 0.01 becomes -0.99 (good when lower is better)
+    return(percentile_rank - 1)
+  }
+}
+
+# Build a lookup table: indicator_short -> direction
+# Returns a named character vector for fast lookup
+.build_direction_lookup <- function(graphs) {
+  gr <- tibble::as_tibble(graphs %||% tibble())
+  if (!nrow(gr)) return(setNames(character(0), character(0)))
+  setNames(gr$direction, gr$indicator_short)
+}
+
 # Normalize a "sector" label to match API (case/space-insensitive)
 .norm_sector <- function(x) {
   x %>%
@@ -144,13 +194,12 @@ prep_bar_input_country_vs_groups <- function(api_data,
 }
 
 # 2) Indicators (wide): columns = indicator, <country>, <group>
-# Values from bar_chart PRs; optionally rescale to [-1,1] for your second plot
+# Values from bar_chart PRs (percentile ranks, 0-1 scale)
 #' @export
 prep_indicator_wide_country_vs_group <- function(api_data,
                                                  sector,
                                                  country_code,
-                                                 group_code,          # e.g., "HIC","UMI","LMI","LIC","LCN"
-                                                 rescale_minus1_1 = TRUE) {
+                                                 group_code) {          # e.g., "HIC","UMI","LMI","LIC","LCN"
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
 
@@ -181,13 +230,13 @@ prep_indicator_wide_country_vs_group <- function(api_data,
 
 # 3) Indicators from bar_chart array: use percentile ranks instead of raw values
 # Works with both income groups (HIC, UMI, LMI, LIC) and regions (e.g., LCN)
-# Returns percentile ranks (0-1 scale) for direct comparison
+# Applies polarity transformation: higher_is_better -> 0-1, lower_is_better -> 0 to -1
+# Used for the Indicators tab visualization
 #' @export
 prep_indicator_wide_from_tables <- function(api_data,
                                              sector,
                                              country_code,
-                                             group_label = "group_benchmark",
-                                             rescale_minus1_1 = TRUE) {
+                                             group_label = "group_benchmark") {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
 
@@ -198,7 +247,7 @@ prep_indicator_wide_from_tables <- function(api_data,
 
   # Map group_label to the appropriate mean_pr_* column
   # For income groups: HIC, UMI, LMI, LIC
-  # For regions: typically LCN (Latin America & Caribbean) or others
+  # For regions: typically MNA, LCN, etc.
   if (group_label == "income_group") {
     # Find which income group is available; default to HIC if multiple present
     income_codes <- c("HIC", "UMI", "LMI", "LIC")
@@ -228,15 +277,36 @@ prep_indicator_wide_from_tables <- function(api_data,
          paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
   }
 
+  # Build direction lookup from graphs
+  direction_lookup <- .build_direction_lookup(api_data$graphs)
+
   d <- bc %>%
     mutate(.sector_key = .norm_sector(sector)) %>%
     filter(.sector_key == !!sector_key) %>%
     transmute(
       indicator = indicator_full,
+      indicator_short = indicator_short,
       "{iso3}"         := country_pr,
       "{group_label}"  := .data[[group_col]]
     ) %>%
-    filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_label]])))
+    filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_label]]))) %>%
+    # Apply polarity transformation to both country and group percentiles (0-1 scale)
+    mutate(
+      .direction = direction_lookup[indicator_short],
+      "{iso3}" := mapply(
+        transform_percentile_by_polarity,
+        .data[[iso3]],
+        .data$.direction,
+        SIMPLIFY = TRUE
+      ),
+      "{group_label}" := mapply(
+        transform_percentile_by_polarity,
+        .data[[group_label]],
+        .data$.direction,
+        SIMPLIFY = TRUE
+      )
+    ) %>%
+    select(-indicator_short, -.direction)
 
   d
 }
