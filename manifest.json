@@ -1,7 +1,7 @@
 {
   "version": 1,
   "locale": "en_US",
-  "platform": "4.4.1",
+  "platform": "4.5.2",
   "metadata": {
     "appmode": "shiny",
     "primary_rmd": null,
@@ -39,13 +39,11 @@
         "Maintainer": "Winston Chang <winston@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-02-15 00:50:02 UTC",
-        "Built": "R 4.4.1; ; 2025-02-15 00:56:23 UTC; unix",
+        "Built": "R 4.5.2; ; 2025-12-03 03:14:42 UTC; windows",
         "RemoteType": "standard",
         "RemotePkgRef": "R6",
         "RemoteRef": "R6",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "2.6.1"
       }
     },
@@ -67,7 +65,7 @@
         "NeedsCompilation": "no",
         "Repository": "CRAN",
         "Date/Publication": "2022-04-03 19:20:13 UTC",
-        "Built": "R 4.4.1; ; 2025-02-01 04:48:01 UTC; unix"
+        "Built": "R 4.5.2; ; 2025-11-01 00:30:56 UTC; windows"
       }
     },
     "Rcpp": {
@@ -96,15 +94,8 @@
         "Maintainer": "Dirk Eddelbuettel <edd@debian.org>",
         "Repository": "CRAN",
         "Date/Publication": "2026-01-10 09:50:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-01-10 11:30:19 UTC; unix",
-        "Archs": "Rcpp.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "Rcpp",
-        "RemoteRef": "Rcpp",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.1.1"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:12 UTC; windows",
+        "Archs": "x64"
       }
     },
     "S7": {
@@ -136,8 +127,8 @@
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-11-14 19:50:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2025-11-22 19:52:02 UTC; unix",
-        "Archs": "S7.so.dSYM"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:06 UTC; windows",
+        "Archs": "x64"
       }
     },
     "arrow": {
@@ -170,15 +161,8 @@
         "Maintainer": "Jonathan Keane <jkeane@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-24 16:20:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-02-24 18:40:18 UTC; unix",
-        "Archs": "arrow.so.dSYM",
-        "RemoteType": "standard",
-        "RemoteRef": "arrow",
-        "RemotePkgRef": "arrow",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "23.0.1.1"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 00:51:46 UTC; windows",
+        "Archs": "x64"
       }
     },
     "askpass": {
@@ -205,15 +189,8 @@
         "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2024-10-04 07:20:03 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2024-10-04 08:14:07 UTC; unix",
-        "Archs": "askpass.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "askpass",
-        "RemoteRef": "askpass",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.2.1"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 02:44:39 UTC; windows",
+        "Archs": "x64"
       }
     },
     "assertthat": {
@@ -236,7 +213,7 @@
         "Maintainer": "Hadley Wickham <hadley@rstudio.com>",
         "Repository": "CRAN",
         "Date/Publication": "2019-03-21 14:53:46 UTC",
-        "Built": "R 4.4.1; ; 2025-02-01 04:50:43 UTC; unix"
+        "Built": "R 4.5.2; ; 2026-02-25 01:54:21 UTC; windows"
       }
     },
     "base64enc": {
@@ -259,15 +236,8 @@
         "Packaged": "2026-02-02 01:51:07 UTC; rforge",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-02 06:31:10 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-02-02 07:43:49 UTC; unix",
-        "Archs": "base64enc.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "base64enc",
-        "RemoteRef": "base64enc",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.1-6"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-06 00:51:45 UTC; windows",
+        "Archs": "x64"
       }
     },
     "bit": {
@@ -295,15 +265,8 @@
         "Maintainer": "Michael Chirico <MichaelChirico4@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2025-03-06 10:50:01 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-03-06 11:44:58 UTC; unix",
-        "Archs": "bit.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "bit",
-        "RemoteRef": "bit",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "4.6.0"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:07 UTC; windows",
+        "Archs": "x64"
       }
     },
     "bit64": {
@@ -332,15 +295,8 @@
         "Maintainer": "Michael Chirico <michaelchirico4@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2025-01-16 16:00:07 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-01-16 17:38:09 UTC; unix",
-        "Archs": "bit64.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "bit64",
-        "RemoteRef": "bit64",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "4.6.0-1"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 02:44:42 UTC; windows",
+        "Archs": "x64"
       }
     },
     "bslib": {
@@ -373,14 +329,7 @@
         "Maintainer": "Carson Sievert <carson@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-01-26 08:10:02 UTC",
-        "Built": "R 4.4.3; ; 2026-01-26 11:54:45 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "bslib",
-        "RemoteRef": "bslib",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.10.0"
+        "Built": "R 4.5.2; ; 2026-02-25 03:19:12 UTC; windows"
       }
     },
     "cachem": {
@@ -407,14 +356,12 @@
         "Maintainer": "Winston Chang <winston@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2024-05-16 09:50:11 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-02-01 04:51:52 UTC; unix",
-        "Archs": "cachem.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 04:09:06 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "cachem",
         "RemoteRef": "cachem",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "1.1.0"
       }
     },
@@ -443,14 +390,12 @@
         "Maintainer": "Gábor Csárdi <gabor@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-04-23 13:50:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-04-23 13:53:05 UTC; unix",
-        "Archs": "cli.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 03:14:46 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "cli",
         "RemoteRef": "cli",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "3.6.5"
       }
     },
@@ -477,15 +422,8 @@
         "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2025-07-07 13:40:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-07-07 15:07:00 UTC; unix",
-        "Archs": "commonmark.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "commonmark",
-        "RemoteRef": "commonmark",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "2.0.0"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:33 UTC; windows",
+        "Archs": "x64"
       }
     },
     "cpp11": {
@@ -512,9 +450,16 @@
         "Packaged": "2026-01-20 13:50:54 UTC; davis",
         "Author": "Davis Vaughan [aut, cre] (ORCID:\n    <https://orcid.org/0000-0003-4777-038X>),\n  Jim Hester [aut] (ORCID: <https://orcid.org/0000-0002-2739-7082>),\n  Romain François [aut] (ORCID: <https://orcid.org/0000-0002-2444-4226>),\n  Benjamin Kietzman [ctb],\n  Posit Software, PBC [cph, fnd]",
         "Maintainer": "Davis Vaughan <davis@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2026-01-20 15:20:02 UTC",
-        "Built": "R 4.4.3; ; 2026-01-20 19:40:07 UTC; unix"
+        "Built": "R 4.5.0; ; 2026-01-21 04:40:04 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "cpp11",
+        "RemotePkgRef": "cpp11",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "0.5.3"
       }
     },
     "curl": {
@@ -543,15 +488,8 @@
         "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2025-08-19 22:40:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-08-26 02:46:24 UTC; unix",
-        "Archs": "curl.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "curl",
-        "RemoteRef": "curl",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "7.0.0"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:19 UTC; windows",
+        "Archs": "x64"
       }
     },
     "digest": {
@@ -578,14 +516,12 @@
         "Maintainer": "Dirk Eddelbuettel <edd@debian.org>",
         "Repository": "CRAN",
         "Date/Publication": "2025-11-19 13:20:08 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2025-11-22 18:51:21 UTC; unix",
-        "Archs": "digest.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 00:54:21 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "digest",
         "RemoteRef": "digest",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "0.6.39"
       }
     },
@@ -618,15 +554,8 @@
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-03 08:50:47 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-02-03 12:21:02 UTC; unix",
-        "Archs": "dplyr.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "dplyr",
-        "RemoteRef": "dplyr",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.2.0"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 03:55:50 UTC; windows",
+        "Archs": "x64"
       }
     },
     "farver": {
@@ -652,15 +581,8 @@
         "Maintainer": "Thomas Lin Pedersen <thomas.pedersen@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2024-05-13 09:33:09 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-02-01 04:47:37 UTC; unix",
-        "Archs": "farver.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "farver",
-        "RemoteRef": "farver",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "2.1.2"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:09 UTC; windows",
+        "Archs": "x64"
       }
     },
     "fastmap": {
@@ -684,14 +606,12 @@
         "Maintainer": "Winston Chang <winston@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2024-05-15 09:00:07 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-02-01 04:44:26 UTC; unix",
-        "Archs": "fastmap.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 03:14:43 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "fastmap",
         "RemoteRef": "fastmap",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "1.2.0"
       }
     },
@@ -721,13 +641,11 @@
         "Maintainer": "Richard Iannone <rich@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2024-11-16 17:30:02 UTC",
-        "Built": "R 4.4.1; ; 2024-11-18 04:10:53 UTC; unix",
+        "Built": "R 4.5.2; ; 2025-12-03 04:16:08 UTC; windows",
         "RemoteType": "standard",
         "RemotePkgRef": "fontawesome",
         "RemoteRef": "fontawesome",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "0.5.3"
       }
     },
@@ -758,14 +676,7 @@
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-09-25 05:10:20 UTC",
-        "Built": "R 4.4.1; ; 2025-09-25 05:43:43 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "forcats",
-        "RemoteRef": "forcats",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.0.1"
+        "Built": "R 4.5.2; ; 2026-02-25 03:55:51 UTC; windows"
       }
     },
     "fs": {
@@ -798,14 +709,12 @@
         "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2025-04-12 10:40:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-04-12 11:45:05 UTC; unix",
-        "Archs": "fs.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 03:14:43 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "fs",
         "RemoteRef": "fs",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "1.6.6"
       }
     },
@@ -832,15 +741,15 @@
         "Packaged": "2025-05-09 18:17:41 UTC; hadleywickham",
         "Author": "Hadley Wickham [aut, cre] (ORCID:\n    <https://orcid.org/0000-0003-4757-117X>),\n  Max Kuhn [aut],\n  Davis Vaughan [aut],\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2025-05-09 23:50:06 UTC",
-        "Built": "R 4.4.1; ; 2025-05-10 00:28:38 UTC; unix",
+        "Built": "R 4.5.0; ; 2025-12-02 12:32:14 UTC; windows",
         "RemoteType": "standard",
-        "RemotePkgRef": "generics",
         "RemoteRef": "generics",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "generics",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "0.1.4"
       }
     },
@@ -874,14 +783,7 @@
         "Maintainer": "Thomas Lin Pedersen <thomas.pedersen@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-03 08:50:23 UTC",
-        "Built": "R 4.4.3; ; 2026-02-03 12:19:33 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "ggplot2",
-        "RemoteRef": "ggplot2",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "4.0.2"
+        "Built": "R 4.5.2; ; 2026-02-25 03:19:10 UTC; windows"
       }
     },
     "glue": {
@@ -911,8 +813,13 @@
         "Maintainer": "Jennifer Bryan <jenny@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2024-09-30 22:30:01 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-02-01 04:45:00 UTC; unix",
-        "Archs": "glue.so.dSYM"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 03:14:42 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemotePkgRef": "glue",
+        "RemoteRef": "glue",
+        "RemoteRepos": "https://cran.rstudio.com",
+        "RemoteSha": "1.8.0"
       }
     },
     "gridExtra": {
@@ -936,14 +843,7 @@
         "Maintainer": "Baptiste Auguie <baptiste.auguie@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2017-09-09 14:12:08 UTC",
-        "Built": "R 4.4.1; ; 2025-01-26 08:05:48 UTC; unix",
-        "RemoteType": "standard",
-        "RemoteRef": "gridExtra",
-        "RemotePkgRef": "gridExtra",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "2.3"
+        "Built": "R 4.5.2; ; 2026-02-25 03:19:07 UTC; windows"
       }
     },
     "gtable": {
@@ -973,14 +873,7 @@
         "Maintainer": "Thomas Lin Pedersen <thomas.pedersen@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2024-10-25 13:20:02 UTC",
-        "Built": "R 4.4.1; ; 2024-10-25 14:16:01 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "gtable",
-        "RemoteRef": "gtable",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.3.6"
+        "Built": "R 4.5.2; ; 2026-02-25 02:56:10 UTC; windows"
       }
     },
     "htmltools": {
@@ -1011,14 +904,12 @@
         "Maintainer": "Carson Sievert <carson@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-12-04 11:50:09 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2025-12-04 12:04:17 UTC; unix",
-        "Archs": "htmltools.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-06 00:51:09 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "htmltools",
         "RemoteRef": "htmltools",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "0.5.9"
       }
     },
@@ -1049,15 +940,8 @@
         "Maintainer": "Winston Chang <winston@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-04-16 08:00:06 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-04-16 08:52:02 UTC; unix",
-        "Archs": "httpuv.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "httpuv",
-        "RemoteRef": "httpuv",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.6.16"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 03:19:13 UTC; windows",
+        "Archs": "x64"
       }
     },
     "httr": {
@@ -1085,14 +969,45 @@
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-13 16:20:15 UTC",
-        "Built": "R 4.4.3; ; 2026-02-13 18:06:07 UTC; unix",
+        "Built": "R 4.5.2; ; 2026-02-25 03:19:09 UTC; windows"
+      }
+    },
+    "httr2": {
+      "Source": "CRAN",
+      "Repository": "https://cran.rstudio.com",
+      "description": {
+        "Package": "httr2",
+        "Title": "Perform HTTP Requests and Process the Responses",
+        "Version": "1.2.2",
+        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")),\n    person(\"Maximilian\", \"Girlich\", role = \"ctb\")\n  )",
+        "Description": "Tools for creating and modifying HTTP requests, then\n    performing them and processing the results. 'httr2' is a modern\n    re-imagining of 'httr' that uses a pipe-based interface and solves\n    more of the problems that API wrapping packages face.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://httr2.r-lib.org, https://github.com/r-lib/httr2",
+        "BugReports": "https://github.com/r-lib/httr2/issues",
+        "Depends": "R (>= 4.1)",
+        "Imports": "cli (>= 3.0.0), curl (>= 6.4.0), glue, lifecycle, magrittr,\nopenssl, R6, rappdirs, rlang (>= 1.1.0), vctrs (>= 0.6.3),\nwithr",
+        "Suggests": "askpass, bench, clipr, covr, docopt, httpuv, jose, jsonlite,\nknitr, later (>= 1.4.0), nanonext, otel (>= 0.2.0), otelsdk (>=\n0.2.0), paws.common (>= 0.8.0), promises, rmarkdown, testthat\n(>= 3.1.8), tibble, webfakes (>= 1.4.0), xml2",
+        "VignetteBuilder": "knitr",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "Config/testthat/edition": "3",
+        "Config/testthat/parallel": "true",
+        "Config/testthat/start-first": "resp-stream, req-perform",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.3.3",
+        "NeedsCompilation": "no",
+        "Packaged": "2025-12-05 17:46:06 UTC; hadleywickham",
+        "Author": "Hadley Wickham [aut, cre],\n  Posit Software, PBC [cph, fnd],\n  Maximilian Girlich [ctb]",
+        "Maintainer": "Hadley Wickham <hadley@posit.co>",
+        "Repository": "CRAN",
+        "Date/Publication": "2025-12-08 09:50:02 UTC",
+        "Built": "R 4.5.2; ; 2026-02-25 03:19:21 UTC; windows",
         "RemoteType": "standard",
-        "RemotePkgRef": "httr",
-        "RemoteRef": "httr",
+        "RemoteRef": "httr2",
+        "RemotePkgRef": "httr2",
         "RemoteRepos": "https://cran.rstudio.com",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.4.8"
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.2.2"
       }
     },
     "isoband": {
@@ -1123,15 +1038,8 @@
         "Maintainer": "Thomas Lin Pedersen <thomas.pedersen@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-12-07 06:10:07 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2025-12-07 06:58:04 UTC; unix",
-        "Archs": "isoband.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "isoband",
-        "RemoteRef": "isoband",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.3.0"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 02:44:38 UTC; windows",
+        "Archs": "x64"
       }
     },
     "jquerylib": {
@@ -1155,13 +1063,11 @@
         "Maintainer": "Carson Sievert <carson@rstudio.com>",
         "Repository": "CRAN",
         "Date/Publication": "2021-04-26 17:10:02 UTC",
-        "Built": "R 4.4.0; ; 2024-04-06 02:47:36 UTC; unix",
+        "Built": "R 4.5.2; ; 2025-12-03 04:16:06 UTC; windows",
         "RemoteType": "standard",
         "RemotePkgRef": "jquerylib",
         "RemoteRef": "jquerylib",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "0.1.4"
       }
     },
@@ -1188,14 +1094,12 @@
         "Author": "Jeroen Ooms [aut, cre] (<https://orcid.org/0000-0002-4035-0289>),\n  Duncan Temple Lang [ctb],\n  Lloyd Hilaiel [cph] (author of bundled libyajl)",
         "Repository": "CRAN",
         "Date/Publication": "2025-03-27 06:40:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-03-27 07:20:42 UTC; unix",
-        "Archs": "jsonlite.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 03:14:45 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "jsonlite",
         "RemoteRef": "jsonlite",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "2.0.0"
       }
     },
@@ -1218,14 +1122,7 @@
         "Packaged": "2023-08-29 21:01:57 UTC; loki",
         "Repository": "CRAN",
         "Date/Publication": "2023-08-29 22:20:02 UTC",
-        "Built": "R 4.4.1; ; 2025-02-01 04:47:41 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "labeling",
-        "RemoteRef": "labeling",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.4.3"
+        "Built": "R 4.5.2; ; 2025-11-01 00:30:56 UTC; windows"
       }
     },
     "later": {
@@ -1258,15 +1155,8 @@
         "Maintainer": "Charlie Gao <charlie.gao@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-24 06:10:09 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-02-24 08:42:54 UTC; unix",
-        "Archs": "later.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "later",
-        "RemoteRef": "later",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.4.7"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 00:51:14 UTC; windows",
+        "Archs": "x64"
       }
     },
     "lifecycle": {
@@ -1293,9 +1183,16 @@
         "Packaged": "2026-01-07 15:00:49 UTC; lionel",
         "Author": "Lionel Henry [aut, cre],\n  Hadley Wickham [aut] (ORCID: <https://orcid.org/0000-0003-4757-117X>),\n  Posit Software, PBC [cph, fnd]",
         "Maintainer": "Lionel Henry <lionel@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2026-01-08 08:00:02 UTC",
-        "Built": "R 4.4.3; ; 2026-01-08 11:52:14 UTC; unix"
+        "Built": "R 4.5.0; ; 2026-01-09 04:36:54 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "lifecycle",
+        "RemotePkgRef": "lifecycle",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.0.5"
       }
     },
     "magrittr": {
@@ -1322,10 +1219,17 @@
         "Packaged": "2025-09-11 16:45:15 UTC; lionel",
         "Author": "Stefan Milton Bache [aut, cph] (Original author and creator of\n    magrittr),\n  Hadley Wickham [aut],\n  Lionel Henry [cre],\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
         "Maintainer": "Lionel Henry <lionel@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2025-09-12 07:20:14 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-09-12 08:03:52 UTC; unix",
-        "Archs": "magrittr.so.dSYM"
+        "Built": "R 4.5.0; x86_64-w64-mingw32; 2025-12-02 12:31:46 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemoteRef": "magrittr",
+        "RemotePkgRef": "magrittr",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "2.0.4"
       }
     },
     "memoise": {
@@ -1350,13 +1254,11 @@
         "Maintainer": "Winston Chang <winston@rstudio.com>",
         "Repository": "CRAN",
         "Date/Publication": "2021-11-26 16:11:10 UTC",
-        "Built": "R 4.4.0; ; 2024-04-05 22:31:44 UTC; unix",
+        "Built": "R 4.5.2; ; 2025-12-03 04:16:07 UTC; windows",
         "RemoteType": "standard",
         "RemotePkgRef": "memoise",
         "RemoteRef": "memoise",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "2.0.1"
       }
     },
@@ -1382,14 +1284,12 @@
         "Maintainer": "Yihui Xie <xie@yihui.name>",
         "Repository": "CRAN",
         "Date/Publication": "2025-03-17 20:20:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-03-17 22:50:08 UTC; unix",
-        "Archs": "mime.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-11-01 00:30:57 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "mime",
         "RemoteRef": "mime",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "0.13"
       }
     },
@@ -1418,15 +1318,8 @@
         "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-26 13:50:09 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-02-26 15:22:41 UTC; unix",
-        "Archs": "openssl.so.dSYM",
-        "RemoteType": "standard",
-        "RemoteRef": "openssl",
-        "RemotePkgRef": "openssl",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "2.3.5"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-27 00:51:15 UTC; windows",
+        "Archs": "x64"
       }
     },
     "otel": {
@@ -1454,14 +1347,7 @@
         "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2025-08-29 13:30:07 UTC",
-        "Built": "R 4.4.1; ; 2025-09-03 20:31:26 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "otel",
-        "RemoteRef": "otel",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.2.0"
+        "Built": "R 4.5.2; ; 2026-02-25 01:54:36 UTC; windows"
       }
     },
     "pillar": {
@@ -1492,15 +1378,15 @@
         "Packaged": "2025-09-17 03:59:12 UTC; kirill",
         "Author": "Kirill Müller [aut, cre] (ORCID:\n    <https://orcid.org/0000-0002-1416-3412>),\n  Hadley Wickham [aut],\n  RStudio [cph]",
         "Maintainer": "Kirill Müller <kirill@cynkra.com>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2025-09-17 11:20:02 UTC",
-        "Built": "R 4.4.1; ; 2025-09-17 12:58:15 UTC; unix",
+        "Built": "R 4.5.0; ; 2025-12-02 12:39:36 UTC; windows",
         "RemoteType": "standard",
-        "RemotePkgRef": "pillar",
         "RemoteRef": "pillar",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "pillar",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.11.1"
       }
     },
@@ -1531,14 +1417,7 @@
         "Maintainer": "Julia Silge <julia.silge@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-04-30 02:30:06 UTC",
-        "Built": "R 4.4.1; ; 2025-04-30 03:27:24 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "pins",
-        "RemoteRef": "pins",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.4.1"
+        "Built": "R 4.5.2; ; 2026-02-25 03:44:18 UTC; windows"
       }
     },
     "pkgconfig": {
@@ -1560,15 +1439,15 @@
         "Encoding": "UTF-8",
         "NeedsCompilation": "no",
         "Packaged": "2019-09-22 08:42:40 UTC; gaborcsardi",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2019-09-22 09:20:02 UTC",
-        "Built": "R 4.4.1; ; 2025-02-01 04:46:46 UTC; unix",
+        "Built": "R 4.5.0; ; 2025-12-02 12:40:39 UTC; windows",
         "RemoteType": "standard",
-        "RemotePkgRef": "pkgconfig",
         "RemoteRef": "pkgconfig",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "pkgconfig",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "2.0.3"
       }
     },
@@ -1601,14 +1480,7 @@
         "Maintainer": "Barret Schloerke <barret@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-11-01 06:30:02 UTC",
-        "Built": "R 4.4.1; ; 2025-11-01 07:21:10 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "promises",
-        "RemoteRef": "promises",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.5.0"
+        "Built": "R 4.5.2; ; 2026-02-25 02:56:18 UTC; windows"
       }
     },
     "purrr": {
@@ -1639,16 +1511,16 @@
         "Packaged": "2026-01-08 20:56:46 UTC; hadleywickham",
         "Author": "Hadley Wickham [aut, cre] (ORCID:\n    <https://orcid.org/0000-0003-4757-117X>),\n  Lionel Henry [aut],\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2026-01-09 10:30:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-01-09 11:49:35 UTC; unix",
-        "Archs": "purrr.so.dSYM",
+        "Built": "R 4.5.0; x86_64-w64-mingw32; 2026-01-10 04:35:30 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
-        "RemotePkgRef": "purrr",
         "RemoteRef": "purrr",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "purrr",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.2.1"
       }
     },
@@ -1679,15 +1551,8 @@
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-01-17 08:40:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-01-17 11:32:53 UTC; unix",
-        "Archs": "rappdirs.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "rappdirs",
-        "RemoteRef": "rappdirs",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.3.4"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:08 UTC; windows",
+        "Archs": "x64"
       }
     },
     "renv": {
@@ -1718,14 +1583,7 @@
         "Maintainer": "Kevin Ushey <kevin@rstudio.com>",
         "Repository": "CRAN",
         "Date/Publication": "2026-01-27 11:50:02 UTC",
-        "Built": "R 4.4.3; ; 2026-01-27 16:11:30 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "renv",
-        "RemoteRef": "renv",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.1.7"
+        "Built": "R 4.5.2; ; 2026-02-25 01:59:28 UTC; windows"
       }
     },
     "rlang": {
@@ -1755,10 +1613,17 @@
         "Packaged": "2026-01-08 10:35:58 UTC; lionel",
         "Author": "Lionel Henry [aut, cre],\n  Hadley Wickham [aut],\n  mikefc [cph] (Hash implementation based on Mike's xxhashlite),\n  Yann Collet [cph] (Author of the embedded xxHash library),\n  Posit, PBC [cph, fnd]",
         "Maintainer": "Lionel Henry <lionel@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2026-01-09 12:10:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-01-09 16:40:35 UTC; unix",
-        "Archs": "rlang.so.dSYM"
+        "Built": "R 4.5.0; x86_64-w64-mingw32; 2026-01-10 04:33:49 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemoteRef": "rlang",
+        "RemotePkgRef": "rlang",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.1.7"
       }
     },
     "sass": {
@@ -1787,14 +1652,12 @@
         "Maintainer": "Carson Sievert <carson@rstudio.com>",
         "Repository": "CRAN",
         "Date/Publication": "2025-04-11 19:50:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-04-11 21:03:17 UTC; unix",
-        "Archs": "sass.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 04:16:08 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "sass",
         "RemoteRef": "sass",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "0.4.10"
       }
     },
@@ -1825,14 +1688,7 @@
         "Maintainer": "Thomas Lin Pedersen <thomas.pedersen@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-04-24 11:00:02 UTC",
-        "Built": "R 4.4.1; ; 2025-04-24 11:40:07 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "scales",
-        "RemoteRef": "scales",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.4.0"
+        "Built": "R 4.5.2; ; 2026-02-25 02:56:10 UTC; windows"
       }
     },
     "shiny": {
@@ -1862,14 +1718,7 @@
         "Maintainer": "Carson Sievert <carson@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-20 09:00:03 UTC",
-        "Built": "R 4.4.3; ; 2026-02-20 11:59:39 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "shiny",
-        "RemoteRef": "shiny",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.13.0"
+        "Built": "R 4.5.2; ; 2026-02-25 03:41:04 UTC; windows"
       }
     },
     "sourcetools": {
@@ -1893,15 +1742,8 @@
         "Packaged": "2023-01-31 18:03:04 UTC; kevin",
         "Repository": "CRAN",
         "Date/Publication": "2023-02-01 10:10:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-02-01 04:45:46 UTC; unix",
-        "Archs": "sourcetools.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "sourcetools",
-        "RemoteRef": "sourcetools",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.1.7-1"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:37 UTC; windows",
+        "Archs": "x64"
       }
     },
     "stringi": {
@@ -1929,9 +1771,17 @@
         "Author": "Marek Gagolewski [aut, cre, cph]\n    (<https://orcid.org/0000-0003-0637-6028>),\n  Bartek Tartanus [ctb],\n  Unicode, Inc. and others [ctb] (ICU4C source code, Unicode Character\n    Database)",
         "Maintainer": "Marek Gagolewski <marek@gagolewski.com>",
         "License_is_FOSS": "yes",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2025-03-27 13:10:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-03-27 14:34:31 UTC; unix"
+        "Built": "R 4.5.0; x86_64-w64-mingw32; 2025-12-02 12:32:52 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemoteRef": "stringi",
+        "RemotePkgRef": "stringi",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.8.7"
       }
     },
     "stringr": {
@@ -1960,9 +1810,16 @@
         "Packaged": "2025-11-03 22:09:58 UTC; hadleywickham",
         "Author": "Hadley Wickham [aut, cre, cph],\n  Posit Software, PBC [cph, fnd]",
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2025-11-04 14:00:02 UTC",
-        "Built": "R 4.4.1; ; 2025-11-04 16:47:25 UTC; unix"
+        "Built": "R 4.5.0; ; 2025-12-02 12:40:32 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "stringr",
+        "RemotePkgRef": "stringr",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.6.0"
       }
     },
     "sys": {
@@ -1988,15 +1845,8 @@
         "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
         "Repository": "CRAN",
         "Date/Publication": "2024-10-04 09:40:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-01-26 07:36:46 UTC; unix",
-        "Archs": "sys.so.dSYM",
-        "RemoteType": "standard",
-        "RemotePkgRef": "sys",
-        "RemoteRef": "sys",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "3.4.3"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 01:54:19 UTC; windows",
+        "Archs": "x64"
       }
     },
     "tibble": {
@@ -2029,16 +1879,16 @@
         "Packaged": "2026-01-10 18:28:47 UTC; kirill",
         "Author": "Kirill Müller [aut, cre] (ORCID:\n    <https://orcid.org/0000-0002-1416-3412>),\n  Hadley Wickham [aut],\n  Romain Francois [ctb],\n  Jennifer Bryan [ctb],\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
         "Maintainer": "Kirill Müller <kirill@cynkra.com>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2026-01-11 10:10:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-01-11 11:26:59 UTC; unix",
-        "Archs": "tibble.so.dSYM",
+        "Built": "R 4.5.0; x86_64-w64-mingw32; 2026-01-12 04:30:31 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
-        "RemotePkgRef": "tibble",
         "RemoteRef": "tibble",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "tibble",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "3.3.1"
       }
     },
@@ -2069,16 +1919,16 @@
         "Packaged": "2025-12-17 23:35:11 UTC; hadleywickham",
         "Author": "Hadley Wickham [aut, cre],\n  Davis Vaughan [aut],\n  Maximilian Girlich [aut],\n  Kevin Ushey [ctb],\n  Posit Software, PBC [cph, fnd]",
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2025-12-19 09:20:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2025-12-21 22:37:06 UTC; unix",
-        "Archs": "tidyr.so.dSYM",
+        "Built": "R 4.5.0; x86_64-w64-mingw32; 2026-01-21 04:41:34 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
-        "RemotePkgRef": "tidyr",
         "RemoteRef": "tidyr",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "tidyr",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.3.2"
       }
     },
@@ -2107,9 +1957,16 @@
         "Packaged": "2024-03-11 11:46:04 UTC; lionel",
         "Author": "Lionel Henry [aut, cre],\n  Hadley Wickham [aut],\n  Posit Software, PBC [cph, fnd]",
         "Maintainer": "Lionel Henry <lionel@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2024-03-11 14:10:02 UTC",
-        "Built": "R 4.4.0; ; 2024-04-06 06:41:25 UTC; unix"
+        "Built": "R 4.5.0; ; 2025-12-02 12:39:36 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "tidyselect",
+        "RemotePkgRef": "tidyselect",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.2.1"
       }
     },
     "utf8": {
@@ -2134,16 +1991,16 @@
         "Packaged": "2025-06-08 18:28:11 UTC; kirill",
         "Author": "Patrick O. Perry [aut, cph],\n  Kirill Müller [cre] (ORCID: <https://orcid.org/0000-0002-1416-3412>),\n  Unicode, Inc. [cph, dtc] (Unicode Character Database)",
         "Maintainer": "Kirill Müller <kirill@cynkra.com>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2025-06-08 19:00:02 UTC",
-        "Built": "R 4.4.1; aarch64-apple-darwin20; 2025-06-08 20:13:28 UTC; unix",
-        "Archs": "utf8.so.dSYM",
+        "Built": "R 4.5.0; x86_64-w64-mingw32; 2025-12-02 12:33:30 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
-        "RemotePkgRef": "utf8",
         "RemoteRef": "utf8",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "utf8",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.2.6"
       }
     },
@@ -2176,8 +2033,8 @@
         "Maintainer": "Davis Vaughan <davis@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2026-01-23 18:50:02 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2026-01-23 22:25:19 UTC; unix",
-        "Archs": "vctrs.so.dSYM"
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-25 02:56:11 UTC; windows",
+        "Archs": "x64"
       }
     },
     "viridisLite": {
@@ -2204,14 +2061,7 @@
         "Author": "Simon Garnier [aut, cre],\n  Noam Ross [ctb, cph],\n  Bob Rudis [ctb, cph],\n  Marco Sciaini [ctb, cph],\n  Antônio Pedro Camargo [ctb, cph],\n  Cédric Scherer [ctb, cph]",
         "Repository": "CRAN",
         "Date/Publication": "2026-02-04 06:40:10 UTC",
-        "Built": "R 4.4.3; ; 2026-02-07 08:24:42 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "viridisLite",
-        "RemoteRef": "viridisLite",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.4.3"
+        "Built": "R 4.5.2; ; 2026-02-25 01:54:09 UTC; windows"
       }
     },
     "whisker": {
@@ -2234,14 +2084,7 @@
         "Packaged": "2022-12-05 15:15:55 UTC; hornik",
         "Repository": "CRAN",
         "Date/Publication": "2022-12-05 15:33:50 UTC",
-        "Built": "R 4.4.1; ; 2025-01-25 18:39:40 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "whisker",
-        "RemoteRef": "whisker",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "0.4.1"
+        "Built": "R 4.5.2; ; 2026-02-25 01:54:46 UTC; windows"
       }
     },
     "withr": {
@@ -2269,15 +2112,15 @@
         "Packaged": "2024-10-28 10:58:18 UTC; lionel",
         "Author": "Jim Hester [aut],\n  Lionel Henry [aut, cre],\n  Kirill Müller [aut],\n  Kevin Ushey [aut],\n  Hadley Wickham [aut],\n  Winston Chang [aut],\n  Jennifer Bryan [ctb],\n  Richard Cotton [ctb],\n  Posit Software, PBC [cph, fnd]",
         "Maintainer": "Lionel Henry <lionel@posit.co>",
-        "Repository": "CRAN",
+        "Repository": "RSPM",
         "Date/Publication": "2024-10-28 13:30:02 UTC",
-        "Built": "R 4.4.1; ; 2025-02-01 04:46:13 UTC; unix",
+        "Built": "R 4.5.0; ; 2025-12-02 12:32:52 UTC; windows",
         "RemoteType": "standard",
-        "RemotePkgRef": "withr",
         "RemoteRef": "withr",
-        "RemoteRepos": "https://cran.rstudio.com",
+        "RemotePkgRef": "withr",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "3.0.2"
       }
     },
@@ -2303,14 +2146,7 @@
         "Packaged": "2026-02-20 02:51:53 UTC; dsco0",
         "Author": "David B. Dahl [aut],\n  David Scott [aut, cre],\n  Charles Roosen [aut],\n  Arni Magnusson [aut],\n  Jonathan Swinton [aut],\n  Ajay Shah [ctb],\n  Arne Henningsen [ctb],\n  Benno Puetz [ctb],\n  Bernhard Pfaff [ctb],\n  Claudio Agostinelli [ctb],\n  Claudius Loehnert [ctb],\n  David Mitchell [ctb],\n  David Whiting [ctb],\n  Fernando da Rosa [ctb],\n  Guido Gay [ctb],\n  Guido Schulz [ctb],\n  Ian Fellows [ctb],\n  Jeff Laake [ctb],\n  John Walker [ctb],\n  Jun Yan [ctb],\n  Liviu Andronic [ctb],\n  Markus Loecher [ctb],\n  Martin Gubri [ctb],\n  Matthieu Stigler [ctb],\n  Robert Castelo [ctb],\n  Seth Falcon [ctb],\n  Stefan Edwards [ctb],\n  Sven Garbade [ctb],\n  Uwe Ligges [ctb]",
         "Date/Publication": "2026-02-22 11:20:02 UTC",
-        "Built": "R 4.4.3; ; 2026-02-22 13:04:52 UTC; unix",
-        "RemoteType": "standard",
-        "RemotePkgRef": "xtable",
-        "RemoteRef": "xtable",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
-        "RemoteSha": "1.8-8"
+        "Built": "R 4.5.2; ; 2026-02-25 00:51:14 UTC; windows"
       }
     },
     "yaml": {
@@ -2338,132 +2174,97 @@
         "Maintainer": "Hadley Wickham <hadley@posit.co>",
         "Repository": "CRAN",
         "Date/Publication": "2025-12-10 07:00:01 UTC",
-        "Built": "R 4.4.3; aarch64-apple-darwin20; 2025-12-10 09:21:19 UTC; unix",
-        "Archs": "yaml.so.dSYM",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-13 00:52:20 UTC; windows",
+        "Archs": "x64",
         "RemoteType": "standard",
         "RemotePkgRef": "yaml",
         "RemoteRef": "yaml",
-        "RemoteRepos": "https://cloud.r-project.org",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "2.3.12"
       }
     }
   },
   "files": {
     ".Rbuildignore": {
-      "checksum": "47fdd139d6a561f096e92df7e91a9c12"
+      "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "0b85fc23d36d554a5730800efd5b7451"
+      "checksum": "f795b7eaaa9d33355dbd3da8ece52bfd"
     },
     "app.R": {
-      "checksum": "61f896ddf1025e86801886fedbb9bbed"
-    },
-    "data360_planet_indicators.arrow": {
-      "checksum": "a8b1714e592109f76b864d46779495ce"
+      "checksum": "4ccdf0ff56438e3414a4377cb2e19c31"
     },
     "DESCRIPTION": {
-      "checksum": "c25a018c4465c58934165502bf6c62a9"
-    },
-    "inputs/GRID_Master_Yemen_U2.xlsx": {
-      "checksum": "50aea5e53df6d3a6da254163d0432304"
+      "checksum": "e7ef34b41c48352ff1f494cadcd94f7e"
     },
     "man/app_server.Rd": {
-      "checksum": "1d590ea3c3a45d59e1b1eea77687995d"
+      "checksum": "36a3de535994f625f5fd358ecb2672ae"
     },
     "man/app_ui.Rd": {
-      "checksum": "8a445dbffc05178008cd82b5e74c2be5"
+      "checksum": "5a80e64dac2ce13835a3eb09ee5557e3"
     },
     "man/build_income_comparison.Rd": {
-      "checksum": "5923c3b2c828a4ce64f2a723c45bda19"
+      "checksum": "40bebfa0de62872f300e5aaa98d5444a"
     },
     "man/compute_selected_years.Rd": {
-      "checksum": "384fa5d69ea881e5628e563bdc212a43"
+      "checksum": "68bf843826c370188dc1ebd1d5d71abc"
     },
     "man/get_board.Rd": {
-      "checksum": "16aa7f0f4ab2579f4465a72609956328"
+      "checksum": "d9e5be02b428a6a0e1ee66588cd6ec23"
     },
     "man/get_indicator_meta.Rd": {
-      "checksum": "3c54bde3ee2eae59caf43bde301eb9c5"
+      "checksum": "3a3ca294120c46c3b990b58732c52fea"
     },
     "man/get_name_from_code.Rd": {
-      "checksum": "a15df60dc5624811db2586ace7f25290"
+      "checksum": "cfb1eddb1e57d220262ac30b707279b4"
     },
     "man/make_faceted_income_country_barchart.Rd": {
-      "checksum": "251a689bc1cb8cfe44c0967a2fe9c71b"
+      "checksum": "622fe07db1f24f2001e3865791739f67"
     },
     "man/plot_circular_bar.Rd": {
-      "checksum": "055ec1a2aaae7aeba7e9350104fef394"
+      "checksum": "405c1c8e3cf7d1589b6a07a1303c9129"
     },
     "man/plot_single_group.Rd": {
-      "checksum": "4997441c4212290e3376b3de35412930"
+      "checksum": "217c64d9b6f4cf9d43c1c878822328c9"
     },
     "man/process_planet_indicators.Rd": {
-      "checksum": "d85cd01419dd9b01e37eb5755a3b1559"
+      "checksum": "34c059f1378ac934f77f1eaad30c44d1"
     },
     "man/read_countries_pin.Rd": {
-      "checksum": "5c931a2aaeade5a740cb0e5e797deb9e"
+      "checksum": "4fc03b90236bf44f8be70eb01335ee10"
     },
     "man/read_planet_pin.Rd": {
-      "checksum": "f5dc0c7450a12ff29320b25e57b4c3fd"
+      "checksum": "6689c5d38475a9de092627a6d1c37959"
     },
     "man/run_app.Rd": {
-      "checksum": "77e0a2255d76b56969acf234a4d6cfa1"
+      "checksum": "9268125f9898d4fd4bce11e684c63a40"
     },
     "NAMESPACE": {
-      "checksum": "de1b2d4421aebfa3fb5ffc9f03f532a5"
-    },
-    "old_files/original csv": {
-      "checksum": "0c36cfa7bc63ebc00726bfb36a6cf222"
-    },
-    "old_files/Percentile_Ranking.R": {
-      "checksum": "1f388ca6e5047c54d8cda33f9e019964"
-    },
-    "old_files/plot_planet_indicators.R": {
-      "checksum": "39fb60dc0795fa17428345d0775ba74f"
-    },
-    "old_files/process_planet_indicators.R": {
-      "checksum": "73bc8c8278e458372419ddb197091e82"
-    },
-    "plots/Agriculture_yemen.jpg": {
-      "checksum": "10a98ea993faa20ebe0c0dceabf9bb1f"
-    },
-    "plots/Circular_Yemen.jpg": {
-      "checksum": "1434d1d8977bdf0642e3a90bbcfae31f"
-    },
-    "plots/Climate change_yemen.jpg": {
-      "checksum": "22c84a51aa1d9032516e99bcf6852438"
-    },
-    "plots/Environment_yemen.jpg": {
-      "checksum": "db94265934f2a763f2ee8981857f144d"
-    },
-    "plots/Water_yemen.jpg": {
-      "checksum": "7e332e4e9be26d0d15632a8fe0626d02"
+      "checksum": "f515c580859dd1efd243637754a0a55b"
     },
     "R/app_server.R": {
-      "checksum": "947326564a673f9d0891264a0bf1fe04"
+      "checksum": "f2f876a6f5ea70de99cd51a99ec8d085"
     },
     "R/app_ui.R": {
-      "checksum": "ad479aee1ef86e20b6fca96d94fd95ab"
+      "checksum": "9a8a75d6be1be28d839087f79e06ee7b"
     },
     "R/excel_plots.R": {
-      "checksum": "bd98de8960486c9f9ac1c69f5e0aec81"
+      "checksum": "54c1e0cb8f19b6af9ff719ed87e6ddc3"
     },
     "R/plots.R": {
-      "checksum": "47e7acdfe3f04ffce4d9dd145d27e2be"
+      "checksum": "bb366598dc079b9892c8b4da6760ae1f"
     },
     "R/run_app.R": {
-      "checksum": "17862c7fa81543e2a3b71c5f544c717c"
+      "checksum": "af1ddb14b07340037f7cbd260a11469c"
     },
     "R/utils.R": {
-      "checksum": "fc56bfffb9ff1d70e8292340d1a826a3"
+      "checksum": "6287ba328b7d512905d38d2c432df381"
     },
     "README.md": {
       "checksum": "5fdd017aca94e0d1ac564e5adb26539b"
     },
     "renv.lock": {
-      "checksum": "a53112fef25a3d2260739ed7a8de15cd"
+      "checksum": "3f3b93b71db820a85943507bd87c4723"
     }
   },
   "users": null
