@@ -45,6 +45,11 @@ app_server <- function(input, output, session) {
     )
   })
 
+  # --- Load country metadata from pin (income level, region, etc.) -----------
+  countries_r <- shiny::reactive({
+    read_countries_pin()
+  })
+
   # --- First tab: 2×2 sector grid of comparison bars (income groups only) -----
   output$plot_sector_grid <- shiny::renderPlot({
     api_data <- api_data_income_r()
@@ -96,8 +101,9 @@ app_server <- function(input, output, session) {
 
   # --- Second tab: indicator benchmarks from income group and region -----------
   output$plot_indicators <- shiny::renderPlot({
-    iso3       <- iso_r()
-    sector     <- input$sector_ind %||% "Environment"
+    iso3           <- iso_r()
+    sector         <- input$sector_ind %||% "Environment"
+    countries_data <- countries_r()
 
     # Use both API calls for indicator data
     api_data_income <- api_data_income_r()
@@ -108,14 +114,16 @@ app_server <- function(input, output, session) {
       api_data         = api_data_income,
       sector           = sector,
       country_code     = iso3,
-      group_label      = "income_group"
+      group_label      = "income_group",
+      countries_df     = countries_data
     )
     
     df_ind_region <- prep_indicator_wide_from_tables(
       api_data         = api_data_region,
       sector           = sector,
       country_code     = iso3,
-      group_label      = "region"
+      group_label      = "region",
+      countries_df     = countries_data
     )
     
     cat("\n=== DataFrame (Income Group) ===\n")

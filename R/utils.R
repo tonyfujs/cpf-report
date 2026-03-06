@@ -10,6 +10,7 @@ suppressPackageStartupMessages({
   library(tibble)
   library(jsonlite)
   library(httr2)
+  library(pins)
 })
 
 # --- Fetch JSON from the CPF API ----------------------------------------------
@@ -61,6 +62,76 @@ fetch_cpf_api_data <- function(
   }
 
   resp_body_json(resp, simplifyVector = TRUE)
+}
+
+# --- Pin helpers for country metadata -----------------------------------------
+
+#' Connect to Posit Connect board via environment variables
+#' @export
+#' @return pins board
+get_board <- function() {
+  pins::board_connect(auth = "envvar")
+}
+
+#' Read the WBG Countries pin (metadata: iso3, income level, region, etc.)
+#' @export
+#' @param board pins board (optional; if NULL, calls get_board())
+#' @param pin_name character
+#' @return tibble with country metadata
+read_countries_pin <- function(
+    board = NULL,
+    pin_name = "jwalzergoldfeld/WBG_Countries") {
+  if (is.null(board)) {
+    board <- get_board()
+  }
+  df <- pins::pin_read(board, pin_name)
+  tibble::as_tibble(df)
+}
+
+#' Get the region code for a country
+#' @param country_code ISO3 code (e.g., "USA", "ETH")
+#' @param countries_df tibble from read_countries_pin() (optional)
+#' @return character: region code (e.g., "MNA", "SSF", "EAS") or NA
+#' @export
+get_country_region <- function(country_code, countries_df = NULL) {
+  if (is.null(countries_df)) {
+    countries_df <- read_countries_pin()
+  }
+  
+  country_code <- toupper(country_code)
+  
+  row <- countries_df %>%
+    filter(toupper(id) == !!country_code) %>%
+    slice(1)
+  
+  if (nrow(row) == 0) {
+    warning("Country code '", country_code, "' not found in WBG_Countries pin")
+    return(NA_character_)
+  }
+  
+  row$region.id[[1]]
+}
+#' @param country_code ISO3 code (e.g., "USA", "ETH")
+#' @param countries_df tibble from read_countries_pin() (optional)
+#' @return character: income level code (e.g., "HIC", "UMC", "LMC", "LIC") or NA
+#' @export
+get_country_income_level <- function(country_code, countries_df = NULL) {
+  if (is.null(countries_df)) {
+    countries_df <- read_countries_pin()
+  }
+  
+  country_code <- toupper(country_code)
+  
+  row <- countries_df %>%
+    filter(toupper(id) == !!country_code) %>%
+    slice(1)
+  
+  if (nrow(row) == 0) {
+    warning("Country code '", country_code, "' not found in WBG_Countries pin")
+    return(NA_character_)
+  }
+  
+  row$incomeLevel.id[[1]]
 }
 
 # --- Helpers ------------------------------------------------------------------
@@ -236,7 +307,8 @@ prep_indicator_wide_country_vs_group <- function(api_data,
 prep_indicator_wide_from_tables <- function(api_data,
                                              sector,
                                              country_code,
-                                             group_label = "group_benchmark") {
+                                             group_label = "group_benchmark",
+                                             countries_df = NULL) {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
 
@@ -246,26 +318,57 @@ prep_indicator_wide_from_tables <- function(api_data,
   }
 
   # Map group_label to the appropriate mean_pr_* column
-  # For income groups: HIC, UMI, LMI, LIC
+  # For income groups: use country's actual income level from WBG_Countries pin
   # For regions: typically MNA, LCN, etc.
   if (group_label == "income_group") {
-    # Find which income group is available; default to HIC if multiple present
-    income_codes <- c("HIC", "UMI", "LMI", "LIC")
-    available_income <- income_codes[paste0("mean_pr_", income_codes) %in% names(bc)]
-    if (length(available_income) == 0) {
-      stop("No income group percentile ranks found in bar_chart")
+    # Get the country's income level from the countries pin
+    country_income <- get_country_income_level(iso3, countries_df)
+    
+    if (is.na(country_income)) {
+      stop("Country '", iso3, "' not found in WBG_Countries pin or has no income level.")
     }
-    group_code <- available_income[1]  # Use first available
+    
+    # Map pin income codes (HIC, UMC, LMC, LIC) to API codes (HIC, UMI, LMI, LIC)
+    # Note: pin uses UMC/LMC, API uses UMI/LMI
+    income_mapping <- c(
+      "HIC" = "HIC",
+      "UMC" = "UMI",
+      "LMC" = "LMI",
+      "LIC" = "LIC",
+      "UMI" = "UMI",
+      "LMI" = "LMI"
+    )
+    
+    # Get the mapped code
+    group_code <- income_mapping[country_income]
+    
+    if (is.na(group_code)) {
+      stop("Country income level '", country_income, "' not recognized in mapping.")
+    }
+    
+    # Verify the mapped group is available in bar_chart
+    group_col <- paste0("mean_pr_", group_code)
+    if (!group_col %in% names(bc)) {
+      stop("Mapped income group '", group_code, "' not available in bar_chart. Available: ",
+           paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
+    }
   } else if (group_label == "region") {
-    # For region, look for region-specific mean_pr columns
-    # Extract all mean_pr_* columns that aren't income groups
-    all_mean_pr <- names(bc)[grepl("^mean_pr_", names(bc))]
-    income_cols <- paste0("mean_pr_", c("HIC", "UMI", "LMI", "LIC"))
-    region_cols <- setdiff(all_mean_pr, income_cols)
-    if (length(region_cols) == 0) {
-      stop("No region percentile ranks found in bar_chart")
+    # Get the country's region from the countries pin
+    country_region <- get_country_region(iso3, countries_df)
+    
+    if (is.na(country_region)) {
+      stop("Country '", iso3, "' not found in WBG_Countries pin or has no region.")
     }
-    group_code <- sub("^mean_pr_", "", region_cols[1])
+    
+    # Use the country's actual region code
+    group_code <- country_region
+    
+    # Verify the region is available in bar_chart
+    group_col <- paste0("mean_pr_", group_code)
+    if (!group_col %in% names(bc)) {
+      stop("Region '", group_code, "' not available in bar_chart. Available: ",
+           paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
+    }
   } else {
     # Assume group_label is a direct group code
     group_code <- group_label
