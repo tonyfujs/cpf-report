@@ -27,7 +27,7 @@ suppressPackageStartupMessages({
 fetch_cpf_api_data <- function(
     country_code,
     benchmark   = c("income_group", "region"),
-    base_url    = "https://datanalytics-int.worldbank.org/cpf-api/get_data",
+    base_url    = "https://datanalytics-int.worldbank.org/dev-cpf-api/get_data",
     api_key     = Sys.getenv("CONNECT_API_KEY"),
     auth_scheme = c("Key", "Bearer"),
     timeout_sec = 20
