@@ -124,28 +124,20 @@ app_server <- function(input, output, session) {
     iso3       <- iso_r()
     sector     <- input$sector_ind %||% "Environment"
 
-    # Get available groups from both benchmarks
-    income_groups <- available_groups_from_api(api_data_income_r())
-    region_groups <- available_groups_from_api(api_data_region_r())
-    
-    # Select default group for each benchmark
-    income_group <- if ("HIC" %in% income_groups) "HIC" else income_groups[[1]]
-    region_group <- region_groups[[1]]
-    
-    # Prepare data for both comparisons
-    df_ind_income <- prep_indicator_wide_country_vs_group(
+    # Prepare data from tables array (country_value vs group_mean_value)
+    df_ind_income <- prep_indicator_wide_from_tables(
       api_data         = api_data_income_r(),
       sector           = sector,
       country_code     = iso3,
-      group_code       = income_group,
+      group_label      = "income_group",
       rescale_minus1_1 = TRUE
     )
     
-    df_ind_region <- prep_indicator_wide_country_vs_group(
+    df_ind_region <- prep_indicator_wide_from_tables(
       api_data         = api_data_region_r(),
       sector           = sector,
       country_code     = iso3,
-      group_code       = region_group,
+      group_label      = "region",
       rescale_minus1_1 = TRUE
     )
     
@@ -154,7 +146,7 @@ app_server <- function(input, output, session) {
       data         = df_ind_income,
       subcategory  = sector,
       country_code = iso3,
-      group_code   = income_group,
+      group_code   = "income_group",
       group_type   = "income",
       bar_width    = 0.70
     )
@@ -163,7 +155,7 @@ app_server <- function(input, output, session) {
       data         = df_ind_region,
       subcategory  = sector,
       country_code = iso3,
-      group_code   = region_group,
+      group_code   = "region",
       group_type   = "region",
       bar_width    = 0.70
     )

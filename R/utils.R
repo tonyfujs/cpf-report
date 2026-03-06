@@ -188,3 +188,46 @@ prep_indicator_wide_country_vs_group <- function(api_data,
   d %>%
     filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_code]])))
 }
+
+# 3) Indicators from tables array: country_value vs group_mean_value
+# Uses the `tables` array which has raw country and group mean values
+# group_label: arbitrary name for the group column (e.g., "income_group", "region")
+#' @export
+prep_indicator_wide_from_tables <- function(api_data,
+                                             sector,
+                                             country_code,
+                                             group_label = "group_benchmark",
+                                             rescale_minus1_1 = TRUE) {
+  iso3 <- toupper(country_code)
+  sector_key <- .norm_sector(sector)
+
+  tbl <- tibble::as_tibble(api_data$tables %||% tibble())
+  if (!nrow(tbl)) {
+    stop("tables is not present in API response.")
+  }
+
+  d <- tbl %>%
+    mutate(.sector_key = .norm_sector(sector)) %>%
+    filter(.sector_key == !!sector_key) %>%
+    transmute(
+      indicator = indicator_full,
+      "{iso3}"         := country_value,
+      "{group_label}"  := group_mean_value
+    )
+
+  # Scale 0..100 to 0..1 if needed
+  mx <- suppressWarnings(max(c(d[[iso3]], d[[group_label]]), na.rm = TRUE))
+  if (is.finite(mx) && mx > 1.5) {
+    d <- d %>%
+      mutate(across(all_of(c(iso3, group_label)), ~ .x / 100))
+  }
+
+  if (isTRUE(rescale_minus1_1)) {
+    d <- d %>%
+      mutate(across(all_of(c(iso3, group_label)), ~ .x * 2 - 1))
+  }
+
+  # Drop rows where both are NA
+  d %>%
+    filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_label]])))
+}
