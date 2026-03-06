@@ -450,23 +450,23 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
     countries_df     = countries_df
   )
   
-  # Extract the income group code (it's the group_label column in df_income)
-  # and region code (it's the group_label column in df_region)
+  # Extract the income group code and region code
   income_group_col <- setdiff(names(df_income), c("indicator", iso3))
   region_col <- setdiff(names(df_region), c("indicator", iso3))
   
-  # Merge by indicator
-  d <- df_income %>%
+  # Prepare income data: rename country and income_group columns early to avoid join conflicts
+  df_inc_prep <- df_income %>%
     select(indicator, !! iso3, !! income_group_col[1]) %>%
-    rename(income_group = !! income_group_col[1]) %>%
-    left_join(
-      df_region %>%
-        select(indicator, !! iso3, !! region_col[1]) %>%
-        rename(region = !! region_col[1]),
-      by = "indicator"
-    ) %>%
-    # Make sure country column is named "country"
-    rename(country = !! iso3)
+    rename(country = !! iso3, income_group = !! income_group_col[1])
+  
+  # Prepare region data: rename country and region columns early
+  df_reg_prep <- df_region %>%
+    select(indicator, !! iso3, !! region_col[1]) %>%
+    rename(country = !! iso3, region = !! region_col[1])
+  
+  # Merge by indicator and country
+  d <- df_inc_prep %>%
+    left_join(df_reg_prep, by = c("indicator", "country"))
   
   d
 }
