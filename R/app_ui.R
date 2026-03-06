@@ -13,7 +13,7 @@ app_ui <- function(request) {
           placeholder = "e.g., USA, MEX, IND"
         ),
         shiny::helpText(
-          "Data source: World Bank Data Analytics CPF API (income_group benchmark)."
+          "Data source: World Bank Data Analytics CPF API (income_group and region benchmarks)."
         ),
         shiny::hr(),
         # Controls for the second tab
@@ -34,10 +34,22 @@ app_ui <- function(request) {
           id = "tabs",
           shiny::tabPanel(
             "Sector Comparison (2×2)",
+            shiny::p("Compares country against all income groups (HIC, UMI, LMI, LIC) and selected region."),
             shiny::plotOutput("plot_sector_grid", height = "750px")
           ),
           shiny::tabPanel(
             "Indicators (Country vs Single Group)",
+            shiny::fluidRow(
+              shiny::column(
+                6,
+                shiny::selectInput(
+                  inputId = "benchmark_type",
+                  label   = "Benchmark Type:",
+                  choices = c("Income Group" = "income_group", "Region" = "region"),
+                  selected = "income_group"
+                )
+              )
+            ),
             shiny::plotOutput("plot_indicators", height = "650px")
           )
         )
