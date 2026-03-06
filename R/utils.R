@@ -172,18 +172,6 @@ prep_indicator_wide_country_vs_group <- function(api_data,
       "{group_code}" := .data[[group_col]]
     )
 
-  # If any accidental 0..100 appears, scale to 0..1
-  mx <- suppressWarnings(max(c(d[[iso3]], d[[group_code]]), na.rm = TRUE))
-  if (is.finite(mx) && mx > 1.5) {
-    d <- d %>%
-      mutate(across(all_of(c(iso3, group_code)), ~ .x / 100))
-  }
-
-  if (isTRUE(rescale_minus1_1)) {
-    d <- d %>%
-      mutate(across(all_of(c(iso3, group_code)), ~ .x * 2 - 1))
-  }
-
   # Drop rows where both are NA
   d %>%
     filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_code]])))
@@ -214,18 +202,6 @@ prep_indicator_wide_from_tables <- function(api_data,
       "{iso3}"         := country_value,
       "{group_label}"  := group_mean_value
     )
-
-  # Scale 0..100 to 0..1 if needed
-  mx <- suppressWarnings(max(c(d[[iso3]], d[[group_label]]), na.rm = TRUE))
-  if (is.finite(mx) && mx > 1.5) {
-    d <- d %>%
-      mutate(across(all_of(c(iso3, group_label)), ~ .x / 100))
-  }
-
-  if (isTRUE(rescale_minus1_1)) {
-    d <- d %>%
-      mutate(across(all_of(c(iso3, group_label)), ~ .x * 2 - 1))
-  }
 
   # Drop rows where both are NA
   d %>%

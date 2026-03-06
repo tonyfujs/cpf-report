@@ -108,16 +108,14 @@ app_server <- function(input, output, session) {
       api_data         = api_data_income,
       sector           = sector,
       country_code     = iso3,
-      group_label      = "income_group",
-      rescale_minus1_1 = TRUE
+      group_label      = "income_group"
     )
     
     df_ind_region <- prep_indicator_wide_from_tables(
       api_data         = api_data_region,
       sector           = sector,
       country_code     = iso3,
-      group_label      = "region",
-      rescale_minus1_1 = TRUE
+      group_label      = "region"
     )
     
     cat("\n=== DataFrame (Income Group) ===\n")
