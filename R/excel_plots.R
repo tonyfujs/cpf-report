@@ -158,7 +158,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5, margin = ggplot2::margin(b = 3)),
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5, margin = ggplot2::margin(t = 12, b = 3)),
       plot.margin = ggplot2::margin(t = 2, r = 10, b = 2, l = 10, unit = "pt"),
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
@@ -482,7 +482,7 @@ plot_indicator_bars_three_groups <- function(
     ggplot2::labs(
       x = NULL,
       y = NULL,
-      title = paste0(subcat_clean, "Indicators vs. Peer Countries by Percentile"),
+      title = paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
       subtitle = NULL,
       caption = NULL
     ) +
