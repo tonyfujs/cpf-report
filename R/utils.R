@@ -177,9 +177,9 @@ prep_indicator_wide_country_vs_group <- function(api_data,
     filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_code]])))
 }
 
-# 3) Indicators from tables array: country_value vs group_mean_value
-# Uses the `tables` array which has raw country and group mean values
-# group_label: arbitrary name for the group column (e.g., "income_group", "region")
+# 3) Indicators from bar_chart array: use percentile ranks instead of raw values
+# Works with both income groups (HIC, UMI, LMI, LIC) and regions (e.g., LCN)
+# Returns percentile ranks (0-1 scale) for direct comparison
 #' @export
 prep_indicator_wide_from_tables <- function(api_data,
                                              sector,
@@ -189,21 +189,52 @@ prep_indicator_wide_from_tables <- function(api_data,
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
 
-  tbl <- tibble::as_tibble(api_data$tables %||% tibble())
-  if (!nrow(tbl)) {
-    stop("tables is not present in API response.")
+  bc <- tibble::as_tibble(api_data$bar_chart %||% tibble())
+  if (!nrow(bc)) {
+    stop("bar_chart is not present in API response.")
   }
 
-  d <- tbl %>%
+  # Map group_label to the appropriate mean_pr_* column
+  # For income groups: HIC, UMI, LMI, LIC
+  # For regions: typically LCN (Latin America & Caribbean) or others
+  if (group_label == "income_group") {
+    # Find which income group is available; default to HIC if multiple present
+    income_codes <- c("HIC", "UMI", "LMI", "LIC")
+    available_income <- income_codes[paste0("mean_pr_", income_codes) %in% names(bc)]
+    if (length(available_income) == 0) {
+      stop("No income group percentile ranks found in bar_chart")
+    }
+    group_code <- available_income[1]  # Use first available
+  } else if (group_label == "region") {
+    # For region, look for region-specific mean_pr columns
+    # Extract all mean_pr_* columns that aren't income groups
+    all_mean_pr <- names(bc)[grepl("^mean_pr_", names(bc))]
+    income_cols <- paste0("mean_pr_", c("HIC", "UMI", "LMI", "LIC"))
+    region_cols <- setdiff(all_mean_pr, income_cols)
+    if (length(region_cols) == 0) {
+      stop("No region percentile ranks found in bar_chart")
+    }
+    group_code <- sub("^mean_pr_", "", region_cols[1])
+  } else {
+    # Assume group_label is a direct group code
+    group_code <- group_label
+  }
+
+  group_col <- paste0("mean_pr_", group_code)
+  if (!group_col %in% names(bc)) {
+    stop("Requested group code '", group_code, "' not available. Columns present: ",
+         paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
+  }
+
+  d <- bc %>%
     mutate(.sector_key = .norm_sector(sector)) %>%
     filter(.sector_key == !!sector_key) %>%
     transmute(
       indicator = indicator_full,
-      "{iso3}"         := country_value,
-      "{group_label}"  := group_mean_value
-    )
-
-  # Drop rows where both are NA
-  d %>%
+      "{iso3}"         := country_pr,
+      "{group_label}"  := .data[[group_col]]
+    ) %>%
     filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_label]])))
+
+  d
 }
