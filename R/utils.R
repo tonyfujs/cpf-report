@@ -409,7 +409,9 @@ prep_indicator_wide_from_tables <- function(api_data,
       indicator = indicator_full,
       indicator_short = indicator_short,
       country = country_pr,
-      "{group_label}" := .data[[group_col]]
+      "{group_label}" := .data[[group_col]],
+      group_code = !!group_code,
+      group_label_type = !!group_label
     ) %>%
     filter(!(is.na(country) & is.na(.data[[group_label]]))) %>%
     # Join with graphs to get direction
@@ -476,11 +478,14 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
   # Merge by indicator and country
   # Both dataframes have "country" and "indicator" columns consistently named
   d <- df_income %>%
+    rename(income_group_code = group_code, income_group_label_type = group_label_type) %>%
     left_join(
-      df_region %>% select(indicator, region),
+      df_region %>% 
+        rename(region_code = group_code, region_label_type = group_label_type) %>%
+        select(indicator, region, region_code, region_label_type),
       by = "indicator"
     ) %>%
-    select(indicator, country, income_group, region)
+    select(indicator, country, income_group, income_group_code, region, region_code)
   
   d
 }

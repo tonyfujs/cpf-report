@@ -393,10 +393,16 @@ plot_indicator_bars_three_groups <- function(
       values_to = "score"
     ) %>%
     dplyr::mutate(
+      group_code_display = dplyr::case_when(
+        group_type == "country" ~ NA_character_,
+        group_type == "income_group" ~ income_group_code,
+        group_type == "region" ~ region_code,
+        TRUE ~ NA_character_
+      ),
       group_display = dplyr::case_when(
         group_type == "country" ~ paste0("Country\n(", country_code, ")"),
-        group_type == "income_group" ~ "Income\nGroup",
-        group_type == "region" ~ "Region",
+        group_type == "income_group" ~ paste0("Income Group\n(", income_group_code, ")"),
+        group_type == "region" ~ paste0("Region\n(", region_code, ")"),
         TRUE ~ NA_character_
       )
     ) %>%
@@ -406,8 +412,8 @@ plot_indicator_bars_three_groups <- function(
         group_display,
         levels = c(
           paste0("Country\n(", country_code, ")"),
-          "Income\nGroup",
-          "Region"
+          paste0("Income Group\n(", unique(na.omit(income_group_code)), ")"),
+          paste0("Region\n(", unique(na.omit(region_code)), ")")
         )
       ),
       indicator_display = {
@@ -465,8 +471,8 @@ plot_indicator_bars_three_groups <- function(
       values = fill_vals,
       labels = c(
         "country" = paste0("Country (", country_code, ")"),
-        "income_group" = "Income Group",
-        "region" = "Region"
+        \"income_group\" = paste0(\"Income Group (\", unique(na.omit(d$income_group_code)), \")\"),
+        \"region\" = paste0(\"Region (\", unique(na.omit(d$region_code)), \")\")\
       ),
       name = NULL
     ) +
