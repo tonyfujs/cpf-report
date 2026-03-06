@@ -106,7 +106,7 @@ app_server <- function(input, output, session) {
       ncol  = 2,
       nrow  = 2,
       top   = grid::textGrob(
-        paste0(iso3, " vs Income Groups & Region — Sector Means"),
+        paste0(iso3, " vs Income Groups & Region — Subcategory Averages"),
         gp = grid::gpar(fontsize = 16, fontface = "bold")
       )
     )
