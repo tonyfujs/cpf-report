@@ -102,7 +102,7 @@ plot_bar_chart_comparison_against_groups <- function(
 
   if (all_finite && ymax <= 1 && ymin >= 0) {
     y_limits <- c(0, 1.05)
-    y_labels <- scales::label_number(accuracy = 0.1)
+    y_labels <- scales::label_number(accuracy = 0.01)
     expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
   } else {
     rng <- if (all_finite) ymax - ymin else 1
@@ -411,8 +411,29 @@ plot_indicator_bars_three_groups <- function(
         )
       ),
       indicator_display = {
-        # Wrap text at 25 characters with newlines
-        wrapped <- stringr::str_wrap(indicator, width = 20)
+        # Dynamic wrap width based on max indicator length AND number of indicators
+        max_len <- max(nchar(indicator), na.rm = TRUE)
+        n_indicators <- n_distinct(indicator)
+        
+        # Base wrap width by max label length
+        wrap_width <- if (max_len <= 25) {
+          Inf  # No wrapping needed
+        } else if (max_len <= 35) {
+          30   # Moderate wrapping
+        } else if (max_len <= 50) {
+          25   # More wrapping
+        } else {
+          20   # Aggressive wrapping for very long names
+        }
+        
+        # Adjust for crowding (many indicators = less horizontal space)
+        if (n_indicators >= 8) {
+          wrap_width <- if (is.infinite(wrap_width)) 20 else pmax(wrap_width - 8, 15)
+        } else if (n_indicators >= 6) {
+          wrap_width <- if (is.infinite(wrap_width)) 25 else pmax(wrap_width - 5, 15)
+        }
+        
+        wrapped <- stringr::str_wrap(indicator, width = wrap_width)
         wrapped
       },
       indicator_f = factor(indicator_display, levels = unique(indicator_display)),
@@ -461,7 +482,7 @@ plot_indicator_bars_three_groups <- function(
     ggplot2::labs(
       x = NULL,
       y = NULL,
-      title = subcat_clean,
+      title = paste0(subcat_clean, "Indicators vs. Peer Countries by Percentile"),
       subtitle = NULL,
       caption = NULL
     ) +
