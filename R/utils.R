@@ -137,42 +137,8 @@ prep_bar_input_country_vs_groups <- function(api_data,
     }
   }
 
-  # Fallback: compute sector means from per-indicator bar_chart percent ranks (0..1)
-  bc <- tibble::as_tibble(api_data$bar_chart %||% tibble())
-  if (!nrow(bc)) {
-    stop("bar_chart is not present in API response.")
-  }
-
-  bc_s <- bc %>%
-    mutate(.sector_key = .norm_sector(sector)) %>%
-    filter(.sector_key == !!sector_key)
-
-  # Determine available mean_pr_* columns and intersect with include_groups
-  group_cols <- names(bc_s)[grepl("^mean_pr_", names(bc_s))]
-  groups_available <- sub("^mean_pr_", "", group_cols)
-  use_groups <- intersect(include_groups, groups_available)
-
-  if (length(use_groups) == 0) {
-    # If nothing is available, just return the country bar
-    return(tibble::tibble(
-      name       = iso3,
-      value      = mean(bc_s$country_pr, na.rm = TRUE),
-      is_country = TRUE
-    ))
-  }
-
-  # Compute means per group
-  mean_vals <- lapply(use_groups, function(g) {
-    mean(bc_s[[paste0("mean_pr_", g)]], na.rm = TRUE)
-  })
-  names(mean_vals) <- use_groups
-
-  out <- tibble::tibble(
-    name       = c(use_groups, iso3),
-    value      = c(unname(unlist(mean_vals)), mean(bc_s$country_pr, na.rm = TRUE)),
-    is_country = c(rep(FALSE, length(use_groups)), TRUE)
-  )
-  out
+  # If no sector means available, return empty/error
+  stop("bar_chart_sector_means is not present in API response for sector: ", sector)
 }
 
 # 2) Indicators (wide): columns = indicator, <country>, <group>
