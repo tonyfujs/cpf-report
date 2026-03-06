@@ -336,6 +336,7 @@ plot_indicator_bars_country_vs_single_group <- function(
 #' @param country_code Character, ISO3 code (for display purposes)
 #' @param subcategory_colors Named vector assigning hex colors
 #' @param bar_width Numeric bar width
+#' @param plot_width_px Numeric: actual pixel width of the plot area (from Shiny). Used to calculate smart wrapping.
 #'
 #' @examples
 #' df_three <- tibble::tibble(
@@ -367,7 +368,8 @@ plot_indicator_bars_three_groups <- function(
     "Environment" = "#F4D35E",
     "Climate Change" = "#F4A261"
   ),
-  bar_width = 0.45
+  bar_width = 0.45,
+  plot_width_px = 750
 ) {
   # --- Resolve subcategory & colors ------------------------------------------
   subcat_clean <- subcategory %>%
@@ -406,6 +408,20 @@ plot_indicator_bars_three_groups <- function(
   inc_code <- unique(na.omit(d$income_group_code))[1]
   reg_code <- unique(na.omit(d$region_code))[1]
   
+  # Calculate wrap width based on pixel width and number of indicators
+  # Rough conversion: ~9 pixels per character at base font size
+  # Account for margins, legend, etc. (~150px overhead)
+  available_width_px <- max(plot_width_px - 150, 400)
+  n_indicators <- n_distinct(data$indicator)
+  
+  # Width per indicator group (3 bars + spacing per indicator)
+  width_per_indicator_px <- available_width_px / n_indicators
+  
+  # Convert to approximate character width (accounting for dodged bars)
+  # At ~9px per char, with 3 bars side-by-side, reduce further
+  chars_available <- (width_per_indicator_px / 9) * 0.85  # 0.85 fudge for dodging
+  wrap_width <- max(as.integer(chars_available), 12)  # minimum 12 chars
+  
   d <- d %>%
     dplyr::mutate(
       group_display = factor(
@@ -416,32 +432,7 @@ plot_indicator_bars_three_groups <- function(
           paste0("Region\n(", reg_code, ")")
         )
       ),
-      indicator_display = {
-        # Dynamic wrap width based on max indicator length AND number of indicators
-        max_len <- max(nchar(indicator), na.rm = TRUE)
-        n_indicators <- n_distinct(indicator)
-        
-        # Base wrap width by max label length
-        wrap_width <- if (max_len <= 25) {
-          Inf  # No wrapping needed
-        } else if (max_len <= 35) {
-          30   # Moderate wrapping
-        } else if (max_len <= 50) {
-          25   # More wrapping
-        } else {
-          20   # Aggressive wrapping for very long names
-        }
-        
-        # Adjust for crowding (many indicators = less horizontal space)
-        if (n_indicators >= 8) {
-          wrap_width <- if (is.infinite(wrap_width)) 20 else pmax(wrap_width - 8, 15)
-        } else if (n_indicators >= 6) {
-          wrap_width <- if (is.infinite(wrap_width)) 25 else pmax(wrap_width - 5, 15)
-        }
-        
-        wrapped <- stringr::str_wrap(indicator, width = wrap_width)
-        wrapped
-      },
+      indicator_display = stringr::str_wrap(indicator, width = wrap_width),
       indicator_f = factor(indicator_display, levels = unique(indicator_display)),
       fill_key = group_type
     )

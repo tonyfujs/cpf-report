@@ -134,12 +134,16 @@ app_server <- function(input, output, session) {
     cat("\n=== Merged DataFrame (Country vs Income Group vs Region) ===\n")
     print(df_ind_merged)
     
+    # Get the actual rendered plot width from Shiny's clientData
+    plot_width_px <- session$clientData$output_plot_indicators_width %||% PLOT_MIN_WIDTH_PX
+    
     # Create single plot with three bars per indicator
     plot_indicator_bars_three_groups(
-      data         = df_ind_merged,
-      subcategory  = sector,
-      country_code = iso3,
-      bar_width    = 0.70
+      data           = df_ind_merged,
+      subcategory    = sector,
+      country_code   = iso3,
+      bar_width      = 0.70,
+      plot_width_px  = plot_width_px
     )
   }, res = 96)
 }
