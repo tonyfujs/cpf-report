@@ -24,9 +24,8 @@ app_ui <- function(request) {
           choices = c("Agriculture", "Climate change", "Environment", "Water"),
           selected = "Environment"
         ),
-        shiny::uiOutput("group_code_ui"),
         shiny::helpText(
-          "Tip: Choose an income group (HIC/UMI/LMI/LIC) or a region code (e.g., LCN) if available."
+          "Tip: Choose a sector to view country vs income group and region comparisons."
         )
       ),
       shiny::mainPanel(
@@ -38,19 +37,8 @@ app_ui <- function(request) {
             shiny::plotOutput("plot_sector_grid", height = "750px")
           ),
           shiny::tabPanel(
-            "Indicators (Country vs Single Group)",
-            shiny::fluidRow(
-              shiny::column(
-                6,
-                shiny::selectInput(
-                  inputId = "benchmark_type",
-                  label   = "Benchmark Type:",
-                  choices = c("Income Group" = "income_group", "Region" = "region"),
-                  selected = "income_group"
-                )
-              )
-            ),
-            shiny::plotOutput("plot_indicators", height = "650px")
+            "Indicators (Country vs Groups)",
+            shiny::plotOutput("plot_indicators", height = "1000px")
           )
         )
       )

@@ -45,40 +45,6 @@ app_server <- function(input, output, session) {
     )
   })
 
-  # --- Dynamic UI for group choices in Indicators tab -------------------------
-  # Parse the bar_chart columns to discover available "mean_pr_*" groups
-  # based on the selected benchmark type
-  output$group_code_ui <- shiny::renderUI({
-    benchmark <- input$benchmark_type %||% "income_group"
-    
-    api_data <- if (benchmark == "region") {
-      api_data_region_r()
-    } else {
-      api_data_income_r()
-    }
-    
-    groups <- available_groups_from_api(api_data)
-    
-    # For income_group benchmark, show standard income groups first
-    if (benchmark == "income_group") {
-      income_first <- intersect(c("HIC", "UMI", "LMI", "LIC"), groups)
-      other_groups <- setdiff(groups, income_first)
-      ordered <- c(income_first, other_groups)
-      selected_default <- if ("HIC" %in% ordered) "HIC" else ordered[[1]]
-    } else {
-      # For region benchmark, just show all available region codes
-      ordered <- sort(groups)
-      selected_default <- ordered[[1]]
-    }
-    
-    shiny::selectInput(
-      inputId = "group_code",
-      label   = "Comparison group:",
-      choices = ordered,
-      selected = selected_default
-    )
-  })
-
   # --- First tab: 2×2 sector grid of comparison bars --------------------------
   output$plot_sector_grid <- shiny::renderPlot({
     api_data_income <- api_data_income_r()
@@ -153,40 +119,60 @@ app_server <- function(input, output, session) {
     )
   }, res = 96)
 
-  # --- Second tab: side-by-side indicators for a chosen sector & group --------
+  # --- Second tab: stacked indicators for income group and region -----------
   output$plot_indicators <- shiny::renderPlot({
-    benchmark <- input$benchmark_type %||% "income_group"
-    
-    api_data <- if (benchmark == "region") {
-      api_data_region_r()
-    } else {
-      api_data_income_r()
-    }
-    
     iso3       <- iso_r()
     sector     <- input$sector_ind %||% "Environment"
-    group_code <- input$group_code %||% "HIC"
 
-    # Build wide indicator table (indicator, <country>, <group>) from bar_chart
-    df_ind <- prep_indicator_wide_country_vs_group(
-      api_data         = api_data,
+    # Get available groups from both benchmarks
+    income_groups <- available_groups_from_api(api_data_income_r())
+    region_groups <- available_groups_from_api(api_data_region_r())
+    
+    # Select default group for each benchmark
+    income_group <- if ("HIC" %in% income_groups) "HIC" else income_groups[[1]]
+    region_group <- region_groups[[1]]
+    
+    # Prepare data for both comparisons
+    df_ind_income <- prep_indicator_wide_country_vs_group(
+      api_data         = api_data_income_r(),
       sector           = sector,
       country_code     = iso3,
-      group_code       = group_code,
-      rescale_minus1_1 = TRUE   # use full [-1, 1] range in your plotting fn
+      group_code       = income_group,
+      rescale_minus1_1 = TRUE
     )
-
-    # Subtitle label ("region" vs "income") for your plotting function
-    group_type <- if (benchmark == "region") "region" else "income"
-
-    # Your excel_plots.R function
-    plot_indicator_bars_country_vs_single_group(
-      data         = df_ind,
+    
+    df_ind_region <- prep_indicator_wide_country_vs_group(
+      api_data         = api_data_region_r(),
+      sector           = sector,
+      country_code     = iso3,
+      group_code       = region_group,
+      rescale_minus1_1 = TRUE
+    )
+    
+    # Create both plots
+    plot_income <- plot_indicator_bars_country_vs_single_group(
+      data         = df_ind_income,
       subcategory  = sector,
       country_code = iso3,
-      group_code   = group_code,
-      group_type   = group_type,
+      group_code   = income_group,
+      group_type   = "income",
       bar_width    = 0.70
+    )
+    
+    plot_region <- plot_indicator_bars_country_vs_single_group(
+      data         = df_ind_region,
+      subcategory  = sector,
+      country_code = iso3,
+      group_code   = region_group,
+      group_type   = "region",
+      bar_width    = 0.70
+    )
+    
+    # Stack plots vertically
+    gridExtra::grid.arrange(
+      grobs = list(plot_income, plot_region),
+      ncol  = 1,
+      nrow  = 2
     )
   }, res = 96)
 }
