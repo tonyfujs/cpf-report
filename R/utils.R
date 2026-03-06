@@ -21,7 +21,7 @@ suppressPackageStartupMessages({
 #' @export
 fetch_cpf_api_data <- function(country_code,
                                benchmark = c("income_group", "region"),
-                               base_url = "https://datanalytics-int.worldbank.org/cpf-api/get_data") {
+                               base_url = "https://w0lxdrconn01.worldbank.org/cpf-api/get_data") {
   benchmark <- match.arg(benchmark)
   url <- paste0(base_url, "?country=", toupper(country_code), "&benchmark=", benchmark)
   jsonlite::fromJSON(url, flatten = TRUE)
