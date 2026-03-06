@@ -22,13 +22,13 @@ library(scales)
 #' @param bar_width Numeric: bar width (default 0.72).
 #' @param show_values Logical: print values above bars (default TRUE).
 #' @param value_accuracy Numeric: rounding for value labels (default 0.01).
-#' @param reorder Logical: place income groups (HIC, UMC, LMC, LIC) first, others next,
+#' @param reorder Logical: place income groups (HIC, UMI, LMI, LIC) first, others next,
 #'   and the country last (default TRUE).
 #' @return ggplot object
 #'
 #' @examples
 #' df <- tibble::tibble(
-#'  name  = c("HIC","UMC","LMC","LIC","LCN","MEX"),
+#'  name  = c("HIC","UMI","LMI","LIC","LCN","MEX"),
 #'  value = c(0.62, 0.48, 0.41, 0.33, 0.45, 0.57)
 #' )
 #' plot_bar_chart_comparison_against_groups(df, subcategory = "Environment", country_name = "MEX")
@@ -84,7 +84,7 @@ plot_bar_chart_comparison_against_groups <- function(
 
   # --- Ordering: income groups first, others, country last --------------------
   if (isTRUE(reorder)) {
-    income_order <- c("HIC", "UMC", "LMC", "LIC")
+    income_order <- c("HIC", "UMI", "LMI", "LIC")
     have_income <- income_order[income_order %in% d$name]
     have_country <- d$name[isTRUE(d$is_country)]
     have_other <- setdiff(d$name, c(have_income, have_country))
@@ -188,14 +188,14 @@ plot_bar_chart_comparison_against_groups <- function(
 #'     "Fertilizer use efficiency"
 #'   ),
 #'   MEX = c(0.22, -0.18, 0.05, 0.31, -0.12),
-#'   LMC = c(0.40, -0.10, 0.12, 0.28, -0.05)
+#'   LMI = c(0.40, -0.10, 0.12, 0.28, -0.05)
 #' )
 #'
 #' plot_indicator_bars_country_vs_single_group(
 #'   df_ind,
 #'   subcategory = "environment",
 #'   country_code = "MEX",
-#'   group_code = "LMC",
+#'   group_code = "LMI",
 #'   group_type = "income"
 #' )
 #'
