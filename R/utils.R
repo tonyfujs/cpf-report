@@ -9,22 +9,58 @@ suppressPackageStartupMessages({
   library(stringr)
   library(tibble)
   library(jsonlite)
+  library(httr2)
 })
 
 # --- Fetch JSON from the CPF API ----------------------------------------------
 
-#' Fetch CPF API data for a given country and benchmark
-#' @param country_code ISO3 code, e.g. "USA"
-#' @param benchmark one of "income_group" or "region" (API supports both)
-#' @param base_url API base URL
-#' @return a list with $tables, $bar_chart, $bar_chart_sector_means, $graphs
+#' Fetch CPF API data with httr2 and an Authorization header
+#'
+#' @param country_code ISO3, e.g. "USA"
+#' @param benchmark one of "income_group" or "region"
+#' @param base_url API base endpoint (no query params)
+#' @param api_key API key (defaults to CONNECT_API_KEY env var)
+#' @param auth_scheme "Key" (default) or "Bearer"
+#' @param timeout_sec request timeout in seconds
+#' @return parsed JSON (list/data frames), with elements like $tables, $bar_chart, ...
 #' @export
-fetch_cpf_api_data <- function(country_code,
-                               benchmark = c("income_group", "region"),
-                               base_url = "https://w0lxdrconn01.worldbank.org/cpf-api/get_data") {
-  benchmark <- match.arg(benchmark)
-  url <- paste0(base_url, "?country=", toupper(country_code), "&benchmark=", benchmark)
-  jsonlite::fromJSON(url, flatten = TRUE)
+fetch_cpf_api_data <- function(
+    country_code,
+    benchmark   = c("income_group", "region"),
+    base_url    = "https://datanalytics-int.worldbank.org/cpf-api/get_data",
+    api_key     = Sys.getenv("CONNECT_API_KEY"),
+    auth_scheme = c("Key", "Bearer"),
+    timeout_sec = 20
+) {
+  benchmark   <- match.arg(benchmark)
+  auth_scheme <- match.arg(auth_scheme)
+
+  if (!nzchar(api_key)) {
+    stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
+  }
+
+  # Normalize base URL: remove trailing slashes so paths don't become //cpf-api/...
+  base_url_norm <- sub("/+$", "", base_url)
+
+  # Build request with safe query assembly and Authorization header
+  req <- request(base_url_norm) |>
+    req_url_query(country = toupper(country_code), benchmark = benchmark) |>
+    req_headers(Authorization = paste(auth_scheme, api_key)) |>
+    req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
+    req_timeout(timeout_sec)
+
+  # Optional: simple retry for transient errors (timeouts, 5xx)
+  req <- req_retry(req, max_tries = 2)
+
+  # Perform and parse JSON
+  resp <- req_perform(req)
+  if (resp_status(resp) >= 400) {
+    body_txt <- tryCatch(resp_body_string(resp), error = function(e) "<no body>")
+    stop(sprintf("CPF API error: HTTP %s\nURL: %s\nBody: %s",
+                 resp_status(resp), req$url, body_txt))
+  }
+
+  resp_body_json(resp, simplifyVector = TRUE)
 }
 
 # --- Helpers ------------------------------------------------------------------
