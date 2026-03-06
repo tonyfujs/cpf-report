@@ -28,7 +28,7 @@ app_server <- function(input, output, session) {
     iso
   })
 
-  # --- Fetch API response (both income_group and region benchmarks) -----------
+  # --- Fetch API response (income_group and region benchmarks) ----------------
   api_data_income_r <- shiny::reactive({
     fetch_cpf_api_data(
       country_code = iso_r(),
@@ -45,57 +45,22 @@ app_server <- function(input, output, session) {
     )
   })
 
-  # --- First tab: 2×2 sector grid of comparison bars --------------------------
+  # --- First tab: 2×2 sector grid of comparison bars (income groups only) -----
   output$plot_sector_grid <- shiny::renderPlot({
-    api_data_income <- api_data_income_r()
-    api_data_region <- api_data_region_r()
+    api_data <- api_data_income_r()
     iso3     <- iso_r()
 
     sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
     plots <- lapply(sectors, function(sec) {
-      # Combine income groups and region data
-      # Income groups: HIC, UMI, LMI, LIC
-      bar_input_income <- prep_bar_input_country_vs_groups(
-        api_data         = api_data_income,
+      # Get income groups from income_group API call only
+      bar_data <- prep_bar_input_country_vs_groups(
+        api_data         = api_data,
         sector           = sec,
         country_code     = iso3,
         include_groups   = c("HIC", "UMI", "LMI", "LIC"),
         prefer_sector_means = TRUE
       )
-      
-      # Region (usually one main region code)
-      region_groups <- available_groups_from_api(api_data_region)
-      bar_input_region <- if (length(region_groups) > 0) {
-        prep_bar_input_country_vs_groups(
-          api_data         = api_data_region,
-          sector           = sec,
-          country_code     = iso3,
-          include_groups   = region_groups,
-          prefer_sector_means = TRUE
-        )
-      } else {
-        NULL
-      }
-      
-      # Combine: remove country duplicate from one dataset, keep only groups
-      bar_data <- bar_input_income %>%
-        filter(!is_country) %>%
-        bind_rows(
-          if (!is.null(bar_input_region)) {
-            bar_input_region %>% filter(!is_country)
-          } else {
-            NULL
-          }
-        ) %>%
-        bind_rows(
-          # Add country row back
-          tibble::tibble(
-            name       = iso3,
-            value      = bar_input_income$value[bar_input_income$is_country],
-            is_country = TRUE
-          )
-        )
       
       cat("\n=== Bar Data for", sec, "===\n")
       print(bar_data)
@@ -122,14 +87,18 @@ app_server <- function(input, output, session) {
     )
   }, res = 96)
 
-  # --- Second tab: stacked indicators for income group and region -----------
+  # --- Second tab: indicator benchmarks from income group and region -----------
   output$plot_indicators <- shiny::renderPlot({
     iso3       <- iso_r()
     sector     <- input$sector_ind %||% "Environment"
 
-    # Prepare data from tables array (country_value vs group_mean_value)
+    # Use both API calls for indicator data
+    api_data_income <- api_data_income_r()
+    api_data_region <- api_data_region_r()
+
+    # Prepare data from tables array
     df_ind_income <- prep_indicator_wide_from_tables(
-      api_data         = api_data_income_r(),
+      api_data         = api_data_income,
       sector           = sector,
       country_code     = iso3,
       group_label      = "income_group",
@@ -137,7 +106,7 @@ app_server <- function(input, output, session) {
     )
     
     df_ind_region <- prep_indicator_wide_from_tables(
-      api_data         = api_data_region_r(),
+      api_data         = api_data_region,
       sector           = sector,
       country_code     = iso3,
       group_label      = "region",

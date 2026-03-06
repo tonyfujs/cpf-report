@@ -29,7 +29,7 @@ app_ui <- function(request) {
         shiny::tabsetPanel(
           id = "tabs",
           shiny::tabPanel(
-            "Sector Comparison (2×2)",
+            "Groups vs Country (2×2)",
             shiny::p("Compares country against all income groups (HIC, UMI, LMI, LIC) and selected region."),
             shiny::plotOutput("plot_sector_grid", height = "750px")
           ),
