@@ -115,7 +115,7 @@ app_server <- function(input, output, session) {
   # --- Second tab: indicator benchmarks (country vs income group vs region) ----
   output$plot_indicators <- shiny::renderPlot({
     iso3           <- iso_r()
-    sector         <- input$sector_ind %||% "Environment"
+    sector         <- input$sector_ind %||% "Agriculture"
 
     # Use both API calls for indicator data
     api_data_income <- api_data_income_r()
