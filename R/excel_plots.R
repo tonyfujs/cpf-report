@@ -158,6 +158,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(
       plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
+      plot.margin = ggplot2::margin(t = 5, r = 10, b = 5, l = 10, unit = "pt"),
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
       axis.text.x = ggplot2::element_text(size = 10)
@@ -365,7 +366,7 @@ plot_indicator_bars_three_groups <- function(
     "Environment" = "#F4D35E",
     "Climate Change" = "#F4A261"
   ),
-  bar_width = 0.70
+  bar_width = 0.56
 ) {
   # --- Resolve subcategory & colors ------------------------------------------
   subcat_clean <- subcategory %>%
@@ -377,7 +378,7 @@ plot_indicator_bars_three_groups <- function(
     group_fill <- "#A0CBE8"
   }
   country_fill <- "#E74C3C"
-  region_fill <- "#50C878"
+  region_fill <- "#9B59B6"
 
   # --- Validate expected columns ----------------------------------------
   if (!all(c("indicator", "country", "income_group", "region") %in% names(data))) {
@@ -409,19 +410,9 @@ plot_indicator_bars_three_groups <- function(
         )
       ),
       indicator_display = {
-        # Truncate at 25 chars, but extend if it creates duplicates
-        truncated <- ifelse(
-          nchar(indicator) > 25,
-          paste0(substr(indicator, 1, 25), "..."),
-          indicator
-        )
-        # Check for duplicates and extend truncation if needed
-        dup_indices <- duplicated(truncated) | duplicated(truncated, fromLast = TRUE)
-        ifelse(
-          dup_indices & nchar(indicator) > 25,
-          paste0(substr(indicator, 1, 35), "..."),
-          truncated
-        )
+        # Wrap text at 25 characters with newlines
+        wrapped <- stringr::str_wrap(indicator, width = 25)
+        wrapped
       },
       indicator_f = factor(indicator_display, levels = unique(indicator_display)),
       fill_key = group_type
@@ -460,7 +451,7 @@ plot_indicator_bars_three_groups <- function(
     ggplot2::scale_y_continuous(
       limits = y_limits,
       breaks = seq(-1, 1, by = 0.5),
-      labels = scales::label_number(accuracy = 0.1),
+      labels = NULL,
       expand = ggplot2::expansion(mult = c(0.02, 0.06))
     ) +
     ggplot2::labs(
@@ -476,7 +467,7 @@ plot_indicator_bars_three_groups <- function(
       plot.subtitle = ggplot2::element_text(size = 13, hjust = 0.5),
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(size = 10, angle = 35, hjust = 1),
+      axis.text.x = ggplot2::element_text(size = 10, angle = 90, hjust = 0.5),
       legend.position = "top",
       legend.margin = ggplot2::margin(b = 10)
     )
