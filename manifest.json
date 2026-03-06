@@ -3,7 +3,7 @@
   "locale": "en_US",
   "platform": "4.4.1",
   "metadata": {
-    "appmode": "shinyapp",
+    "appmode": "shiny",
     "primary_rmd": null,
     "primary_html": null,
     "content_category": null,
@@ -2355,7 +2355,7 @@
       "checksum": "47fdd139d6a561f096e92df7e91a9c12"
     },
     ".Rprofile": {
-      "checksum": "c26372e122d5db5e273c9ecd9a44fabf"
+      "checksum": "0b85fc23d36d554a5730800efd5b7451"
     },
     "app.R": {
       "checksum": "61f896ddf1025e86801886fedbb9bbed"
