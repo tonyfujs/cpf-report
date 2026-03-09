@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{get_board}
 \alias{get_board}
-\title{Connect to Posit Connect board via env vars}
+\title{Connect to Posit Connect board via environment variables}
 \usage{
 get_board()
 }
@@ -10,5 +10,5 @@ get_board()
 pins board
 }
 \description{
-Connect to Posit Connect board via env vars
+Connect to Posit Connect board via environment variables
 }

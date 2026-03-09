@@ -2,18 +2,18 @@
 % Please edit documentation in R/utils.R
 \name{read_countries_pin}
 \alias{read_countries_pin}
-\title{Read the WBG Countries pin (metadata: iso3, income, region, etc.)}
+\title{Read the WBG Countries pin (metadata: iso3, income level, region, etc.)}
 \usage{
 read_countries_pin(board = NULL, pin_name = "jwalzergoldfeld/WBG_Countries")
 }
 \arguments{
-\item{board}{pins board (optional)}
+\item{board}{pins board (optional; if NULL, calls get_board())}
 
 \item{pin_name}{character}
 }
 \value{
-tibble
+tibble with country metadata (excludes regional/income aggregates)
 }
 \description{
-Read the WBG Countries pin (metadata: iso3, income, region, etc.)
+Read the WBG Countries pin (metadata: iso3, income level, region, etc.)
 }

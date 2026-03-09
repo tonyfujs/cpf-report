@@ -4,7 +4,13 @@
 \alias{app_server}
 \title{App Server}
 \usage{
-app_server(input, output, session)
+app_server(
+  input,
+  output,
+  session,
+  regions_master = NULL,
+  indicators_master = NULL
+)
 }
 \description{
 App Server
