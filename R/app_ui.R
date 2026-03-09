@@ -51,19 +51,13 @@ app_ui <- function(request) {
     shiny::titlePanel("Planet Diagnostics"),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
-        width = 3,
+        width = 2,
         # Country dropdown rendered from server with data from countries pin
         shiny::uiOutput("country_selector_ui"),
         shiny::hr(),
         # Controls for the second tab (hidden on 2x2 tab)
         shiny::conditionalPanel(
           condition = "input.tabs == 'tab_indicators'",
-          shiny::actionButton(
-            inputId = "toggle_data_drawer",
-            label = "View Data",
-            class = "btn btn-primary",
-            style = "width: 100%; margin-bottom: 10px;"
-          ),
           shiny::selectInput(
             inputId = "sector_ind",
             label   = "Subcategory:",
@@ -72,6 +66,12 @@ app_ui <- function(request) {
           ),
           shiny::helpText(
             "Choose a subcategory to view country vs income group and region comparisons."
+          ),
+          shiny::actionButton(
+            inputId = "toggle_data_drawer",
+            label = "View Data",
+            class = "btn btn-primary",
+            style = "width: 100%;"
           )
         )
       ),
