@@ -1,0 +1,165 @@
+# GitHub Copilot Instructions — PlanetDiagnosticsApp
+
+This file configures Copilot's suggestions for the `cpf-report` repository.
+
+---
+
+## Project Context
+
+This is an **R package** that serves a **Shiny web application** for the World Bank's CPF (Climate, Planet, Food) programme. The app compares country-level Planet indicators against income-group and regional peer benchmarks using percentile-ranked scores, visualised as ggplot2 bar charts.
+
+**Stack**: R, Shiny, ggplot2, dplyr/tidyr/purrr (tidyverse), httr2, pins (Posit Connect), renv.
+
+---
+
+## R Coding Style
+
+### General
+
+- Follow the **tidyverse style guide** (<https://style.tidyverse.org>).
+- Use the native pipe `|>` in scripts; `%>%` is acceptable in existing code that already uses it.
+- Use `snake_case` for all variables, function names, and file names.
+- Lines ≤ 100 characters.
+- Use `TRUE` / `FALSE`, not `T` / `F`.
+
+### Package Code (files under `R/`)
+
+- **Never** call `library()` or `require()` inside package source files.
+- Use **explicit namespacing** for all imports: `dplyr::mutate()`, `ggplot2::ggplot()`, etc.
+- Every exported function needs a **roxygen2 header** with `@param`, `@return`, `@examples`, `@export`.
+- `@examples` blocks must be self-contained and runnable without a live API — use `tibble::tibble()` mock data.
+- After changing function signatures, remind the user to run `devtools::document()`.
+
+### Data manipulation patterns
+
+```r
+# Prefer
+data |>
+  dplyr::filter(!is.na(value)) |>
+  dplyr::mutate(score = value / max(value)) |>
+  dplyr::group_by(group_code) |>
+  dplyr::summarise(mean_score = mean(score, na.rm = TRUE))
+
+# Avoid
+data[!is.na(data$value), ]
+data$score <- data$value / max(data$value)
+```
+
+---
+
+## ggplot2 Conventions
+
+### Preferred patterns
+
+```r
+# Use cpf_theme() from R/viz_design.R as the base theme
+ggplot2::ggplot(d, ggplot2::aes(x = name, y = value, fill = fill_key)) +
+  ggplot2::geom_col(width = 0.72, color = "grey20", linewidth = 0.25, na.rm = TRUE) +
+  ggplot2::scale_fill_manual(values = fill_vals) +
+  ggplot2::scale_y_continuous(limits = c(0, 1), expand = ggplot2::expansion(mult = c(0.02, 0.08))) +
+  ggplot2::labs(x = NULL, y = NULL, title = "Title") +
+  cpf_theme()
+```
+
+### Colour rules — do not deviate from these
+
+| Role | Hex | Variable |
+|------|-----|----------|
+| Country bar | `#E74C3C` | `cpf_palette$country` |
+| Region benchmark | `#9B59B6` | `cpf_palette$region` |
+| Agriculture sector | `#4CAF50` | `cpf_subcategory_colors[["Agriculture"]]` |
+| Water sector | `#5DA5DA` | `cpf_subcategory_colors[["Water"]]` |
+| Environment sector | `#F4D35E` | `cpf_subcategory_colors[["Environment"]]` |
+| Climate Change sector | `#F4A261` | `cpf_subcategory_colors[["Climate Change"]]` |
+| Fallback | `#A0CBE8` | `cpf_palette$fallback` |
+
+**Source all colours from `cpf_palette` or `cpf_subcategory_colors`** (both defined in `R/viz_design.R`). Do not hard-code hex strings in new functions.
+
+### Minimum bar visibility
+
+Values with `abs(value) < 0.03` must be displayed at `sign(value) * 0.03` (for visibility) while the true value is shown in the text label. Always implement this pattern in new plotting functions.
+
+### Y-axis scales
+
+- Sector-aggregate plots (one bar per group): fixed `[0, 1]`.
+- Indicator plots (side-by-side bars): fixed `[−1, 1]`.
+
+### Text wrapping
+
+Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the number of indicators is variable. Calculate `wrap_width` from pixel width supplied by Shiny (`session$clientData$output_<id>_width`).
+
+---
+
+## File Responsibilities
+
+| File | What goes here |
+|------|---------------|
+| `R/constants.R` | Scalar constants shared across modules |
+| `R/utils.R` | API calls, pin reads, data preparation/transformation |
+| `R/excel_plots.R` | Exported ggplot2 plotting functions |
+| `R/viz_design.R` | Themes, palettes, colour helpers — **no data logic** |
+| `R/app_ui.R` | Shiny UI only — no business logic |
+| `R/app_server.R` | Reactive pipeline, `renderPlot` calls — no plotting logic |
+
+---
+
+## Shiny Patterns
+
+```r
+# Reactive data fetching
+data_income <- shiny::reactive({
+  fetch_cpf_api_data(input$country, env = "prod", type = "income_group")
+})
+
+# Responsive plot width
+output$plot_indicators <- shiny::renderPlot({
+  w <- session$clientData$output_plot_indicators_width
+  plot_indicator_bars_three_groups(data(), country_code = input$country, plot_width_px = w)
+})
+```
+
+---
+
+## Design System (`R/viz_design.R`)
+
+When working on visualisations, use the helpers from `viz_design.R`:
+
+```r
+# Apply canonical theme
+my_plot + cpf_theme(base_size = 12)
+
+# Get a diverging palette for percentile scores
+pal <- palette_diverging(n = 7)  # returns vector of n hex codes
+
+# Get a sequential palette for a single sector
+pal <- palette_sequential("Agriculture", n = 5)
+
+# Get accessible categorical colours
+pal <- palette_categorical(n = 4)
+
+# Preview any palette
+show_cpf_palette(pal)
+
+# Add sector fill scale directly
+my_plot + cpf_scale_fill_sectors()
+```
+
+---
+
+## API & Data
+
+- CPF API base URLs are defined in `utils.R`; `env = "dev"` / `"prod"` switches endpoints.
+- Authentication uses the `CONNECT_API_KEY` environment variable.
+- Country metadata comes from the `jwalzergoldfeld/WBG_Countries` Posit Connect pin.
+- Percentile scores: `higher_is_better` → mapped to `[0, 1]`; `lower_is_better` → `[0, −1]`. See `transform_percentile_by_polarity()`.
+
+---
+
+## Do Not Suggest
+
+- `library()` / `require()` inside `R/*.R` files.
+- Bare (un-namespaced) function calls from imported packages in package source.
+- Manual edits to `NAMESPACE` or `man/*.Rd` files.
+- Hardcoded hex colour strings in plot functions (use `cpf_palette` instead).
+- `attach()`, `<<-`, or global variable mutation.
+- `setwd()` anywhere in the codebase.
