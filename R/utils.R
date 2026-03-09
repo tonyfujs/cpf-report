@@ -221,29 +221,8 @@ read_countries_pin <- function(
     )
 }
 
-#' Get the region code for a country
-#' @param country_code ISO3 code (e.g., "USA", "ETH")
-#' @param countries_df tibble from read_countries_pin() (optional)
-#' @return character: region code (e.g., "MNA", "SSF", "EAS") or NA
-#' @export
-get_country_region <- function(country_code, countries_df = NULL) {
-  if (is.null(countries_df)) {
-    countries_df <- read_countries_pin()
-  }
-  
-  country_code <- toupper(country_code)
-  
-  row <- countries_df %>%
-    filter(toupper(id) == !!country_code) %>%
-    slice(1)
-  
-  if (nrow(row) == 0) {
-    warning("Country code '", country_code, "' not found in WBG_Countries pin")
-    return(NA_character_)
-  }
-  
-  row$region.id[[1]]
-}
+#' Get the income level code for a country
+#'
 #' @param country_code ISO3 code (e.g., "USA", "ETH")
 #' @param countries_df tibble from read_countries_pin() (optional)
 #' @return character: income level code (e.g., "HIC", "UMC", "LMC", "LIC") or NA
@@ -397,41 +376,7 @@ prep_bar_input_country_vs_groups <- function(api_data,
   stop("bar_chart_sector_means is not present in API response for sector: ", sector)
 }
 
-# 2) Indicators (wide): columns = indicator, <country>, <group>
-# Values from bar_chart PRs (percentile ranks, 0-1 scale)
-#' @export
-prep_indicator_wide_country_vs_group <- function(api_data,
-                                                 sector,
-                                                 country_code,
-                                                 group_code) {          # e.g., "HIC","UMI","LMI","LIC","LCN"
-  iso3 <- toupper(country_code)
-  sector_key <- .norm_sector(sector)
-
-  bc <- tibble::as_tibble(api_data$bar_chart %||% tibble())
-  if (!nrow(bc)) {
-    stop("bar_chart is not present in API response.")
-  }
-
-  group_col <- paste0("mean_pr_", group_code)
-  if (!group_col %in% names(bc)) {
-    stop("Requested group_code '", group_code, "' not available. Columns present: ",
-         paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
-  }
-
-  d <- bc %>%
-    mutate(.sector_key = .norm_sector(sector)) %>%
-    filter(.sector_key == !!sector_key) %>%
-    transmute(
-      indicator = indicator_full,
-      "{iso3}"  := country_pr,
-      "{group_code}" := .data[[group_col]]
-    )
-
-  # Drop rows where both are NA
-  d %>%
-    filter(!(is.na(.data[[iso3]]) & is.na(.data[[group_code]])))
-}
-
+# 2) Indicators from bar_chart array: use percentile ranks instead of raw values
 # 3) Indicators from bar_chart array: use percentile ranks instead of raw values
 # Works with both income groups (HIC, UMI, LMI, LIC) and regions (e.g., LCN)
 # Applies polarity transformation: higher_is_better -> 0-1, lower_is_better -> 0 to -1

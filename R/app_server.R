@@ -88,9 +88,6 @@ app_server <- function(input, output, session,
         include_groups   = include_groups,
         prefer_sector_means = TRUE
       )
-      
-      # cat("\n=== Bar Data for", sec, "===\n")
-      # print(bar_data)
 
       plot_bar_chart_comparison_against_groups(
         data         = bar_data,
