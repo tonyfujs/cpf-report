@@ -117,29 +117,37 @@ app_server <- function(input, output, session,
   }, res = 96)
 
   # --- Second tab: indicator benchmarks (country vs income group vs region) ----
-  output$plot_indicators <- ggiraph::renderGirafe({
+  # Call unified data prep once, extract for plot and table as needed
+  df_ind_unified <- shiny::reactive({
     iso3           <- iso_r()
     sector         <- input$sector_ind %||% "Agriculture"
-
-    # Use both API calls for indicator data
     api_data_income <- api_data_income_r()
     api_data_region <- api_data_region_r()
 
-    # Prepare merged data with three comparisons: country, income_group, region
-    df_ind_merged <- prep_indicator_wide_merged_three_groups(
+    # Prepare unified table with both raw and percentile values
+    prep_indicator_wide_merged_three_groups(
       api_data_income  = api_data_income,
       api_data_region  = api_data_region,
       sector           = sector,
       country_code     = iso3,
       countries_df     = countries_data
     )
+  })
+
+  # Render indicator plot using percentile data extracted from unified table
+  output$plot_indicators <- ggiraph::renderGirafe({
+    iso3           <- iso_r()
+    sector         <- input$sector_ind %||% "Agriculture"
     
+    # Extract percentile data for plot
+    df_ind_plot <- extract_data_for_plot(df_ind_unified())
+
     # Get the actual rendered plot width from Shiny's clientData
     plot_width_px <- session$clientData$output_plot_indicators_width %||% PLOT_MIN_WIDTH_PX
 
     # Create interactive girafe plot with hover tooltips
     plot_indicator_bars_three_groups(
-      data           = df_ind_merged,
+      data           = df_ind_plot,
       subcategory    = sector,
       country_code   = iso3,
       bar_width      = 0.70,
@@ -147,4 +155,11 @@ app_server <- function(input, output, session,
       interactive    = TRUE
     )
   })
+
+  # Render indicator values table using raw data extracted from unified table
+  output$table_indicators <- DT::renderDT({
+    # Extract and format raw values for table display
+    df_ind_table <- extract_data_for_table(df_ind_unified())
+    render_indicator_table_three_groups(df_ind_table, plot_width_px = 400)
+  }, options = list(searching = TRUE, paging = FALSE, info = FALSE, lengthChange = FALSE))
 }

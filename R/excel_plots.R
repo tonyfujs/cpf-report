@@ -579,3 +579,112 @@ plot_indicator_bars_three_groups <- function(
     )
   )
 }
+
+#' Extract percentile data from unified table for plot rendering
+#'
+#' Takes output from `prep_indicator_wide_merged_three_groups()` and extracts
+#' the percentile-ranked columns, renaming them to match plot function expectations.
+#'
+#' @param unified_data A tibble from `prep_indicator_wide_merged_three_groups()`
+#' @return A tibble with columns: indicator, country, income_group, income_group_code, region, region_code
+#' Render interactive table of raw indicator values
+#'
+#' Creates a DT::datatable widget displaying raw measurement values for each indicator,
+#' with columns for country value and peer benchmarks (income group and region).
+#'
+#' @param data A tibble with columns: indicator_full, country_value, income_group_code,
+#'   income_group_value, region_code, region_value (from extract_data_for_table())
+#' @param plot_width_px Optional width in pixels for responsive sizing (default: 400)
+#'
+#' @return A DT::datatable object ready for Shiny `renderDT()`
+#' @keywords internal
+render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
+  if (nrow(data) == 0) {
+    return(
+      DT::datatable(
+        tibble::tibble(),
+        options = list(dom = "t", searching = FALSE, paging = FALSE),
+        rownames = FALSE
+      )
+    )
+  }
+
+  # Get group codes from data
+  income_code <- data$income_group_code[1]
+  region_code <- data$region_code[1]
+  
+  # Prepare display columns with smart numeric formatting
+  display_data <- data %>%
+    dplyr::select(
+      indicator_full,
+      country_value,
+      income_group_value,
+      region_value
+    ) %>%
+    dplyr::mutate(
+      country_value = format_smart_numeric(country_value),
+      income_group_value = format_smart_numeric(income_group_value),
+      region_value = format_smart_numeric(region_value)
+    )
+
+  # Create interactive DT table
+  DT::datatable(
+    display_data,
+    colnames = c(
+      "Indicator",
+      "Country",
+      paste0("Income\n(", income_code, ")"),
+      paste0("Region\n(", region_code, ")")
+    ),
+    rownames = FALSE,
+    escape = FALSE,
+    options = list(
+      dom = "rt",                    # Search and table only
+      pageLength = 100,              # Show all rows
+      searching = TRUE,              # Enable search box
+      ordering = TRUE,               # Enable sorting
+      autoWidth = FALSE,
+      columnDefs = list(
+        # Indicator column: wider with word wrap
+        list(
+          targets = 0,
+          width = "45%",
+          render = DT::JS(
+            "function(data, type, row, meta) {",
+            "  return '<div style=\"word-wrap: break-word; white-space: normal;\">' + data + '</div>';",
+            "}"
+          )
+        ),
+        # Numeric columns: right-aligned
+        list(targets = 1L:3L, className = "dt-right")
+      )
+    ),
+    class = "display compact"
+  )
+}
+
+#' Smart numeric formatting helper
+#'
+#' Formats numeric values intelligently based on magnitude:
+#' - Very large numbers (>1e6): Use thousand separators
+#' - Medium numbers (100-1e6): Comma separation with 2 decimals
+#' - Small numbers: 2 decimal places
+#'
+#' @param x A numeric value or vector
+#' @param digits Default number of decimal places (2)
+#'
+#' @return A character string with formatted number
+#' @keywords internal
+format_smart_numeric <- function(x, digits = 2) {
+  if (is.na(x)) return("—")
+  
+  if (abs(x) > 1e6) {
+    format(round(x, 0), big.mark = ",", scientific = FALSE)
+  } else if (abs(x) > 100) {
+    format(round(x, 2), big.mark = ",", scientific = FALSE, trim = TRUE)
+  } else {
+    format(round(x, digits), nsmall = digits, scientific = FALSE, trim = TRUE)
+  }
+}
+
+}

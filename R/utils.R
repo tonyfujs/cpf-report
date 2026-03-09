@@ -557,8 +557,10 @@ prep_indicator_wide_from_tables <- function(api_data,
   d
 }
 
-# 4) Merge income group and region data into a single wide table (three comparisons)
+# 4) Merge income group and region data into a single wide comprehensive table
+# Returns both raw values (from tables) and percentile ranks (from bar_chart)
 # Used for the merged indicators tab visualization with three bars per indicator
+# AND the raw values table display alongside the plot
 #' @export
 prep_indicator_wide_merged_three_groups <- function(api_data_income,
                                                      api_data_region,
@@ -566,10 +568,51 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
                                                      country_code,
                                                      countries_df = NULL) {
   iso3 <- toupper(country_code)
+  sector_key <- .norm_sector(sector)
   
-  # Get income group data
-  # This returns: indicator, country, income_group
-  df_income <- prep_indicator_wide_from_tables(
+  # Get country's income code for mapping
+  country_income <- get_country_income_level(iso3, countries_df)
+  if (!is.na(country_income)) {
+    income_mapping <- c("HIC" = "HIC", "UMC" = "UMI", "LMC" = "LMI", "LIC" = "LIC", "UMI" = "UMI", "LMI" = "LMI")
+    income_code <- income_mapping[country_income] %||% NA_character_
+  } else {
+    income_code <- NA_character_
+  }
+  
+  # Extract region code from region API
+  all_mean_pr_cols <- grep("^mean_pr_", names(api_data_region$bar_chart %||% list()), value = TRUE)
+  income_codes <- c("HIC", "UMI", "LMI", "LIC")
+  mean_pr_income <- paste0("mean_pr_", income_codes)
+  region_cols <- setdiff(all_mean_pr_cols, mean_pr_income)
+  region_code <- if (length(region_cols) > 0) sub("^mean_pr_", "", region_cols[1]) else NA_character_
+  
+  # ===== RAW VALUES (from tables array) =====
+  
+  # Extract and filter tables from income_group API
+  tables_income <- tibble::as_tibble(api_data_income$tables %||% tibble()) %>%
+    mutate(.sector_key = .norm_sector(sector)) %>%
+    filter(.sector_key == !!sector_key) %>%
+    select(indicator_full, indicator_short, country_value, group_mean_value)
+  
+  # Extract and filter tables from region API
+  tables_region <- tibble::as_tibble(api_data_region$tables %||% tibble()) %>%
+    mutate(.sector_key = .norm_sector(sector)) %>%
+    filter(.sector_key == !!sector_key) %>%
+    select(indicator_full, indicator_short, group_mean_value) %>%
+    rename(region_value_raw = group_mean_value)
+  
+  # Merge raw values: inner join on indicator_short
+  df_raw <- tables_income %>%
+    rename(country_value_raw = country_value, income_group_value_raw = group_mean_value) %>%
+    inner_join(
+      tables_region %>% select(indicator_short, region_value_raw),
+      by = "indicator_short"
+    )
+  
+  # ===== PERCENTILE VALUES (from bar_chart array) =====
+  
+  # Get income group percentile data
+  df_income_pct <- prep_indicator_wide_from_tables(
     api_data         = api_data_income,
     sector           = sector,
     country_code     = iso3,
@@ -577,9 +620,8 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
     countries_df     = countries_df
   )
   
-  # Get region data
-  # This returns: indicator, country, region
-  df_region <- prep_indicator_wide_from_tables(
+  # Get region percentile data
+  df_region_pct <- prep_indicator_wide_from_tables(
     api_data         = api_data_region,
     sector           = sector,
     country_code     = iso3,
@@ -587,19 +629,80 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
     countries_df     = countries_df
   )
   
-  # Merge by indicator and country
-  # Both dataframes have "country" and "indicator" columns consistently named
-  d <- df_income %>%
-    rename(income_group_code = group_code, income_group_label_type = group_label_type) %>%
+  # Merge percentile values: left join from income (ensures we have all indicators)
+  df_pct <- df_income_pct %>%
+    rename(income_group_code = group_code) %>%
     left_join(
-      df_region %>% 
-        rename(region_code = group_code, region_label_type = group_label_type) %>%
-        select(indicator, region, region_code, region_label_type),
+      df_region_pct %>% 
+        rename(region_code = group_code) %>%
+        select(indicator, region, region_code),
       by = "indicator"
     ) %>%
-    select(indicator, country, income_group, income_group_code, region, region_code)
+    select(indicator, country, income_group, income_group_code, region, region_code) %>%
+    rename(
+      indicator_full = indicator,
+      country_value_pct = country,
+      income_group_value_pct = income_group,
+      region_value_pct = region
+    )
+  
+  # ===== MERGE RAW + PERCENTILE =====
+  # Merge on indicator_full, creating comprehensive columns for all values
+  d <- df_raw %>%
+    left_join(
+      df_pct %>% select(indicator_full, country_value_pct, income_group_value_pct, 
+                        income_group_code, region_value_pct, region_code),
+      by = "indicator_full"
+    ) %>%
+    select(
+      indicator_full,
+      indicator_short,
+      country_value_raw,
+      country_value_pct,
+      income_group_code,
+      income_group_value_raw,
+      income_group_value_pct,
+      region_code,
+      region_value_raw,
+      region_value_pct
+    ) %>%
+    # Fill in codes if they're NA (ensure consistent coding across all rows)
+    mutate(
+      income_group_code = income_group_code %||% !!income_code,
+      region_code = region_code %||% !!region_code
+    )
   
   d
+}
+
+# 7) Extract plot data (percentile-ranked values) from unified indicator table
+# For use by plot_indicator_bars_three_groups()
+#' @keywords internal
+extract_data_for_plot <- function(df_unified) {
+  df_unified %>%
+    select(
+      indicator = indicator_full,
+      country = country_value_pct,
+      income_group = income_group_value_pct,
+      income_group_code,
+      region = region_value_pct,
+      region_code
+    )
+}
+
+# 8) Extract table data (raw values) from unified indicator table
+# For use by render_indicator_table_three_groups()
+#' @keywords internal
+extract_data_for_table <- function(df_unified) {
+  df_unified %>%
+    select(
+      indicator_full,
+      country_value = country_value_raw,
+      income_group_code,
+      income_group_value = income_group_value_raw,
+      region_code,
+      region_value = region_value_raw
+    )
 }
 
 

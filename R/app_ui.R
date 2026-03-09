@@ -38,9 +38,23 @@ app_ui <- function(request) {
           shiny::tabPanel(
             "Indicators",
             value = "tab_indicators",
-            shiny::div(
-              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto;"),
-              ggiraph::girafeOutput("plot_indicators", height = "450px")
+            shiny::fluidRow(
+              # Left column: indicator plot (60%)
+              shiny::column(
+                width = 7,
+                shiny::div(
+                  style = paste0("min-width: ", PLOT_MIN_WIDTH_PX * 0.6, "px; overflow-x: auto;"),
+                  ggiraph::girafeOutput("plot_indicators", height = "450px")
+                )
+              ),
+              # Right column: raw values table (40%)
+              shiny::column(
+                width = 5,
+                shiny::div(
+                  style = "max-height: 450px; overflow-y: auto; border-left: 1px solid #e0e0e0; padding-left: 10px;",
+                  DT::DTOutput("table_indicators")
+                )
+              )
             )
           )
         )
