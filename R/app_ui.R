@@ -2,6 +2,52 @@
 #' @keywords internal
 app_ui <- function(request) {
   shiny::fluidPage(
+    shinyjs::useShinyjs(),
+    # Custom CSS for slide-out drawer
+    tags$head(
+      tags$style(HTML("
+        .data-drawer {
+          position: fixed;
+          right: -400px;
+          top: 0;
+          width: 400px;
+          height: 100vh;
+          background: white;
+          border-left: 1px solid #e0e0e0;
+          box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+          overflow-y: auto;
+          padding: 15px;
+          transition: right 0.3s ease;
+          z-index: 1000;
+        }
+        .data-drawer.open {
+          right: 0;
+        }
+        .drawer-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 15px;
+          border-bottom: 1px solid #e0e0e0;
+          padding-bottom: 10px;
+        }
+        .drawer-close-btn {
+          background: none;
+          border: none;
+          font-size: 20px;
+          cursor: pointer;
+          color: #666;
+        }
+        .drawer-close-btn:hover {
+          color: #000;
+        }
+        .main-content {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+        }
+      "))
+    ),
     shiny::titlePanel("Planet Diagnostics"),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
@@ -29,7 +75,6 @@ app_ui <- function(request) {
           shiny::tabPanel(
             "Subcategory Aggregates",
             value = "tab_2x2",
-            # shiny::p("Compares country against all income groups (HIC, UMI, LMI, LIC) and selected region."),
             shiny::div(
               style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto;"),
               shiny::plotOutput("plot_sector_grid", height = "450px")
@@ -38,27 +83,37 @@ app_ui <- function(request) {
           shiny::tabPanel(
             "Indicators",
             value = "tab_indicators",
-            shiny::fluidRow(
-              # Left column: indicator plot (60%)
-              shiny::column(
-                width = 7,
-                shiny::div(
-                  style = paste0("min-width: ", PLOT_MIN_WIDTH_PX * 0.6, "px; overflow-x: auto;"),
-                  ggiraph::girafeOutput("plot_indicators", height = "450px")
-                )
-              ),
-              # Right column: raw values table (40%)
-              shiny::column(
-                width = 5,
-                shiny::div(
-                  style = "max-height: 450px; overflow-y: auto; border-left: 1px solid #e0e0e0; padding-left: 10px;",
-                  DT::DTOutput("table_indicators")
-                )
+            # Full-width plot with "View Data" button
+            shiny::div(
+              style = "display: flex; gap: 10px; margin-bottom: 15px;",
+              shiny::actionButton(
+                inputId = "toggle_data_drawer",
+                label = "View Data",
+                class = "btn btn-primary"
               )
+            ),
+            shiny::div(
+              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto;"),
+              ggiraph::girafeOutput("plot_indicators", height = "450px")
             )
           )
         )
       )
+    ),
+    # Hidden side drawer for table data
+    shiny::div(
+      id = "data_drawer",
+      class = "data-drawer",
+      shiny::div(
+        class = "drawer-header",
+        shiny::h4("Indicator Values", style = "margin: 0;"),
+        shiny::actionButton(
+          inputId = "close_data_drawer",
+          label = "×",
+          class = "drawer-close-btn"
+        )
+      ),
+      DT::DTOutput("table_indicators")
     )
   )
 }

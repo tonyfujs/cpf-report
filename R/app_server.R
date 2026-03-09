@@ -48,6 +48,15 @@ app_server <- function(input, output, session,
     toupper(iso)
   })
 
+  # --- Data drawer toggle (slide-out panel) -----------------------------------
+  shiny::observeEvent(input$toggle_data_drawer, {
+    shinyjs::addClass(id = "data_drawer", class = "open")
+  })
+
+  shiny::observeEvent(input$close_data_drawer, {
+    shinyjs::removeClass(id = "data_drawer", class = "open")
+  })
+
   # --- Fetch API response (income_group and region benchmarks) ----------------
   api_data_income_r <- shiny::reactive({
     fetch_cpf_api_data(
