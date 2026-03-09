@@ -24,15 +24,15 @@ suppressPackageStartupMessages({
 #' @param use_dev character or logical. If not provided, reads from `CPF_USE_DEV_API` env var.
 #'   Accepts "true", "1", "yes" (case-insensitive) for dev, anything else for prod.
 #'
-#' @return character: the full base URL for the CPF API
+#' @return character: the root base URL for the CPF API (no endpoint path appended)
 #' @export
 get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE")) {
   use_dev_bool <- tolower(as.character(use_dev)) %in% c("true", "1", "yes")
   
   if (use_dev_bool) {
-    "https://datanalytics-int.worldbank.org/dev-cpf-api/get_data"
+    "https://datanalytics-int.worldbank.org/dev-cpf-api"
   } else {
-    "https://datanalytics-int.worldbank.org/cpf-api/get_data"
+    "https://datanalytics-int.worldbank.org/cpf-api"
   }
 }
 
@@ -40,7 +40,7 @@ get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE")) {
 #'
 #' @param country_code ISO3, e.g. "USA"
 #' @param benchmark one of "income_group" or "region"
-#' @param base_url API base endpoint (no query params). Defaults to URL determined by CPF_USE_DEV_API env var.
+#' @param base_url API root URL (no endpoint path). Defaults to URL determined by CPF_USE_DEV_API env var.
 #' @param api_key API key (defaults to CONNECT_API_KEY env var)
 #' @param auth_scheme "Key" (default) or "Bearer"
 #' @param timeout_sec request timeout in seconds
@@ -61,11 +61,12 @@ fetch_cpf_api_data <- function(
     stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
   }
 
-  # Normalize base URL: remove trailing slashes so paths don't become //cpf-api/...
+  # Normalize base URL: remove trailing slashes
   base_url_norm <- sub("/+$", "", base_url)
 
   # Build request with safe query assembly and Authorization header
   req <- request(base_url_norm) |>
+    req_url_path_append("get_data") |>
     req_url_query(country = toupper(country_code), benchmark = benchmark) |>
     req_headers(Authorization = paste(auth_scheme, api_key)) |>
     req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
