@@ -1,4 +1,4 @@
-# Data access + transformations used by the API-driven Shiny app (no pins; no plotting here)
+# --- Pin helpersp (no pins; no plotting here)
 #' @keywords internal
 #' @import dplyr tidyr stringr tibble jsonlite
 NULL
@@ -84,6 +84,107 @@ fetch_cpf_api_data <- function(
   }
 
   resp_body_json(resp, simplifyVector = TRUE)
+}
+
+#' Fetch the master list of regions from the CPF API
+#'
+#' @param base_url API root URL (no endpoint path). Defaults to URL determined by
+#'   `CPF_USE_DEV_API` env var.
+#' @param api_key API key (defaults to `CONNECT_API_KEY` env var).
+#' @param auth_scheme `"Key"` (default) or `"Bearer"`.
+#' @param timeout_sec request timeout in seconds.
+#'
+#' @return tibble with one row per region (columns depend on API response,
+#'   typically `region_code` and `region_name`).
+#'
+#' @examples
+#' \dontrun{
+#' regions <- get_regions_master()
+#' }
+#'
+#' @export
+get_regions_master <- function(
+    base_url    = get_cpf_base_url(),
+    api_key     = Sys.getenv("CONNECT_API_KEY"),
+    auth_scheme = c("Key", "Bearer"),
+    timeout_sec = 20
+) {
+  auth_scheme <- match.arg(auth_scheme)
+
+  if (!nzchar(api_key)) {
+    stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
+  }
+
+  base_url_norm <- sub("/+$", "", base_url)
+
+  req <- httr2::request(base_url_norm) |>
+    httr2::req_url_path_append("regions") |>
+    httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
+    httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
+    httr2::req_timeout(timeout_sec) |>
+    httr2::req_retry(max_tries = 2)
+
+  resp <- httr2::req_perform(req)
+  if (httr2::resp_status(resp) >= 400) {
+    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) "<no body>")
+    stop(sprintf(
+      "CPF API error fetching /regions: HTTP %s\nURL: %s\nBody: %s",
+      httr2::resp_status(resp), req$url, body_txt
+    ))
+  }
+
+  tibble::as_tibble(httr2::resp_body_json(resp, simplifyVector = TRUE))
+}
+
+#' Fetch the master list of indicators from the CPF API
+#'
+#' @param base_url API root URL (no endpoint path). Defaults to URL determined by
+#'   `CPF_USE_DEV_API` env var.
+#' @param api_key API key (defaults to `CONNECT_API_KEY` env var).
+#' @param auth_scheme `"Key"` (default) or `"Bearer"`.
+#' @param timeout_sec request timeout in seconds.
+#'
+#' @return tibble with one row per indicator (columns depend on API response,
+#'   typically including `indicator_short`, `indicator_full`, `sector`,
+#'   and `direction`).
+#'
+#' @examples
+#' \dontrun{
+#' indicators <- get_indicators_master()
+#' }
+#'
+#' @export
+get_indicators_master <- function(
+    base_url    = get_cpf_base_url(),
+    api_key     = Sys.getenv("CONNECT_API_KEY"),
+    auth_scheme = c("Key", "Bearer"),
+    timeout_sec = 20
+) {
+  auth_scheme <- match.arg(auth_scheme)
+
+  if (!nzchar(api_key)) {
+    stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
+  }
+
+  base_url_norm <- sub("/+$", "", base_url)
+
+  req <- httr2::request(base_url_norm) |>
+    httr2::req_url_path_append("indicators") |>
+    httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
+    httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
+    httr2::req_timeout(timeout_sec) |>
+    httr2::req_retry(max_tries = 2)
+
+  resp <- httr2::req_perform(req)
+  if (httr2::resp_status(resp) >= 400) {
+    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) "<no body>")
+    stop(sprintf(
+      "CPF API error fetching /indicators: HTTP %s\nURL: %s\nBody: %s",
+      httr2::resp_status(resp), req$url, body_txt
+    ))
+  }
+
+  tibble::as_tibble(httr2::resp_body_json(resp, simplifyVector = TRUE))
 }
 
 # --- Pin helpers for country metadata -----------------------------------------
@@ -500,3 +601,5 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
   
   d
 }
+
+

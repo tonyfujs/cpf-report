@@ -1,6 +1,8 @@
 #' @title App Server
 #' @keywords internal
-app_server <- function(input, output, session) {
+app_server <- function(input, output, session,
+                       regions_master    = NULL,
+                       indicators_master = NULL) {
   # We rely on excel_plots.R for these plotting functions:
   # - plot_bar_chart_comparison_against_groups()
   # - plot_indicator_bars_country_vs_single_group()
