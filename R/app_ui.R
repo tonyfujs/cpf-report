@@ -8,9 +8,9 @@ app_ui <- function(request) {
       tags$style(HTML("
         .data-drawer {
           position: fixed;
-          right: -400px;
+          right: -550px;
           top: 0;
-          width: 400px;
+          width: 550px;
           height: 100vh;
           background: white;
           border-left: 1px solid #e0e0e0;
@@ -58,6 +58,12 @@ app_ui <- function(request) {
         # Controls for the second tab (hidden on 2x2 tab)
         shiny::conditionalPanel(
           condition = "input.tabs == 'tab_indicators'",
+          shiny::actionButton(
+            inputId = "toggle_data_drawer",
+            label = "View Data",
+            class = "btn btn-primary",
+            style = "width: 100%; margin-bottom: 10px;"
+          ),
           shiny::selectInput(
             inputId = "sector_ind",
             label   = "Subcategory:",
@@ -83,15 +89,7 @@ app_ui <- function(request) {
           shiny::tabPanel(
             "Indicators",
             value = "tab_indicators",
-            # Full-width plot with "View Data" button
-            shiny::div(
-              style = "display: flex; gap: 10px; margin-bottom: 15px;",
-              shiny::actionButton(
-                inputId = "toggle_data_drawer",
-                label = "View Data",
-                class = "btn btn-primary"
-              )
-            ),
+            # Full-width plot
             shiny::div(
               style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto;"),
               ggiraph::girafeOutput("plot_indicators", height = "450px")

@@ -49,12 +49,24 @@ app_server <- function(input, output, session,
   })
 
   # --- Data drawer toggle (slide-out panel) -----------------------------------
+  drawer_open <- shiny::reactiveVal(FALSE)
+
   shiny::observeEvent(input$toggle_data_drawer, {
-    shinyjs::addClass(id = "data_drawer", class = "open")
+    is_open <- drawer_open()
+    if (is_open) {
+      # Close the drawer
+      shinyjs::removeClass(id = "data_drawer", class = "open")
+      drawer_open(FALSE)
+    } else {
+      # Open the drawer
+      shinyjs::addClass(id = "data_drawer", class = "open")
+      drawer_open(TRUE)
+    }
   })
 
   shiny::observeEvent(input$close_data_drawer, {
     shinyjs::removeClass(id = "data_drawer", class = "open")
+    drawer_open(FALSE)
   })
 
   # --- Fetch API response (income_group and region benchmarks) ----------------
