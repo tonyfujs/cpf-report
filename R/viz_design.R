@@ -162,7 +162,6 @@ cpf_theme <- function(
       legend.position   = legend_position,
       legend.title      = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
       legend.text       = ggplot2::element_text(size = base_size * 0.85),
-      legend.key.size   = grid::unit(0.9, "lines"),
       legend.background = ggplot2::element_rect(fill = NA, colour = NA),
       legend.margin     = ggplot2::margin(l = 8),
 
