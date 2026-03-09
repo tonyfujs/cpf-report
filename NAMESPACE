@@ -2,6 +2,7 @@
 
 export(build_income_comparison)
 export(compute_selected_years)
+export(diagnose_environment_aggregates)
 export(get_board)
 export(get_indicator_meta)
 export(get_name_from_code)

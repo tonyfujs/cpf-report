@@ -15,7 +15,7 @@ benchmark     = "region" # "income_group" or "region"
 ds   = load_data(EXCEL_PATH)
 data = ds["data"]
 ref  = ds["ref"]
-
+breakpoint()
 # Compute results for plotting and tables
 results = preprocess_data(data, ref, country_code=country_code, benchmark=benchmark)
 
