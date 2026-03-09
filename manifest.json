@@ -2390,6 +2390,40 @@
         "RemoteSha": "1.13.0"
       }
     },
+    "shinyjs": {
+      "Source": "CRAN",
+      "Repository": "https://cran.rstudio.com",
+      "description": {
+        "Package": "shinyjs",
+        "Title": "Easily Improve the User Experience of Your Shiny Apps in Seconds",
+        "Version": "2.1.1",
+        "Authors@R": "person(\"Dean\", \"Attali\", \n    email = \"daattali@gmail.com\",\n    role = c(\"aut\", \"cre\"),\n    comment= c(ORCID=\"0000-0002-5645-3493\"))",
+        "Description": "Perform common useful JavaScript operations in Shiny apps that will\n    greatly improve your apps without having to know any JavaScript. Examples\n    include: hiding an element, disabling an input, resetting an input back to\n    its original value, delaying code execution by a few seconds, and many more\n    useful functions for both the end user and the developer. 'shinyjs' can also\n    be used to easily call your own custom JavaScript functions from R.",
+        "URL": "https://deanattali.com/shinyjs/",
+        "BugReports": "https://github.com/daattali/shinyjs/issues",
+        "Depends": "R (>= 3.1.0)",
+        "Imports": "digest (>= 0.6.8), jsonlite, shiny (>= 1.0.0)",
+        "Suggests": "htmltools (>= 0.2.9), knitr (>= 1.7), rmarkdown, shinyAce,\nshinydisconnect, testthat (>= 0.9.1)",
+        "License": "MIT + file LICENSE",
+        "VignetteBuilder": "knitr",
+        "RoxygenNote": "7.3.3",
+        "Encoding": "UTF-8",
+        "NeedsCompilation": "no",
+        "Packaged": "2026-01-14 23:37:28 UTC; Dean",
+        "Author": "Dean Attali [aut, cre] (ORCID: <https://orcid.org/0000-0002-5645-3493>)",
+        "Maintainer": "Dean Attali <daattali@gmail.com>",
+        "Repository": "CRAN",
+        "Date/Publication": "2026-01-15 06:10:08 UTC",
+        "Built": "R 4.4.3; ; 2026-01-15 07:37:39 UTC; unix",
+        "RemoteType": "standard",
+        "RemoteRef": "shinyjs",
+        "RemotePkgRef": "shinyjs",
+        "RemoteRepos": "https://cran.rstudio.com",
+        "RemoteReposName": "CRAN",
+        "RemotePkgPlatform": "aarch64-apple-darwin20",
+        "RemoteSha": "2.1.1"
+      }
+    },
     "sourcetools": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -2986,7 +3020,7 @@
       "checksum": "47fdd139d6a561f096e92df7e91a9c12"
     },
     ".Rprofile": {
-      "checksum": "f5c623c3290c9794095465415369dc6a"
+      "checksum": "7ff66f1eeac5e942b8fe7a0f6bb0bcb5"
     },
     "app.R": {
       "checksum": "997b60dcd4c49cfda46065dce49a1d34"
@@ -2998,67 +3032,97 @@
       "checksum": "a8b1714e592109f76b864d46779495ce"
     },
     "DESCRIPTION": {
-      "checksum": "014db9ca3737555ff12b1b39097bd1bd"
+      "checksum": "6d9c6f2da48ed6791ec04759fad89f2a"
     },
     "inputs/GRID_Master_Yemen_U2.xlsx": {
       "checksum": "50aea5e53df6d3a6da254163d0432304"
     },
+    "man/adjust_lightness.Rd": {
+      "checksum": "d24fe494f7006c5f3b071ff1373b0fe4"
+    },
     "man/app_server.Rd": {
-      "checksum": "1d590ea3c3a45d59e1b1eea77687995d"
+      "checksum": "b9d7924940675af25298b0c3e720915d"
     },
     "man/app_ui.Rd": {
-      "checksum": "8a445dbffc05178008cd82b5e74c2be5"
+      "checksum": "241db0a6211beadbd17efe38d7ad376f"
     },
-    "man/build_income_comparison.Rd": {
-      "checksum": "5923c3b2c828a4ce64f2a723c45bda19"
+    "man/contrast_ratio.Rd": {
+      "checksum": "36242c878ffc2e1a8e7f1263171c3e91"
     },
-    "man/compute_selected_years.Rd": {
-      "checksum": "384fa5d69ea881e5628e563bdc212a43"
+    "man/cpf_palette.Rd": {
+      "checksum": "7c82e9cd7fb44d69d3e3d8adb9110608"
+    },
+    "man/cpf_scale_color_sectors.Rd": {
+      "checksum": "3101199240c4d7c8a23d7831a1a12ba5"
+    },
+    "man/cpf_scale_fill_sectors.Rd": {
+      "checksum": "826987a8bef79aed310112719843bd4f"
+    },
+    "man/cpf_subcategory_colors.Rd": {
+      "checksum": "1e2e88917552ad09823bc68bc5990c66"
+    },
+    "man/cpf_theme.Rd": {
+      "checksum": "25baa6edbe98d9caa6fc0a06599cfa0c"
+    },
+    "man/fetch_cpf_api_data.Rd": {
+      "checksum": "bfce3c3588ce40f9dcee8e534c02bf1c"
     },
     "man/get_board.Rd": {
-      "checksum": "16aa7f0f4ab2579f4465a72609956328"
+      "checksum": "346acc107292d1528be606308686e8b2"
     },
-    "man/get_indicator_meta.Rd": {
-      "checksum": "3c54bde3ee2eae59caf43bde301eb9c5"
+    "man/get_country_income_level.Rd": {
+      "checksum": "f42d33f97bd4345598590df42047842e"
     },
-    "man/get_name_from_code.Rd": {
-      "checksum": "a15df60dc5624811db2586ace7f25290"
+    "man/get_cpf_base_url.Rd": {
+      "checksum": "88d2e7c041d08bbd72399a333be49aea"
     },
-    "man/make_faceted_income_country_barchart.Rd": {
-      "checksum": "251a689bc1cb8cfe44c0967a2fe9c71b"
+    "man/get_indicators_master.Rd": {
+      "checksum": "8f25f65ba9299b021bf553a6e9c60bd6"
     },
-    "man/plot_circular_bar.Rd": {
-      "checksum": "055ec1a2aaae7aeba7e9350104fef394"
+    "man/get_regions_master.Rd": {
+      "checksum": "d24449369c1102f8cb5ad7641a2bed96"
     },
-    "man/plot_single_group.Rd": {
-      "checksum": "4997441c4212290e3376b3de35412930"
+    "man/palette_categorical.Rd": {
+      "checksum": "af3a2b936688ee7e1ea0547545bd4f9f"
     },
-    "man/process_planet_indicators.Rd": {
-      "checksum": "d85cd01419dd9b01e37eb5755a3b1559"
+    "man/palette_diverging.Rd": {
+      "checksum": "9da840c9884223e26039b904697fe7f0"
+    },
+    "man/palette_income_groups.Rd": {
+      "checksum": "c2c2e659551f0548f6ce5caab4811465"
+    },
+    "man/palette_sequential.Rd": {
+      "checksum": "a0bfe92a8e3d0826a0842afb58872eea"
+    },
+    "man/plot_bar_chart_comparison_against_groups.Rd": {
+      "checksum": "66db9337e690593264dca9be13fd4e8a"
+    },
+    "man/plot_indicator_bars_three_groups.Rd": {
+      "checksum": "66f6841b782ead8b93a38052cff11f7b"
+    },
+    "man/PLOT_MIN_WIDTH_PX.Rd": {
+      "checksum": "e881c920f2d29776d8a28ef4756ac780"
     },
     "man/read_countries_pin.Rd": {
-      "checksum": "5c931a2aaeade5a740cb0e5e797deb9e"
+      "checksum": "0b5cb440414d780d57887053fcebad11"
     },
-    "man/read_planet_pin.Rd": {
-      "checksum": "f5dc0c7450a12ff29320b25e57b4c3fd"
+    "man/render_indicator_table_three_groups.Rd": {
+      "checksum": "e2bfbc5cfe5a5110400c2509f4f1463c"
     },
     "man/run_app.Rd": {
       "checksum": "77e0a2255d76b56969acf234a4d6cfa1"
     },
+    "man/sector_color.Rd": {
+      "checksum": "ebd73766ec51a40a04b209edda558824"
+    },
+    "man/show_cpf_palette.Rd": {
+      "checksum": "e0326bab8076d27c338a7589456c7cfb"
+    },
+    "man/transform_percentile_by_polarity.Rd": {
+      "checksum": "927713a89cf1650b16e724a44f049ce7"
+    },
     "NAMESPACE": {
-      "checksum": "de1b2d4421aebfa3fb5ffc9f03f532a5"
-    },
-    "old_files/original csv": {
-      "checksum": "0c36cfa7bc63ebc00726bfb36a6cf222"
-    },
-    "old_files/Percentile_Ranking.R": {
-      "checksum": "1f388ca6e5047c54d8cda33f9e019964"
-    },
-    "old_files/plot_planet_indicators.R": {
-      "checksum": "39fb60dc0795fa17428345d0775ba74f"
-    },
-    "old_files/process_planet_indicators.R": {
-      "checksum": "73bc8c8278e458372419ddb197091e82"
+      "checksum": "ed0140083ffd043f8ba42b37d67c3813"
     },
     "plots/Agriculture_yemen.jpg": {
       "checksum": "10a98ea993faa20ebe0c0dceabf9bb1f"
@@ -3076,22 +3140,22 @@
       "checksum": "7e332e4e9be26d0d15632a8fe0626d02"
     },
     "R/app_server.R": {
-      "checksum": "68394855cc018eb8852152556db6b640"
+      "checksum": "22524403025eda7603f8c7c6361003e4"
     },
     "R/app_ui.R": {
-      "checksum": "67e1ca3af1c8741ab34e926d7fa9820d"
+      "checksum": "4e8c5f7cca872f7ebc169a53c473a27d"
     },
     "R/constants.R": {
       "checksum": "4beb9490aaf3efb24ac4f66a6ee9440f"
     },
     "R/excel_plots.R": {
-      "checksum": "e65f1f53837cce9da68509a3bcedc7c5"
+      "checksum": "13d2f748da38280db04d65b127bbda48"
     },
     "R/run_app.R": {
       "checksum": "17862c7fa81543e2a3b71c5f544c717c"
     },
     "R/utils.R": {
-      "checksum": "e66d9141f82b56e518af9f4ae6acfe25"
+      "checksum": "38d192824d2c7f22a832401c4939d09e"
     },
     "R/viz_design.R": {
       "checksum": "c569141f483110c47618c698c8d3bdc6"
@@ -3100,7 +3164,7 @@
       "checksum": "5fdd017aca94e0d1ac564e5adb26539b"
     },
     "renv.lock": {
-      "checksum": "a90758dc697fe2eac332ec7002ce165e"
+      "checksum": "a0feca5e2c9d5ed8c5e9fcbaf01ddf12"
     }
   },
   "users": null
