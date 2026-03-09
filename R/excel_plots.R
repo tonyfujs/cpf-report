@@ -18,6 +18,10 @@ library(scales)
 #'   Variants like "climate_change" are accepted.
 #' @param country_name Character or NULL: which row name is the country to highlight (red).
 #'   Ignored if `is_country` column is present.
+#' @param regions_master A data frame with at least a `region_code` column listing
+#'   all valid region codes (as returned by `get_regions_master()`). When provided,
+#'   any bar whose `name` matches a value in `region_code` is coloured with
+#'   `cpf_palette$region` instead of the subcategory colour.
 #' @param subcategory_colors Named character vector mapping subcategory -> hex color.
 #' @param bar_width Numeric: bar width (default 0.72).
 #' @param show_values Logical: print values above bars (default TRUE).
@@ -39,12 +43,8 @@ plot_bar_chart_comparison_against_groups <- function(
   data,
   subcategory,
   country_name = NULL,
-  subcategory_colors = c(
-    "Agriculture" = "#4CAF50",
-    "Water" = "#5DA5DA",
-    "Environment" = "#F4D35E",
-    "Climate Change" = "#F4A261"
-  ),
+  regions_master = NULL,
+  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.72,
   show_values = TRUE,
   value_accuracy = 0.01,
@@ -57,9 +57,17 @@ plot_bar_chart_comparison_against_groups <- function(
 
   fill_default <- subcategory_colors[[subcat_clean]]
   if (is.null(fill_default)) {
-    fill_default <- "#A0CBE8"
+    fill_default <- cpf_palette$fallback
   }
-  country_fill <- "#E74C3C"
+  country_fill <- cpf_palette$country
+  region_fill  <- cpf_palette$region
+
+  # Derive the set of region codes from regions_master (if provided)
+  region_codes <- if (!is.null(regions_master) & "region_id" %in% names(regions_master)) {
+    unique(regions_master$region_id)
+  } else {
+    character(0)
+  }
 
   d <- tibble::as_tibble(data) %>%
     dplyr::transmute(
@@ -79,7 +87,6 @@ plot_bar_chart_comparison_against_groups <- function(
   }
 
   # --- Minimum bar height for visibility ----------------------------------------
-  # For values very close to 0, display at minimum height (±0.03) while keeping true value for label
   d <- d %>%
     dplyr::mutate(
       value_display = dplyr::case_when(
@@ -89,18 +96,24 @@ plot_bar_chart_comparison_against_groups <- function(
       )
     )
 
-  # --- Color assignment --------------------------------------------------------
+  # --- Color assignment -------------------------------------------------------
+  # Priority: country (red) > region (purple) > subcategory default
   d <- d %>%
-    dplyr::mutate(fill = ifelse(.data$is_country, country_fill, fill_default))
+    dplyr::mutate(
+      fill = dplyr::case_when(
+        .data$is_country              ~ country_fill,
+        .data$name %in% region_codes  ~ region_fill,
+        TRUE                           ~ fill_default
+      )
+    )
 
   # --- Ordering: income groups first, others, country last --------------------
   if (isTRUE(reorder)) {
     income_order <- c("HIC", "UMI", "LMI", "LIC")
-    have_income <- income_order[income_order %in% d$name]
+    have_income  <- income_order[income_order %in% d$name]
     have_country <- d$name[isTRUE(d$is_country)]
-    have_other <- setdiff(d$name, c(have_income, have_country))
+    have_other   <- setdiff(d$name, c(have_income, have_country))
     ord <- c(have_income, have_other, have_country)
-    # If no special ordering applies, keep the current order
     if (length(ord) > 0) {
       d$name <- factor(d$name, levels = ord)
     }
@@ -160,7 +173,7 @@ plot_bar_chart_comparison_against_groups <- function(
       ),
       vjust = 0,
       size = 3,
-      color = "gray50",
+      color = cpf_palette$neutral_mid,
       na.rm = FALSE
     ) +
     ggplot2::scale_fill_identity() +
@@ -177,14 +190,7 @@ plot_bar_chart_comparison_against_groups <- function(
       subtitle = NULL,
       caption = NULL
     ) +
-    ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5, margin = ggplot2::margin(t = 12, b = 3)),
-      plot.margin = ggplot2::margin(t = 2, r = 10, b = 2, l = 10, unit = "pt"),
-      panel.grid.major.x = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(size = 10)
-    )
+    cpf_theme()
 
   return(p)
 }
@@ -231,12 +237,7 @@ plot_indicator_bars_country_vs_single_group <- function(
   country_code,
   group_code,
   group_type = c("region", "income"),
-  subcategory_colors = c(
-    "Agriculture" = "#4CAF50",
-    "Water" = "#5DA5DA",
-    "Environment" = "#F4D35E",
-    "Climate Change" = "#F4A261"
-  ),
+  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.70
 ) {
   group_type <- match.arg(group_type)
@@ -248,9 +249,9 @@ plot_indicator_bars_country_vs_single_group <- function(
 
   group_fill <- subcategory_colors[[subcat_clean]]
   if (is.null(group_fill)) {
-    group_fill <- "#A0CBE8"
+    group_fill <- cpf_palette$fallback
   }
-  country_fill <- "#E74C3C"
+  country_fill <- cpf_palette$country
 
   # --- Validate expected wide columns ----------------------------------------
   if (!all(c("indicator", country_code, group_code) %in% names(data))) {
@@ -319,7 +320,8 @@ plot_indicator_bars_country_vs_single_group <- function(
     d,
     ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
-    ggplot2::geom_col(
+    ggiraph::geom_col_interactive(
+      ggplot2::aes(tooltip = tooltip, data_id = paste(indicator_f, group_type, sep = "_")),
       position = ggplot2::position_dodge(width = 0.8),
       width = bar_width,
       color = "grey20",
@@ -335,7 +337,7 @@ plot_indicator_bars_country_vs_single_group <- function(
       position = ggplot2::position_dodge(width = 0.8),
       vjust = 0,
       size = 3,
-      color = "gray50",
+      color = cpf_palette$neutral_mid,
       na.rm = FALSE
     ) +
     ggplot2::scale_y_continuous(
@@ -351,13 +353,7 @@ plot_indicator_bars_country_vs_single_group <- function(
       subtitle = subtitle_txt,
       caption = NULL
     ) +
-    ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
-      panel.grid.major.x = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(size = 10, angle = 35, hjust = 1)
-    )
+    cpf_theme(axis_text_angle = 35)
 
   return(p)
 }
@@ -374,6 +370,9 @@ plot_indicator_bars_country_vs_single_group <- function(
 #' @param subcategory_colors Named vector assigning hex colors
 #' @param bar_width Numeric bar width
 #' @param plot_width_px Numeric: actual pixel width of the plot area (from Shiny). Used to calculate smart wrapping.
+#' @param interactive Logical: if TRUE (default), returns a `girafe` interactive
+#'   object with hover tooltips showing the plotted value. If FALSE, returns a
+#'   plain ggplot object.
 #'
 #' @examples
 #' df_three <- tibble::tibble(
@@ -390,35 +389,32 @@ plot_indicator_bars_country_vs_single_group <- function(
 #' plot_indicator_bars_three_groups(
 #'   df_three,
 #'   subcategory = "environment",
-#'   country_code = "MEX"
+#'   country_code = "MEX",
+#'   interactive = FALSE
 #' )
 #'
-#' @return ggplot object
+#' @return A `girafe` object when `interactive = TRUE`, otherwise a ggplot object.
 #' @export
 plot_indicator_bars_three_groups <- function(
   data,
   subcategory,
   country_code,
-  subcategory_colors = c(
-    "Agriculture" = "#4CAF50",
-    "Water" = "#5DA5DA",
-    "Environment" = "#F4D35E",
-    "Climate Change" = "#F4A261"
-  ),
+  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.45,
-  plot_width_px = 750
+  plot_width_px = 750,
+  interactive = TRUE
 ) {
-  # --- Resolve subcategory & colors ------------------------------------------
+  # ...existing code...
   subcat_clean <- subcategory %>%
     stringr::str_replace_all("_", " ") %>%
     stringr::str_to_title()
 
   group_fill <- subcategory_colors[[subcat_clean]]
   if (is.null(group_fill)) {
-    group_fill <- "#A0CBE8"
+    group_fill <- cpf_palette$fallback
   }
-  country_fill <- "#E74C3C"
-  region_fill <- "#9B59B6"
+  country_fill <- cpf_palette$country
+  region_fill  <- cpf_palette$region
 
   # --- Validate expected columns ----------------------------------------
   if (!all(c("indicator", "country", "income_group", "region") %in% names(data))) {
@@ -442,34 +438,38 @@ plot_indicator_bars_three_groups <- function(
         group_type == "income_group" ~ paste0("Income Group\n(", income_group_code, ")"),
         group_type == "region" ~ paste0("Region\n(", region_code, ")"),
         TRUE ~ NA_character_
+      ),
+      tooltip = dplyr::if_else(
+        is.na(score),
+        paste0(group_type, ": N/A"),
+        paste0(
+          dplyr::case_when(
+            group_type == "country"      ~ paste0("Country (", country_code, ")"),
+            group_type == "income_group" ~ paste0("Income Group (", income_group_code, ")"),
+            group_type == "region"       ~ paste0("Region (", region_code, ")"),
+            TRUE ~ group_type
+          ),
+          ": ",
+          scales::number(score, accuracy = 0.01)
+        )
       )
     ) %>%
     dplyr::filter(!is.na(group_display))
-  
+
   # Extract unique code values for use in factor levels
   inc_code <- unique(na.omit(d$income_group_code))[1]
   reg_code <- unique(na.omit(d$region_code))[1]
-  
+
   # Calculate wrap width based on pixel width and number of indicators
-  # Rough conversion: ~9 pixels per character at base font size
-  # Account for margins, legend, etc. (~150px overhead)
   available_width_px <- max(plot_width_px - 150, 400)
-  n_indicators <- n_distinct(data$indicator)
-  
-  # Width per indicator group (3 bars + spacing per indicator)
+  n_indicators <- dplyr::n_distinct(data$indicator)
   width_per_indicator_px <- available_width_px / n_indicators
-  
-  # Convert to approximate character width (accounting for dodged bars)
-  # At ~9px per char, with 3 bars side-by-side, reduce further
-  chars_available <- (width_per_indicator_px / 9) * 0.85  # 0.85 fudge for dodging
-  wrap_width <- max(as.integer(chars_available), 12)  # minimum 12 chars
-  
-  # Calculate title wrap width (title uses full width, so less overhead)
+  chars_available <- (width_per_indicator_px / 9) * 0.85
+  wrap_width <- max(as.integer(chars_available), 12)
+
   title_available_width_px <- max(plot_width_px - 50, 400)
-  # At ~8px per char for bold title text
   title_wrap_width <- max(as.integer(title_available_width_px / 8), 30)
-  
-  # Create wrapped title
+
   title_text <- stringr::str_wrap(
     paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
     width = title_wrap_width
@@ -494,9 +494,9 @@ plot_indicator_bars_three_groups <- function(
   y_limits <- c(-1, 1)
 
   fill_vals <- c(
-    "country" = country_fill,
+    "country"      = country_fill,
     "income_group" = group_fill,
-    "region" = region_fill
+    "region"       = region_fill
   )
 
   # --- Plot (side-by-side/dodged with three bars per indicator) ---------------
@@ -504,19 +504,23 @@ plot_indicator_bars_three_groups <- function(
     d,
     ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
-    ggplot2::geom_col(
-      position = ggplot2::position_dodge(width = 0.8),
-      width = bar_width,
-      color = "grey20",
+    ggiraph::geom_col_interactive(
+      ggplot2::aes(
+        tooltip  = tooltip,
+        data_id  = paste(indicator_f, group_type, sep = "_")
+      ),
+      position  = ggplot2::position_dodge(width = 0.8),
+      width     = bar_width,
+      color     = "grey20",
       linewidth = 0.25,
-      na.rm = TRUE
+      na.rm     = TRUE
     ) +
     ggplot2::scale_fill_manual(
       values = fill_vals,
       labels = c(
-        "country" = paste0("Country (", country_code, ")"),
+        "country"      = paste0("Country (", country_code, ")"),
         "income_group" = paste0("Income Group (", inc_code, ")"),
-        "region" = paste0("Region (", reg_code, ")")
+        "region"       = paste0("Region (", reg_code, ")")
       ),
       name = NULL
     ) +
@@ -528,7 +532,7 @@ plot_indicator_bars_three_groups <- function(
       position = ggplot2::position_dodge(width = 0.8),
       vjust = 0,
       size = 3,
-      color = "gray50",
+      color = cpf_palette$neutral_mid,
       na.rm = FALSE
     ) +
     ggplot2::scale_x_discrete(
@@ -547,16 +551,31 @@ plot_indicator_bars_three_groups <- function(
       subtitle = NULL,
       caption = NULL
     ) +
-    ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
-      plot.subtitle = ggplot2::element_text(size = 13, hjust = 0.5),
-      panel.grid.major.x = ggplot2::element_blank(),
-      panel.grid.minor = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(size = 10),
-      legend.position = "right",
-      legend.margin = ggplot2::margin(l = 10)
-    )
+    cpf_theme(legend_position = "right")
 
-  return(p)
+  if (!isTRUE(interactive)) {
+    return(p)
+  }
+
+  ggiraph::girafe(
+    ggobj = p,
+    width_svg  = plot_width_px / 96,
+    height_svg = 450 / 96,
+    options = list(
+      ggiraph::opts_tooltip(
+        css = paste0(
+          "background-color: white;",
+          "color: #333;",
+          "border: 1px solid #ccc;",
+          "border-radius: 4px;",
+          "padding: 6px 10px;",
+          "font-size: 13px;",
+          "box-shadow: 2px 2px 6px rgba(0,0,0,0.15);"
+        ),
+        use_fill = FALSE
+      ),
+      ggiraph::opts_hover(css = "opacity: 0.8;"),
+      ggiraph::opts_sizing(rescale = TRUE)
+    )
+  )
 }

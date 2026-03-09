@@ -1,6 +1,8 @@
 #' @title App Server
 #' @keywords internal
-app_server <- function(input, output, session) {
+app_server <- function(input, output, session,
+                       regions_master    = NULL,
+                       indicators_master = NULL) {
   # We rely on excel_plots.R for these plotting functions:
   # - plot_bar_chart_comparison_against_groups()
   # - plot_indicator_bars_country_vs_single_group()
@@ -87,13 +89,14 @@ app_server <- function(input, output, session) {
         prefer_sector_means = TRUE
       )
       
-      cat("\n=== Bar Data for", sec, "===\n")
-      print(bar_data)
+      # cat("\n=== Bar Data for", sec, "===\n")
+      # print(bar_data)
 
       plot_bar_chart_comparison_against_groups(
         data         = bar_data,
         subcategory  = sec,
         country_name = iso3,
+        regions_master = regions_master,  # Pass master data for region colour coding
         # You can tweak widths/labels if needed:
         value_accuracy = 0.01,
         reorder = TRUE
@@ -114,7 +117,7 @@ app_server <- function(input, output, session) {
   }, res = 96)
 
   # --- Second tab: indicator benchmarks (country vs income group vs region) ----
-  output$plot_indicators <- shiny::renderPlot({
+  output$plot_indicators <- ggiraph::renderGirafe({
     iso3           <- iso_r()
     sector         <- input$sector_ind %||% "Agriculture"
 
@@ -131,19 +134,17 @@ app_server <- function(input, output, session) {
       countries_df     = countries_data
     )
     
-    cat("\n=== Merged DataFrame (Country vs Income Group vs Region) ===\n")
-    print(df_ind_merged)
-    
     # Get the actual rendered plot width from Shiny's clientData
     plot_width_px <- session$clientData$output_plot_indicators_width %||% PLOT_MIN_WIDTH_PX
-    
-    # Create single plot with three bars per indicator
+
+    # Create interactive girafe plot with hover tooltips
     plot_indicator_bars_three_groups(
       data           = df_ind_merged,
       subcategory    = sector,
       country_code   = iso3,
       bar_width      = 0.70,
-      plot_width_px  = plot_width_px
+      plot_width_px  = plot_width_px,
+      interactive    = TRUE
     )
-  }, res = 96)
+  })
 }

@@ -40,7 +40,7 @@ app_ui <- function(request) {
             value = "tab_indicators",
             shiny::div(
               style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto;"),
-              shiny::plotOutput("plot_indicators", height = "450px")
+              ggiraph::girafeOutput("plot_indicators", height = "450px")
             )
           )
         )
