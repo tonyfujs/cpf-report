@@ -17,6 +17,8 @@ plots/
 
 renv/
 .Rprofile
+R/TMP.R
+
 
 ## local testing
 Circular_Bar.R

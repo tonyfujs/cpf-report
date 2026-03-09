@@ -89,13 +89,14 @@ app_server <- function(input, output, session,
         prefer_sector_means = TRUE
       )
       
-      cat("\n=== Bar Data for", sec, "===\n")
-      print(bar_data)
+      # cat("\n=== Bar Data for", sec, "===\n")
+      # print(bar_data)
 
       plot_bar_chart_comparison_against_groups(
         data         = bar_data,
         subcategory  = sec,
         country_name = iso3,
+        regions_master = regions_master,  # Pass master data for region colour coding
         # You can tweak widths/labels if needed:
         value_accuracy = 0.01,
         reorder = TRUE
@@ -133,8 +134,8 @@ app_server <- function(input, output, session,
       countries_df     = countries_data
     )
     
-    cat("\n=== Merged DataFrame (Country vs Income Group vs Region) ===\n")
-    print(df_ind_merged)
+    # cat("\n=== Merged DataFrame (Country vs Income Group vs Region) ===\n")
+    # print(df_ind_merged)
     
     # Get the actual rendered plot width from Shiny's clientData
     plot_width_px <- session$clientData$output_plot_indicators_width %||% PLOT_MIN_WIDTH_PX

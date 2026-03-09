@@ -24,22 +24,22 @@
 #' @format A named list of character scalars.
 #'
 #' @examples
-#' cpf_palette$country       # "#E74C3C"  country highlight (red)
-#' cpf_palette$region        # "#9B59B6"  region benchmark (purple)
+#' cpf_palette$country       # "#a32c1fff"  country highlight (red)
+#' cpf_palette$region        # "#8e8891ff"  region benchmark (purple)
 #' cpf_palette$agriculture   # "#4CAF50"  Agriculture sector
 #'
 #' @export
 cpf_palette <- list(
   # ── Role colours ─────────────────────────────────
-  country     = "#E74C3C",   # country highlight bar (red)
-  region      = "#9B59B6",   # region benchmark (purple)
+  country     = "#a32c1fff",   # country highlight bar (red)
+  region      = "#8e8891ff",   # region benchmark (purple)
   fallback    = "#A0CBE8",   # fallback for unknown subcategory (light blue)
 
   # ── Sector colours ────────────────────────────────
-  agriculture     = "#4CAF50",   # green
+  agriculture     = "#5DA5DA",   # green
   water           = "#5DA5DA",   # blue
-  environment     = "#F4D35E",   # yellow-gold
-  climate_change  = "#F4A261",   # orange
+  environment     = "#5DA5DA",   # yellow-gold
+  climate_change  = "#5DA5DA",   # orange
 
   # ── Sequential / neutral tones ───────────────────
   neutral_light   = "#F5F5F5",
