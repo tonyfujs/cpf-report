@@ -592,11 +592,15 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
     )
   
   # ===== MERGE RAW + PERCENTILE =====
-  # Merge on indicator_full, creating comprehensive columns for all values
-  d <- df_raw %>%
+  # Merge on indicator_full with left join from percentile data: keep all indicators
+  # present in bar_chart (plot data). Raw values from tables are optional.
+  # This prevents table-only indicators from polluting the result.
+  d <- df_pct %>%
+    select(indicator_full, country_value_pct, income_group_value_pct, 
+           income_group_code, region_value_pct, region_code) %>%
     left_join(
-      df_pct %>% select(indicator_full, country_value_pct, income_group_value_pct, 
-                        income_group_code, region_value_pct, region_code),
+      df_raw %>% select(indicator_full, indicator_short, country_value_raw, 
+                        income_group_value_raw, region_value_raw),
       by = "indicator_full"
     ) %>%
     select(
@@ -616,7 +620,7 @@ prep_indicator_wide_merged_three_groups <- function(api_data_income,
       income_group_code = income_group_code %||% !!income_code,
       region_code = region_code %||% !!region_code
     )
-  
+
   d
 }
 
