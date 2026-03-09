@@ -19,7 +19,8 @@ Imports:
     scales,
     pins,
     arrow,
-    forcats
+    forcats,
+    grid
 Suggests:
     roxygen2,
     devtools
