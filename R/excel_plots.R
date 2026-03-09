@@ -60,10 +60,12 @@ plot_bar_chart_comparison_against_groups <- function(
     fill_default <- cpf_palette$fallback
   }
   country_fill <- cpf_palette$country
-  region_fill  <- cpf_palette$region
+  region_fill <- cpf_palette$region
 
   # Derive the set of region codes from regions_master (if provided)
-  region_codes <- if (!is.null(regions_master) & "region_id" %in% names(regions_master)) {
+  region_codes <- if (
+    !is.null(regions_master) & "region_id" %in% names(regions_master)
+  ) {
     unique(regions_master$region_id)
   } else {
     character(0)
@@ -72,7 +74,7 @@ plot_bar_chart_comparison_against_groups <- function(
   d <- tibble::as_tibble(data) %>%
     dplyr::transmute(
       name = .data[["name"]],
-      value = suppressWarnings(as.numeric(.data[["value"]])),
+      value = suppressWarnings(as.numeric(.data[["value"]]))
     )
 
   # Keep an is_country column if provided; otherwise derive from `country_name`
@@ -101,18 +103,18 @@ plot_bar_chart_comparison_against_groups <- function(
   d <- d %>%
     dplyr::mutate(
       fill = dplyr::case_when(
-        .data$is_country              ~ country_fill,
-        .data$name %in% region_codes  ~ region_fill,
-        TRUE                           ~ fill_default
+        .data$is_country ~ country_fill,
+        .data$name %in% region_codes ~ region_fill,
+        TRUE ~ fill_default
       )
     )
 
   # --- Ordering: income groups first, others, country last --------------------
   if (isTRUE(reorder)) {
     income_order <- c("HIC", "UMI", "LMI", "LIC")
-    have_income  <- income_order[income_order %in% d$name]
+    have_income <- income_order[income_order %in% d$name]
     have_country <- d$name[isTRUE(d$is_country)]
-    have_other   <- setdiff(d$name, c(have_income, have_country))
+    have_other <- setdiff(d$name, c(have_income, have_country))
     ord <- c(have_income, have_other, have_country)
     if (length(ord) > 0) {
       d$name <- factor(d$name, levels = ord)
@@ -139,7 +141,10 @@ plot_bar_chart_comparison_against_groups <- function(
   }
 
   # --- Build plot --------------------------------------------------------------
-  p <- ggplot2::ggplot(d, ggplot2::aes(x = name, y = value_display, fill = fill)) +
+  p <- ggplot2::ggplot(
+    d,
+    ggplot2::aes(x = name, y = value_display, fill = fill)
+  ) +
     ggplot2::geom_col(
       width = bar_width,
       color = "grey20",
@@ -292,14 +297,18 @@ plot_indicator_bars_country_vs_single_group <- function(
           indicator
         )
         # Check for duplicates and extend truncation if needed
-        dup_indices <- duplicated(truncated) | duplicated(truncated, fromLast = TRUE)
+        dup_indices <- duplicated(truncated) |
+          duplicated(truncated, fromLast = TRUE)
         ifelse(
           dup_indices & nchar(indicator) > 25,
           paste0(substr(indicator, 1, 35), "..."),
           truncated
         )
       },
-      indicator_f = factor(indicator_display, levels = unique(indicator_display)),
+      indicator_f = factor(
+        indicator_display,
+        levels = unique(indicator_display)
+      ),
       fill_key = code
     )
 
@@ -321,7 +330,10 @@ plot_indicator_bars_country_vs_single_group <- function(
     ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
     ggiraph::geom_col_interactive(
-      ggplot2::aes(tooltip = tooltip, data_id = paste(indicator_f, group_type, sep = "_")),
+      ggplot2::aes(
+        tooltip = tooltip,
+        data_id = paste(indicator_f, group_type, sep = "_")
+      ),
       position = ggplot2::position_dodge(width = 0.8),
       width = bar_width,
       color = "grey20",
@@ -414,10 +426,12 @@ plot_indicator_bars_three_groups <- function(
     group_fill <- cpf_palette$fallback
   }
   country_fill <- cpf_palette$country
-  region_fill  <- cpf_palette$region
+  region_fill <- cpf_palette$region
 
   # --- Validate expected columns ----------------------------------------
-  if (!all(c("indicator", "country", "income_group", "region") %in% names(data))) {
+  if (
+    !all(c("indicator", "country", "income_group", "region") %in% names(data))
+  ) {
     stop("Input must contain columns: indicator, country, income_group, region")
   }
 
@@ -435,7 +449,11 @@ plot_indicator_bars_three_groups <- function(
       ),
       group_display = dplyr::case_when(
         group_type == "country" ~ paste0("Country\n(", country_code, ")"),
-        group_type == "income_group" ~ paste0("Income Group\n(", income_group_code, ")"),
+        group_type == "income_group" ~ paste0(
+          "Income Group\n(",
+          income_group_code,
+          ")"
+        ),
         group_type == "region" ~ paste0("Region\n(", region_code, ")"),
         TRUE ~ NA_character_
       ),
@@ -444,9 +462,13 @@ plot_indicator_bars_three_groups <- function(
         paste0(group_type, ": N/A"),
         paste0(
           dplyr::case_when(
-            group_type == "country"      ~ paste0("Country (", country_code, ")"),
-            group_type == "income_group" ~ paste0("Income Group (", income_group_code, ")"),
-            group_type == "region"       ~ paste0("Region (", region_code, ")"),
+            group_type == "country" ~ paste0("Country (", country_code, ")"),
+            group_type == "income_group" ~ paste0(
+              "Income Group (",
+              income_group_code,
+              ")"
+            ),
+            group_type == "region" ~ paste0("Region (", region_code, ")"),
             TRUE ~ group_type
           ),
           ": ",
@@ -474,7 +496,7 @@ plot_indicator_bars_three_groups <- function(
     paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
     width = title_wrap_width
   )
-  
+
   d <- d %>%
     dplyr::mutate(
       group_display = factor(
@@ -486,7 +508,10 @@ plot_indicator_bars_three_groups <- function(
         )
       ),
       indicator_display = stringr::str_wrap(indicator, width = wrap_width),
-      indicator_f = factor(indicator_display, levels = unique(indicator_display)),
+      indicator_f = factor(
+        indicator_display,
+        levels = unique(indicator_display)
+      ),
       fill_key = group_type
     )
 
@@ -494,9 +519,9 @@ plot_indicator_bars_three_groups <- function(
   y_limits <- c(-1, 1)
 
   fill_vals <- c(
-    "country"      = country_fill,
+    "country" = country_fill,
     "income_group" = group_fill,
-    "region"       = region_fill
+    "region" = region_fill
   )
 
   # --- Plot (side-by-side/dodged with three bars per indicator) ---------------
@@ -506,21 +531,21 @@ plot_indicator_bars_three_groups <- function(
   ) +
     ggiraph::geom_col_interactive(
       ggplot2::aes(
-        tooltip  = tooltip,
-        data_id  = paste(indicator_f, group_type, sep = "_")
+        tooltip = tooltip,
+        data_id = paste(indicator_f, group_type, sep = "_")
       ),
-      position  = ggplot2::position_dodge(width = 0.8),
-      width     = bar_width,
-      color     = "grey20",
+      position = ggplot2::position_dodge(width = 0.8),
+      width = bar_width,
+      color = "grey20",
       linewidth = 0.25,
-      na.rm     = TRUE
+      na.rm = TRUE
     ) +
     ggplot2::scale_fill_manual(
       values = fill_vals,
       labels = c(
-        "country"      = paste0("Country (", country_code, ")"),
+        "country" = paste0("Country (", country_code, ")"),
         "income_group" = paste0("Income Group (", inc_code, ")"),
-        "region"       = paste0("Region (", reg_code, ")")
+        "region" = paste0("Region (", reg_code, ")")
       ),
       name = NULL
     ) +
@@ -559,7 +584,7 @@ plot_indicator_bars_three_groups <- function(
 
   ggiraph::girafe(
     ggobj = p,
-    width_svg  = plot_width_px / 96,
+    width_svg = plot_width_px / 96,
     height_svg = 450 / 96,
     options = list(
       ggiraph::opts_tooltip(
@@ -612,7 +637,7 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
   # Get group codes from data
   income_code <- data$income_group_code[1]
   region_code <- data$region_code[1]
-  
+
   # Prepare display columns with smart numeric formatting
   display_data <- data %>%
     dplyr::select(
@@ -639,10 +664,10 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
     rownames = FALSE,
     escape = FALSE,
     options = list(
-      dom = "rt",                    # Search and table only
-      pageLength = 100,              # Show all rows
-      searching = TRUE,              # Enable search box
-      ordering = TRUE,               # Enable sorting
+      dom = "rt", # Search and table only
+      pageLength = 100, # Show all rows
+      searching = TRUE, # Enable search box
+      ordering = TRUE, # Enable sorting
       autoWidth = FALSE,
       columnDefs = list(
         # Indicator column: wider with word wrap
@@ -676,8 +701,10 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
 #' @return A character string with formatted number
 #' @keywords internal
 format_smart_numeric <- function(x, digits = 2) {
-  if (is.na(x)) return("—")
-  
+  if (is.na(x)) {
+    return("—")
+  }
+
   if (abs(x) > 1e6) {
     format(round(x, 0), big.mark = ",", scientific = FALSE)
   } else if (abs(x) > 100) {
@@ -685,6 +712,4 @@ format_smart_numeric <- function(x, digits = 2) {
   } else {
     format(round(x, digits), nsmall = digits, scientific = FALSE, trim = TRUE)
   }
-}
-
 }
