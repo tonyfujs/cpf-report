@@ -475,6 +475,12 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
       country_value,
       income_group_value,
       region_value
+    ) %>%
+    dplyr::mutate(
+      dplyr::across(
+        dplyr::where(is.numeric),
+        ~scales::comma(round(., 2), accuracy = 0.01)
+      )
     )
 
   # Create interactive DT table
