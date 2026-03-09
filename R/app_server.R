@@ -117,7 +117,7 @@ app_server <- function(input, output, session,
   }, res = 96)
 
   # --- Second tab: indicator benchmarks (country vs income group vs region) ----
-  output$plot_indicators <- shiny::renderPlot({
+  output$plot_indicators <- ggiraph::renderGirafe({
     iso3           <- iso_r()
     sector         <- input$sector_ind %||% "Agriculture"
 
@@ -134,19 +134,17 @@ app_server <- function(input, output, session,
       countries_df     = countries_data
     )
     
-    # cat("\n=== Merged DataFrame (Country vs Income Group vs Region) ===\n")
-    # print(df_ind_merged)
-    
     # Get the actual rendered plot width from Shiny's clientData
     plot_width_px <- session$clientData$output_plot_indicators_width %||% PLOT_MIN_WIDTH_PX
-    
-    # Create single plot with three bars per indicator
+
+    # Create interactive girafe plot with hover tooltips
     plot_indicator_bars_three_groups(
       data           = df_ind_merged,
       subcategory    = sector,
       country_code   = iso3,
       bar_width      = 0.70,
-      plot_width_px  = plot_width_px
+      plot_width_px  = plot_width_px,
+      interactive    = TRUE
     )
-  }, res = 96)
+  })
 }

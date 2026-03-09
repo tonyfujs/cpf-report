@@ -320,7 +320,8 @@ plot_indicator_bars_country_vs_single_group <- function(
     d,
     ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
-    ggplot2::geom_col(
+    ggiraph::geom_col_interactive(
+      ggplot2::aes(tooltip = tooltip, data_id = paste(indicator_f, group_type, sep = "_")),
       position = ggplot2::position_dodge(width = 0.8),
       width = bar_width,
       color = "grey20",
@@ -369,6 +370,9 @@ plot_indicator_bars_country_vs_single_group <- function(
 #' @param subcategory_colors Named vector assigning hex colors
 #' @param bar_width Numeric bar width
 #' @param plot_width_px Numeric: actual pixel width of the plot area (from Shiny). Used to calculate smart wrapping.
+#' @param interactive Logical: if TRUE (default), returns a `girafe` interactive
+#'   object with hover tooltips showing the plotted value. If FALSE, returns a
+#'   plain ggplot object.
 #'
 #' @examples
 #' df_three <- tibble::tibble(
@@ -385,10 +389,11 @@ plot_indicator_bars_country_vs_single_group <- function(
 #' plot_indicator_bars_three_groups(
 #'   df_three,
 #'   subcategory = "environment",
-#'   country_code = "MEX"
+#'   country_code = "MEX",
+#'   interactive = FALSE
 #' )
 #'
-#' @return ggplot object
+#' @return A `girafe` object when `interactive = TRUE`, otherwise a ggplot object.
 #' @export
 plot_indicator_bars_three_groups <- function(
   data,
@@ -396,9 +401,10 @@ plot_indicator_bars_three_groups <- function(
   country_code,
   subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.45,
-  plot_width_px = 750
+  plot_width_px = 750,
+  interactive = TRUE
 ) {
-  # --- Resolve subcategory & colors ------------------------------------------
+  # ...existing code...
   subcat_clean <- subcategory %>%
     stringr::str_replace_all("_", " ") %>%
     stringr::str_to_title()
@@ -432,34 +438,38 @@ plot_indicator_bars_three_groups <- function(
         group_type == "income_group" ~ paste0("Income Group\n(", income_group_code, ")"),
         group_type == "region" ~ paste0("Region\n(", region_code, ")"),
         TRUE ~ NA_character_
+      ),
+      tooltip = dplyr::if_else(
+        is.na(score),
+        paste0(group_type, ": N/A"),
+        paste0(
+          dplyr::case_when(
+            group_type == "country"      ~ paste0("Country (", country_code, ")"),
+            group_type == "income_group" ~ paste0("Income Group (", income_group_code, ")"),
+            group_type == "region"       ~ paste0("Region (", region_code, ")"),
+            TRUE ~ group_type
+          ),
+          ": ",
+          scales::number(score, accuracy = 0.01)
+        )
       )
     ) %>%
     dplyr::filter(!is.na(group_display))
-  
+
   # Extract unique code values for use in factor levels
   inc_code <- unique(na.omit(d$income_group_code))[1]
   reg_code <- unique(na.omit(d$region_code))[1]
-  
+
   # Calculate wrap width based on pixel width and number of indicators
-  # Rough conversion: ~9 pixels per character at base font size
-  # Account for margins, legend, etc. (~150px overhead)
   available_width_px <- max(plot_width_px - 150, 400)
-  n_indicators <- n_distinct(data$indicator)
-  
-  # Width per indicator group (3 bars + spacing per indicator)
+  n_indicators <- dplyr::n_distinct(data$indicator)
   width_per_indicator_px <- available_width_px / n_indicators
-  
-  # Convert to approximate character width (accounting for dodged bars)
-  # At ~9px per char, with 3 bars side-by-side, reduce further
-  chars_available <- (width_per_indicator_px / 9) * 0.85  # 0.85 fudge for dodging
-  wrap_width <- max(as.integer(chars_available), 12)  # minimum 12 chars
-  
-  # Calculate title wrap width (title uses full width, so less overhead)
+  chars_available <- (width_per_indicator_px / 9) * 0.85
+  wrap_width <- max(as.integer(chars_available), 12)
+
   title_available_width_px <- max(plot_width_px - 50, 400)
-  # At ~8px per char for bold title text
   title_wrap_width <- max(as.integer(title_available_width_px / 8), 30)
-  
-  # Create wrapped title
+
   title_text <- stringr::str_wrap(
     paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
     width = title_wrap_width
@@ -494,12 +504,16 @@ plot_indicator_bars_three_groups <- function(
     d,
     ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
-    ggplot2::geom_col(
-      position = ggplot2::position_dodge(width = 0.8),
-      width = bar_width,
-      color = "grey20",
+    ggiraph::geom_col_interactive(
+      ggplot2::aes(
+        tooltip  = tooltip,
+        data_id  = paste(indicator_f, group_type, sep = "_")
+      ),
+      position  = ggplot2::position_dodge(width = 0.8),
+      width     = bar_width,
+      color     = "grey20",
       linewidth = 0.25,
-      na.rm = TRUE
+      na.rm     = TRUE
     ) +
     ggplot2::scale_fill_manual(
       values = fill_vals,
@@ -539,5 +553,29 @@ plot_indicator_bars_three_groups <- function(
     ) +
     cpf_theme(legend_position = "right")
 
-  return(p)
+  if (!isTRUE(interactive)) {
+    return(p)
+  }
+
+  ggiraph::girafe(
+    ggobj = p,
+    width_svg  = plot_width_px / 96,
+    height_svg = 450 / 96,
+    options = list(
+      ggiraph::opts_tooltip(
+        css = paste0(
+          "background-color: white;",
+          "color: #333;",
+          "border: 1px solid #ccc;",
+          "border-radius: 4px;",
+          "padding: 6px 10px;",
+          "font-size: 13px;",
+          "box-shadow: 2px 2px 6px rgba(0,0,0,0.15);"
+        ),
+        use_fill = FALSE
+      ),
+      ggiraph::opts_hover(css = "opacity: 0.8;"),
+      ggiraph::opts_sizing(rescale = TRUE)
+    )
+  )
 }
