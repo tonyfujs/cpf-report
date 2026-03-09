@@ -638,18 +638,13 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
   income_code <- data$income_group_code[1]
   region_code <- data$region_code[1]
 
-  # Prepare display columns with smart numeric formatting
+  # Prepare display columns (raw values, no formatting)
   display_data <- data %>%
     dplyr::select(
       indicator_full,
       country_value,
       income_group_value,
       region_value
-    ) %>%
-    dplyr::mutate(
-      country_value = format_smart_numeric(country_value),
-      income_group_value = format_smart_numeric(income_group_value),
-      region_value = format_smart_numeric(region_value)
     )
 
   # Create interactive DT table
@@ -688,28 +683,3 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
   )
 }
 
-#' Smart numeric formatting helper
-#'
-#' Formats numeric values intelligently based on magnitude:
-#' - Very large numbers (>1e6): Use thousand separators
-#' - Medium numbers (100-1e6): Comma separation with 2 decimals
-#' - Small numbers: 2 decimal places
-#'
-#' @param x A numeric value or vector
-#' @param digits Default number of decimal places (2)
-#'
-#' @return A character string with formatted number
-#' @keywords internal
-format_smart_numeric <- function(x, digits = 2) {
-  if (is.na(x)) {
-    return("—")
-  }
-
-  if (abs(x) > 1e6) {
-    format(round(x, 0), big.mark = ",", scientific = FALSE)
-  } else if (abs(x) > 100) {
-    format(round(x, 2), big.mark = ",", scientific = FALSE, trim = TRUE)
-  } else {
-    format(round(x, digits), nsmall = digits, scientific = FALSE, trim = TRUE)
-  }
-}
