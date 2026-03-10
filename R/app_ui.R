@@ -3,9 +3,68 @@
 app_ui <- function(request) {
   shiny::fluidPage(
     shinyjs::useShinyjs(),
-    # Custom CSS for slide-out drawer
+    # Custom CSS for enhanced visual polish
     tags$head(
       tags$style(HTML("
+        /* === Sidebar Styling === */
+        .sidebar {
+          background-color: #f8f9fa;
+          border-right: 2px solid #e8e8e8;
+        }
+        
+        .sidebar-label {
+          font-weight: 600;
+          color: #002244;
+          font-size: 15px;
+          margin-top: 12px;
+          margin-bottom: 6px;
+        }
+        
+        .sidebar select, .sidebar input {
+          border: 1.5px solid #d0d0d0;
+          border-radius: 4px;
+          height: 40px;
+          padding: 8px 10px;
+          font-size: 14px;
+        }
+        
+        .sidebar select:focus, .sidebar input:focus {
+          border-color: #1E4D8C;
+          box-shadow: 0 0 0 3px rgba(30, 77, 140, 0.1);
+        }
+        
+        .sidebar .help-text {
+          font-size: 12px;
+          color: #616161;
+          margin-top: 4px;
+          margin-bottom: 12px;
+          line-height: 1.4;
+        }
+        
+        /* === Button Styling === */
+        .btn-primary {
+          background-color: #1E4D8C;
+          border-color: #1E4D8C;
+          font-weight: 600;
+          font-size: 14px;
+          margin-top: 8px;
+          transition: all 0.2s ease;
+          border-radius: 4px;
+          height: 42px;
+        }
+        
+        .btn-primary:hover {
+          background-color: #0d2d5c;
+          border-color: #0d2d5c;
+          box-shadow: 0 2px 8px rgba(30, 77, 140, 0.3);
+          transform: translateY(-1px);
+        }
+        
+        .btn-primary:focus {
+          box-shadow: 0 0 0 3px rgba(30, 77, 140, 0.2);
+        }
+        
+        /* === Data Drawer Styling === */
         .data-drawer {
           position: fixed;
           right: -550px;
@@ -13,54 +72,163 @@ app_ui <- function(request) {
           width: 550px;
           height: 100vh;
           background: white;
-          border-left: 1px solid #e0e0e0;
-          box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+          border-left: 2px solid #d0d0d0;
+          box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
           overflow-y: auto;
-          padding: 15px;
-          transition: right 0.3s ease;
+          padding: 20px;
+          transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
           z-index: 1000;
         }
+        
         .data-drawer.open {
           right: 0;
         }
+        
         .drawer-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 15px;
-          border-bottom: 1px solid #e0e0e0;
-          padding-bottom: 10px;
+          margin-bottom: 20px;
+          border-bottom: 2px solid #f0f0f0;
+          padding-bottom: 12px;
         }
+        
+        .drawer-header h4 {
+          color: #002244;
+          font-weight: 700;
+          font-size: 16px;
+        }
+        
         .drawer-close-btn {
           background: none;
           border: none;
-          font-size: 20px;
+          font-size: 24px;
           cursor: pointer;
-          color: #666;
-        }
-        .drawer-close-btn:hover {
-          color: #000;
-        }
-        .main-content {
+          color: #999;
+          padding: 0;
+          width: 32px;
+          height: 32px;
           display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
+          align-items: center;
+          justify-content: center;
+          border-radius: 4px;
+          transition: all 0.2s ease;
+        }
+        
+        .drawer-close-btn:hover {
+          color: #333;
+          background-color: #f5f5f5;
+        }
+        
+        /* === Title Panel Styling === */
+        .page-header {
+          background: linear-gradient(135deg, #002244 0%, #1E4D8C 100%);
+          color: white;
+          padding: 28px 20px;
+          margin: 0 -12px 20px -12px;
+          border-bottom: 4px solid #4A90D9;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .page-header h1 {
+          font-size: 32px;
+          font-weight: 700;
+          margin: 0;
+          letter-spacing: -0.5px;
+        }
+        
+        .page-header small {
+          display: block;
+          font-size: 14px;
+          font-weight: 400;
+          margin-top: 4px;
+          opacity: 0.9;
+        }
+        
+        /* === Tab Styling === */
+        .nav-tabs {
+          border-bottom: 2px solid #e8e8e8;
+          margin-bottom: 20px;
+        }
+        
+        .nav-tabs > li > a {
+          color: #616161;
+          background-color: transparent;
+          border: none;
+          border-bottom: 3px solid transparent;
+          font-weight: 600;
+          padding: 10px 16px;
+          transition: all 0.2s ease;
+          margin-right: 8px;
+        }
+        
+        .nav-tabs > li > a:hover {
+          color: #1E4D8C;
+          border-bottom-color: #1E4D8C;
+          background-color: #f5f9ff;
+        }
+        
+        .nav-tabs > li.active > a,
+        .nav-tabs > li.active > a:hover,
+        .nav-tabs > li.active > a:focus {
+          color: #1E4D8C;
+          background-color: transparent;
+          border-bottom: 3px solid #1E4D8C;
+        }
+        
+        /* === Main Panel Styling === */
+        .main-panel {
+          padding: 16px;
+        }
+        
+        .tab-pane {
+          padding: 12px 0;
+        }
+        
+        /* === Table Styling === */
+        .dataTables_wrapper {
+          font-size: 13px;
+        }
+        
+        .dataTables_length, .dataTables_filter, .dataTables_info {
+          color: #616161;
+        }
+        
+        /* === Horizontal Rule Styling === */
+        .sidebar hr {
+          border: none;
+          border-top: 1px solid #d0d0d0;
+          margin: 16px 0;
         }
       "))
     ),
-    shiny::titlePanel("Planet Diagnostics"),
+    # Enhanced title panel using custom header
+    shiny::div(
+      class = "page-header",
+      shiny::h1("Planet Diagnostics"),
+      shiny::tags$small("World Bank CPF Programme — Climate, Planet, Food Indicators")
+    ),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
         width = 2,
+        class = "sidebar",
         # Country dropdown rendered from server with data from countries pin
+        shiny::tags$label(
+          class = "sidebar-label",
+          "Country"
+        ),
         shiny::uiOutput("country_selector_ui"),
         shiny::hr(),
         # Controls for the second tab (hidden on 2x2 tab)
         shiny::conditionalPanel(
           condition = "input.tabs == 'tab_indicators'",
+          shiny::tags$label(
+            class = "sidebar-label",
+            "Subcategory"
+          ),
           shiny::selectInput(
             inputId = "sector_ind",
-            label   = "Subcategory:",
+            label   = NULL,
             choices = c("Agriculture", "Climate change", "Environment", "Water"),
             selected = "Agriculture"
           ),
@@ -76,13 +244,14 @@ app_ui <- function(request) {
         )
       ),
       shiny::mainPanel(
+        class = "main-panel",
         shiny::tabsetPanel(
           id = "tabs",
           shiny::tabPanel(
             "Subcategory Aggregates",
             value = "tab_2x2",
             shiny::div(
-              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto;"),
+              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 16px -12px; padding: 16px 12px;"),
               shiny::plotOutput("plot_sector_grid", height = "700px")
             )
           ),
@@ -91,7 +260,7 @@ app_ui <- function(request) {
             value = "tab_indicators",
             # Full-width plot
             shiny::div(
-              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto;"),
+              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 16px -12px; padding: 16px 12px;"),
               ggiraph::girafeOutput("plot_indicators", height = "600px")
             )
           )

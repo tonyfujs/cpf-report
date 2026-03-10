@@ -121,7 +121,7 @@ app_server <- function(input, output, session,
       )
     })
 
-    # Arrange four plots in 2×2
+    # Arrange four plots in 2×2 with enhanced title styling
     gridExtra::grid.arrange(
       grobs = plots,
       ncol  = 2,
@@ -129,7 +129,9 @@ app_server <- function(input, output, session,
       heights = c(1, 1.1),
       top   = grid::textGrob(
         paste0(iso3, " vs Income Groups & Region — Subcategory Averages"),
-        gp = grid::gpar(fontsize = 16, fontface = "bold")
+        gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
+        just = "center",
+        x = 0.5
       )
     )
   }, res = 96)
