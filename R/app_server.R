@@ -23,9 +23,11 @@ app_server <- function(input, output, session,
 
   # --- Load countries data once at app startup (pin read happens once) -------
   countries_data <- read_countries_pin()
+  # Sort countries by name for alphabetical dropdown
+  countries_sorted <- countries_data[order(countries_data$name), ]
   country_choices <- setNames(
-    countries_data$id,        # ISO3 codes as values
-    countries_data$name       # Country names as labels
+    countries_sorted$id,        # ISO3 codes as values
+    countries_sorted$name       # Country names as labels
   )
 
   # --- Render country selector UI (dropdown with country names) ---------------
