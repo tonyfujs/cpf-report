@@ -199,7 +199,10 @@ plot_bar_chart_comparison_against_groups <- function(
     ) +
     cpf_theme() +
     ggplot2::theme(
-      plot.margin = ggplot2::margin(t = 8, r = 12, b = -4, l = 12, unit = "pt")
+      plot.title = ggplot2::element_text(
+        margin = ggplot2::margin(t = 12, b = 0, l = 8, r = 8)
+      ),
+      plot.margin = ggplot2::margin(t = 6, r = 12, b = 4, l = 12, unit = "pt")
     )
 
   return(p)
@@ -350,7 +353,6 @@ plot_indicator_bars_three_groups <- function(
       fill_key = group_type
     )
 
-
   # --- Adaptive y-scale: zoom to data range, reference lines at [-1, 1] ------
   score_vals <- d$score[is.finite(d$score)]
   if (length(score_vals) > 0) {
@@ -391,16 +393,30 @@ plot_indicator_bars_three_groups <- function(
     {
       ref_lines <- list()
       if (y_lo <= -1) {
-        ref_lines <- c(ref_lines, list(
-          ggplot2::geom_hline(yintercept = -1, linetype = "dashed",
-                              color = cpf_palette$neutral_light, linewidth = 0.5)
-        ))
+        ref_lines <- c(
+          ref_lines,
+          list(
+            ggplot2::geom_hline(
+              yintercept = -1,
+              linetype = "dashed",
+              color = cpf_palette$neutral_light,
+              linewidth = 0.5
+            )
+          )
+        )
       }
       if (y_hi >= 1) {
-        ref_lines <- c(ref_lines, list(
-          ggplot2::geom_hline(yintercept = 1, linetype = "dashed",
-                              color = cpf_palette$neutral_light, linewidth = 0.5)
-        ))
+        ref_lines <- c(
+          ref_lines,
+          list(
+            ggplot2::geom_hline(
+              yintercept = 1,
+              linetype = "dashed",
+              color = cpf_palette$neutral_light,
+              linewidth = 0.5
+            )
+          )
+        )
       }
       ref_lines
     } +
@@ -524,7 +540,7 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
     dplyr::mutate(
       dplyr::across(
         dplyr::where(is.numeric),
-        ~scales::comma(round(., 2), accuracy = 0.01)
+        ~ scales::comma(round(., 2), accuracy = 0.01)
       )
     )
 
@@ -563,4 +579,3 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
     class = "display compact"
   )
 }
-
