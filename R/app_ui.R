@@ -257,8 +257,7 @@ app_ui <- function(request) {
           ),
           shiny::div(
             class = "help-text",
-            # Add description content here
-            ""
+            "The bars show scores for each Planet sector for the selected country, its regional group, and income groups. A higher score indicates better performance and shows how the selected country compares with these groups. The scores are calculated using a set of indicators for each sector."
           )
         ),
         # Description section for Indicators tab
@@ -271,8 +270,7 @@ app_ui <- function(request) {
           ),
           shiny::div(
             class = "help-text",
-            # Add description content here
-            ""
+            "The bars show scores for each indicator for the selected country, its regional group, and income groups. A higher score indicates better performance and shows how the selected country compares with these groups. For indicators that represent harmful outcomes, the bar values are reversed so that a higher score still reflects better performance."
           )
         )
       ),
@@ -281,7 +279,7 @@ app_ui <- function(request) {
         shiny::tabsetPanel(
           id = "tabs",
           shiny::tabPanel(
-            "Subcategory Aggregates",
+            "Sectors",
             value = "tab_2x2",
             shiny::div(
               style = paste0(
