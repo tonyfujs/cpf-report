@@ -345,8 +345,31 @@ plot_indicator_bars_three_groups <- function(
       fill_key = group_type
     )
 
-  # --- Fixed y-scale in [-1, 1] ----------------------------------------------
-  y_limits <- c(-1, 1)
+
+  # --- Adaptive y-scale: zoom to data range, reference lines at [-1, 1] ------
+  score_vals <- d$score[is.finite(d$score)]
+  if (length(score_vals) > 0) {
+    data_min <- min(score_vals)
+    data_max <- max(score_vals)
+    # Add 20% padding beyond the data range so bars don't touch the edges
+    data_range <- max(data_max - data_min, 0.2)
+    pad <- data_range * 0.25
+    y_lo <- max(-1, data_min - pad)
+    y_hi <- min(1, data_max + pad)
+    # Ensure we always show at least zero
+    y_lo <- min(y_lo, 0)
+    y_hi <- max(y_hi, 0)
+    # Ensure a meaningful minimum range so bars aren't overly exaggerated
+    if ((y_hi - y_lo) < 0.4) {
+      mid <- (y_lo + y_hi) / 2
+      y_lo <- max(-1, mid - 0.2)
+      y_hi <- min(1, mid + 0.2)
+    }
+  } else {
+    y_lo <- -1
+    y_hi <- 1
+  }
+  y_limits <- c(y_lo, y_hi)
 
   fill_vals <- c(
     "country" = country_fill,
@@ -359,6 +382,23 @@ plot_indicator_bars_three_groups <- function(
     d,
     ggplot2::aes(x = indicator_f, y = score_display, fill = fill_key)
   ) +
+    # Reference lines at theoretical bounds (shown when within visible range)
+    {
+      ref_lines <- list()
+      if (y_lo <= -1) {
+        ref_lines <- c(ref_lines, list(
+          ggplot2::geom_hline(yintercept = -1, linetype = "dashed",
+                              color = cpf_palette$neutral_mid, linewidth = 0.3)
+        ))
+      }
+      if (y_hi >= 1) {
+        ref_lines <- c(ref_lines, list(
+          ggplot2::geom_hline(yintercept = 1, linetype = "dashed",
+                              color = cpf_palette$neutral_mid, linewidth = 0.3)
+        ))
+      }
+      ref_lines
+    } +
     ggiraph::geom_col_interactive(
       ggplot2::aes(
         tooltip = tooltip,
@@ -395,8 +435,8 @@ plot_indicator_bars_three_groups <- function(
     ) +
     ggplot2::scale_y_continuous(
       limits = y_limits,
-      breaks = seq(-1, 1, by = 0.5),
-      labels = NULL,
+      breaks = seq(-1, 1, by = 0.25),
+      labels = scales::label_number(accuracy = 0.01),
       expand = ggplot2::expansion(mult = c(0.02, 0.06))
     ) +
     ggplot2::labs(
@@ -415,7 +455,7 @@ plot_indicator_bars_three_groups <- function(
   ggiraph::girafe(
     ggobj = p,
     width_svg = plot_width_px / 96,
-    height_svg = 450 / 96,
+    height_svg = 600 / 96,
     options = list(
       ggiraph::opts_tooltip(
         css = paste0(
