@@ -209,7 +209,7 @@ app_ui <- function(request) {
     ),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
-        width = 2,
+        width = 3,
         class = "sidebar",
         # Country dropdown rendered from server with data from countries pin
         shiny::uiOutput("country_selector_ui"),
@@ -231,13 +231,41 @@ app_ui <- function(request) {
             selected = "Agriculture"
           ),
           shiny::helpText(
-            "Choose a subcategory to view country vs income group and region comparisons."
+            "Choose a subcategory to view its indicators."
           ),
           shiny::actionButton(
             inputId = "toggle_data_drawer",
             label = "View Data",
             class = "btn btn-primary",
             style = "width: 100%;"
+          )
+        ),
+        # Description section for Subcategory Aggregates tab
+        shiny::conditionalPanel(
+          condition = "input.tabs == 'tab_2x2'",
+          shiny::hr(),
+          shiny::tags$label(
+            class = "sidebar-label",
+            "About this view"
+          ),
+          shiny::div(
+            class = "help-text",
+            # Add description content here
+            ""
+          )
+        ),
+        # Description section for Indicators tab
+        shiny::conditionalPanel(
+          condition = "input.tabs == 'tab_indicators'",
+          shiny::hr(),
+          shiny::tags$label(
+            class = "sidebar-label",
+            "About this view"
+          ),
+          shiny::div(
+            class = "help-text",
+            # Add description content here
+            ""
           )
         )
       ),
