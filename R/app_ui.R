@@ -213,7 +213,10 @@ app_ui <- function(request) {
         class = "sidebar",
         # Country dropdown rendered from server with data from countries pin
         shiny::uiOutput("country_selector_ui"),
-        shiny::hr(),
+        shiny::conditionalPanel(
+          condition = "input.tabs == 'tab_indicators'",
+          shiny::hr()
+        ),
         # Controls for the second tab (hidden on 2x2 tab)
         shiny::conditionalPanel(
           condition = "input.tabs == 'tab_indicators'",
