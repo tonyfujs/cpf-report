@@ -15,3 +15,23 @@ COUNTRY_CODE_TO_TABLES_API <- list(
   ROU = "ROM", # Romania
   TLS = "TMP" # Timor-Leste
 )
+
+# Indicator ordering per sector
+# Defines the display order for indicators in tables and plots.
+# Missing indicators are automatically skipped.
+# Format: named list where each name is a sector, each value is a character vector of indicator names.
+INDICATOR_ORDER <- list(
+  Environment = c(
+    "Forest area (% of land area)",
+    "Tree cover loss",
+    "Hectares of key ecosystems (globally)",
+    "Deforestation (Our World in Data)",
+    "Percentage of people exposed to hazardous air quality",
+    "Percentage of terrestrial and aquatic areas that are protected",
+    "Marine protected areas (% of territorial waters)",
+    "Ocean Health Global Index Scores"
+  ),
+  Agriculture = c(),     # Empty: use natural order
+  Water = c(),           # Empty: use natural order
+  `Climate change` = c() # Empty: use natural order
+)

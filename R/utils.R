@@ -372,6 +372,41 @@ available_groups_from_api <- function(api_data) {
   sort(unique(sub("^mean_pr_", "", grp)))
 }
 
+# Apply canonical indicator ordering per sector
+# Filters to only indicators in the INDICATOR_ORDER list for the given sector,
+# reorders them, and appends any unlisted indicators at the end.
+# If no custom order exists for the sector, returns data unchanged.
+#' @keywords internal
+apply_indicator_ordering <- function(data, sector) {
+  if (!"indicator" %in% names(data)) {
+    return(data)
+  }
+
+  # Get the custom ordering for this sector (if it exists)
+  custom_order <- INDICATOR_ORDER[[sector]]
+  
+  # If no custom order defined or it's empty, return data unchanged
+  if (is.null(custom_order) || length(custom_order) == 0) {
+    return(data)
+  }
+
+  # Filter to indicators present in data
+  available <- unique(data$indicator)
+  ordered_available <- intersect(custom_order, available)
+  unlisted_available <- setdiff(available, custom_order)
+
+  # Combine: ordered first, then unlisted at the end
+  final_order <- c(ordered_available, unlisted_available)
+
+  # Filter data to include only indicators in final_order, then reorder
+  data |>
+    dplyr::filter(.data$indicator %in% final_order) |>
+    dplyr::mutate(
+      indicator = factor(.data$indicator, levels = final_order)
+    ) |>
+    dplyr::arrange(.data$indicator)
+}
+
 # --- Inputs for your plotting functions ---------------------------------------
 
 # 1) Country vs groups (6 bars): HIC, UMI, LMI, LIC, LCN (if present), <country>

@@ -345,10 +345,23 @@ plot_indicator_bars_three_groups <- function(
           paste0("Region\n(", reg_code, ")")
         )
       ),
-      indicator_display = stringr::str_wrap(indicator, width = wrap_width),
+      indicator_display = stringr::str_wrap(indicator, width = wrap_width)
+    )
+
+  # Preserve the original indicator order from the factor when creating indicator_f
+  # by using the original factor levels
+  indicator_levels <- if (is.factor(d$indicator)) {
+    levels(d$indicator)
+  } else {
+    unique(d$indicator)
+  }
+  indicator_display_levels <- unique(d$indicator_display[match(indicator_levels, d$indicator)])
+
+  d <- d %>%
+    dplyr::mutate(
       indicator_f = factor(
         indicator_display,
-        levels = unique(indicator_display)
+        levels = indicator_display_levels
       ),
       fill_key = group_type
     )

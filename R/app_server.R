@@ -160,7 +160,9 @@ app_server <- function(
       sector = sector,
       country_code = iso3,
       countries_df = countries_data
-    )
+    ) |>
+      # Apply canonical indicator ordering for this sector
+      apply_indicator_ordering(sector = sector)
   })
 
   # Render indicator plot using percentile data extracted from unified table
