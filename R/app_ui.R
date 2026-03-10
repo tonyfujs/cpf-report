@@ -16,7 +16,7 @@ app_ui <- function(request) {
           font-weight: 600;
           color: #002244;
           font-size: 15px;
-          margin-top: 12px;
+          margin-top: 6px;
           margin-bottom: 6px;
         }
         
@@ -124,8 +124,8 @@ app_ui <- function(request) {
         .page-header {
           background: linear-gradient(135deg, #002244 0%, #1E4D8C 100%);
           color: white;
-          padding: 16px 20px;
-          margin: 0 -12px 20px -12px;
+          padding: 10px 20px;
+          margin: 0 -12px 6px -12px;
           border-bottom: 4px solid #4A90D9;
           box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
@@ -198,7 +198,7 @@ app_ui <- function(request) {
         .sidebar hr {
           border: none;
           border-top: 1px solid #d0d0d0;
-          margin: 16px 0;
+          margin: 12px 0;
         }
       "))
     ),
