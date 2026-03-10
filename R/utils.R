@@ -13,6 +13,33 @@ suppressPackageStartupMessages({
   library(pins)
 })
 
+# --- Country code normalization -----------------------------------------------
+
+#' Map standard ISO3 code to tables API code
+#'
+#' @description
+#' Converts a standard ISO3 country code (what users select in the dropdown)
+#' to the code used in the tables API response. Uses the `COUNTRY_CODE_TO_TABLES_API`
+#' dictionary from `constants.R` to handle API discrepancies.
+#'
+#' @param iso3_code Character, standard ISO3 code (e.g., "ROU")
+#'
+#' @return Character, the corresponding tables API code (e.g., "ROM" if mapped, 
+#'   otherwise returns the original code unchanged)
+#'
+#' @keywords internal
+#' @examples
+#' iso3_to_tables_api_code("ROU")  # Returns "ROM"
+#' iso3_to_tables_api_code("USA")  # Returns "USA" (no mapping needed)
+#'
+iso3_to_tables_api_code <- function(iso3_code) {
+  if (iso3_code %in% names(COUNTRY_CODE_TO_TABLES_API)) {
+    COUNTRY_CODE_TO_TABLES_API[[iso3_code]]
+  } else {
+    iso3_code
+  }
+}
+
 # --- Fetch JSON from the CPF API ----------------------------------------------
 
 #' Determine CPF API base URL based on environment variable
