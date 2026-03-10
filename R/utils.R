@@ -24,7 +24,7 @@ suppressPackageStartupMessages({
 #'
 #' @param iso3_code Character, standard ISO3 code (e.g., "ROU")
 #'
-#' @return Character, the corresponding tables API code (e.g., "ROM" if mapped, 
+#' @return Character, the corresponding tables API code (e.g., "ROM" if mapped,
 #'   otherwise returns the original code unchanged)
 #'
 #' @keywords internal
@@ -55,7 +55,7 @@ iso3_to_tables_api_code <- function(iso3_code) {
 #' @export
 get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE")) {
   use_dev_bool <- tolower(as.character(use_dev)) %in% c("true", "1", "yes")
-  
+
   if (use_dev_bool) {
     "https://datanalytics-int.worldbank.org/dev-cpf-api"
   } else {
@@ -74,14 +74,14 @@ get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE")) {
 #' @return parsed JSON (list/data frames), with elements like $tables, $bar_chart, ...
 #' @export
 fetch_cpf_api_data <- function(
-    country_code,
-    benchmark   = c("income_group", "region"),
-    base_url    = get_cpf_base_url(),
-    api_key     = Sys.getenv("CONNECT_API_KEY"),
-    auth_scheme = c("Key", "Bearer"),
-    timeout_sec = 20
+  country_code,
+  benchmark = c("income_group", "region"),
+  base_url = get_cpf_base_url(),
+  api_key = Sys.getenv("CONNECT_API_KEY"),
+  auth_scheme = c("Key", "Bearer"),
+  timeout_sec = 20
 ) {
-  benchmark   <- match.arg(benchmark)
+  benchmark <- match.arg(benchmark)
   auth_scheme <- match.arg(auth_scheme)
 
   if (!nzchar(api_key)) {
@@ -105,9 +105,15 @@ fetch_cpf_api_data <- function(
   # Perform and parse JSON
   resp <- req_perform(req)
   if (resp_status(resp) >= 400) {
-    body_txt <- tryCatch(resp_body_string(resp), error = function(e) "<no body>")
-    stop(sprintf("CPF API error: HTTP %s\nURL: %s\nBody: %s",
-                 resp_status(resp), req$url, body_txt))
+    body_txt <- tryCatch(resp_body_string(resp), error = function(e) {
+      "<no body>"
+    })
+    stop(sprintf(
+      "CPF API error: HTTP %s\nURL: %s\nBody: %s",
+      resp_status(resp),
+      req$url,
+      body_txt
+    ))
   }
 
   resp_body_json(resp, simplifyVector = TRUE)
@@ -131,10 +137,10 @@ fetch_cpf_api_data <- function(
 #'
 #' @export
 get_regions_master <- function(
-    base_url    = get_cpf_base_url(),
-    api_key     = Sys.getenv("CONNECT_API_KEY"),
-    auth_scheme = c("Key", "Bearer"),
-    timeout_sec = 20
+  base_url = get_cpf_base_url(),
+  api_key = Sys.getenv("CONNECT_API_KEY"),
+  auth_scheme = c("Key", "Bearer"),
+  timeout_sec = 20
 ) {
   auth_scheme <- match.arg(auth_scheme)
 
@@ -153,10 +159,14 @@ get_regions_master <- function(
 
   resp <- httr2::req_perform(req)
   if (httr2::resp_status(resp) >= 400) {
-    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) "<no body>")
+    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
+      "<no body>"
+    })
     stop(sprintf(
       "CPF API error fetching /regions: HTTP %s\nURL: %s\nBody: %s",
-      httr2::resp_status(resp), req$url, body_txt
+      httr2::resp_status(resp),
+      req$url,
+      body_txt
     ))
   }
 
@@ -182,10 +192,10 @@ get_regions_master <- function(
 #'
 #' @export
 get_indicators_master <- function(
-    base_url    = get_cpf_base_url(),
-    api_key     = Sys.getenv("CONNECT_API_KEY"),
-    auth_scheme = c("Key", "Bearer"),
-    timeout_sec = 20
+  base_url = get_cpf_base_url(),
+  api_key = Sys.getenv("CONNECT_API_KEY"),
+  auth_scheme = c("Key", "Bearer"),
+  timeout_sec = 20
 ) {
   auth_scheme <- match.arg(auth_scheme)
 
@@ -204,10 +214,14 @@ get_indicators_master <- function(
 
   resp <- httr2::req_perform(req)
   if (httr2::resp_status(resp) >= 400) {
-    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) "<no body>")
+    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
+      "<no body>"
+    })
     stop(sprintf(
       "CPF API error fetching /indicators: HTTP %s\nURL: %s\nBody: %s",
-      httr2::resp_status(resp), req$url, body_txt
+      httr2::resp_status(resp),
+      req$url,
+      body_txt
     ))
   }
 
@@ -229,13 +243,14 @@ get_board <- function() {
 #' @param pin_name character
 #' @return tibble with country metadata (excludes regional/income aggregates)
 read_countries_pin <- function(
-    board = NULL,
-    pin_name = "jwalzergoldfeld/WBG_Countries") {
+  board = NULL,
+  pin_name = "jwalzergoldfeld/WBG_Countries"
+) {
   if (is.null(board)) {
     board <- get_board()
   }
   df <- pins::pin_read(board, pin_name)
-  
+
   # Filter to only actual countries: exclude aggregates by checking that
   # income level ID is not NA and region ID is not NA
   df %>%
@@ -258,18 +273,18 @@ get_country_income_level <- function(country_code, countries_df = NULL) {
   if (is.null(countries_df)) {
     countries_df <- read_countries_pin()
   }
-  
+
   country_code <- toupper(country_code)
-  
+
   row <- countries_df %>%
     filter(toupper(id) == !!country_code) %>%
     slice(1)
-  
+
   if (nrow(row) == 0) {
     warning("Country code '", country_code, "' not found in WBG_Countries pin")
     return(NA_character_)
   }
-  
+
   row$incomeLevel.id[[1]]
 }
 
@@ -310,8 +325,11 @@ get_country_income_level <- function(country_code, countries_df = NULL) {
 #'
 #' @export
 transform_percentile_by_polarity <- function(percentile_rank, direction) {
-  direction <- match.arg(direction, choices = c("higher_is_better", "lower_is_better"))
-  
+  direction <- match.arg(
+    direction,
+    choices = c("higher_is_better", "lower_is_better")
+  )
+
   if (direction == "higher_is_better") {
     # Keep 0-1 scale as-is: positive bars stretch upward
     return(percentile_rank)
@@ -327,7 +345,9 @@ transform_percentile_by_polarity <- function(percentile_rank, direction) {
 # Returns a named character vector for fast lookup
 .build_direction_lookup <- function(graphs) {
   gr <- tibble::as_tibble(graphs %||% tibble())
-  if (!nrow(gr)) return(setNames(character(0), character(0)))
+  if (!nrow(gr)) {
+    return(setNames(character(0), character(0)))
+  }
   setNames(gr$direction, gr$indicator_short)
 }
 
@@ -344,7 +364,9 @@ transform_percentile_by_polarity <- function(percentile_rank, direction) {
 #' @export
 available_groups_from_api <- function(api_data) {
   bc <- tibble::as_tibble(api_data$bar_chart %||% tibble())
-  if (!nrow(bc)) return(character(0))
+  if (!nrow(bc)) {
+    return(character(0))
+  }
   cols <- names(bc)
   grp <- grep("^mean_pr_", cols, value = TRUE)
   sort(unique(sub("^mean_pr_", "", grp)))
@@ -355,11 +377,13 @@ available_groups_from_api <- function(api_data) {
 # 1) Country vs groups (6 bars): HIC, UMI, LMI, LIC, LCN (if present), <country>
 # Prefer sector means when present; fallback to indicator-level averaging
 #' @export
-prep_bar_input_country_vs_groups <- function(api_data,
-                                             sector,
-                                             country_code,
-                                             include_groups = c("HIC", "UMI", "LMI", "LIC", "LCN"),
-                                             prefer_sector_means = TRUE) {
+prep_bar_input_country_vs_groups <- function(
+  api_data,
+  sector,
+  country_code,
+  include_groups = c("HIC", "UMI", "LMI", "LIC", "LCN"),
+  prefer_sector_means = TRUE
+) {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
 
@@ -381,17 +405,17 @@ prep_bar_input_country_vs_groups <- function(api_data,
           lapply(mean_pr_cols, function(col) row[[col]] %||% NA_real_),
           sub("^mean_pr_", "", mean_pr_cols)
         )
-        
+
         # Add country percentile rank
         vals_list[["COUNTRY"]] <- row$country_pr %||% NA_real_
-        
+
         vals <- unlist(vals_list, use.names = TRUE)
         vals <- .scale_0_100_to_0_1_if_needed(vals)
 
         group_names <- intersect(include_groups, names(vals))
         out <- tibble::tibble(
-          name       = c(group_names, iso3),
-          value      = c(unname(vals[group_names]), vals[["COUNTRY"]]),
+          name = c(group_names, iso3),
+          value = c(unname(vals[group_names]), vals[["COUNTRY"]]),
           is_country = c(rep(FALSE, length(group_names)), TRUE)
         )
         return(out)
@@ -400,7 +424,10 @@ prep_bar_input_country_vs_groups <- function(api_data,
   }
 
   # If no sector means available, return empty/error
-  stop("bar_chart_sector_means is not present in API response for sector: ", sector)
+  stop(
+    "bar_chart_sector_means is not present in API response for sector: ",
+    sector
+  )
 }
 
 # 2) Indicators from bar_chart array: use percentile ranks instead of raw values
@@ -409,11 +436,13 @@ prep_bar_input_country_vs_groups <- function(api_data,
 # Applies polarity transformation: higher_is_better -> 0-1, lower_is_better -> 0 to -1
 # Used for the Indicators tab visualization
 #' @export
-prep_indicator_wide_from_tables <- function(api_data,
-                                             sector,
-                                             country_code,
-                                             group_label = "group_benchmark",
-                                             countries_df = NULL) {
+prep_indicator_wide_from_tables <- function(
+  api_data,
+  sector,
+  country_code,
+  group_label = "group_benchmark",
+  countries_df = NULL
+) {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
 
@@ -426,11 +455,15 @@ prep_indicator_wide_from_tables <- function(api_data,
   if (group_label == "income_group") {
     # Get the country's income level from the countries pin
     country_income <- get_country_income_level(iso3, countries_df)
-    
+
     if (is.na(country_income)) {
-      stop("Country '", iso3, "' not found in WBG_Countries pin or has no income level.")
+      stop(
+        "Country '",
+        iso3,
+        "' not found in WBG_Countries pin or has no income level."
+      )
     }
-    
+
     # Map pin income codes (HIC, UMC, LMC, LIC) to API codes (HIC, UMI, LMI, LIC)
     # Note: pin uses UMC/LMC, API uses UMI/LMI
     income_mapping <- c(
@@ -441,19 +474,30 @@ prep_indicator_wide_from_tables <- function(api_data,
       "UMI" = "UMI",
       "LMI" = "LMI"
     )
-    
+
     # Get the mapped code
     group_code <- income_mapping[country_income]
-    
+
     if (is.na(group_code)) {
-      stop("Country income level '", country_income, "' not recognized in mapping.")
+      stop(
+        "Country income level '",
+        country_income,
+        "' not recognized in mapping."
+      )
     }
-    
+
     # Verify the mapped group is available in bar_chart
     group_col <- paste0("mean_pr_", group_code)
     if (!group_col %in% names(bc)) {
-      stop("Mapped income group '", group_code, "' not available in bar_chart. Available: ",
-           paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
+      stop(
+        "Mapped income group '",
+        group_code,
+        "' not available in bar_chart. Available: ",
+        paste(
+          gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]),
+          collapse = ", "
+        )
+      )
     }
   } else if (group_label == "region") {
     # Extract the region code from bar_chart: it's the one mean_pr_* column
@@ -462,12 +506,14 @@ prep_indicator_wide_from_tables <- function(api_data,
     income_codes <- c("HIC", "UMI", "LMI", "LIC")
     mean_pr_income <- paste0("mean_pr_", income_codes)
     region_cols <- setdiff(all_mean_pr_cols, mean_pr_income)
-    
+
     if (length(region_cols) == 0) {
-      stop("No region column found in bar_chart. Available: ",
-           paste(gsub("^mean_pr_", "", all_mean_pr_cols), collapse = ", "))
+      stop(
+        "No region column found in bar_chart. Available: ",
+        paste(gsub("^mean_pr_", "", all_mean_pr_cols), collapse = ", ")
+      )
     }
-    
+
     # Use the first (typically only) region column
     group_col <- region_cols[1]
     group_code <- sub("^mean_pr_", "", group_col)
@@ -478,8 +524,15 @@ prep_indicator_wide_from_tables <- function(api_data,
 
   group_col <- paste0("mean_pr_", group_code)
   if (!group_col %in% names(bc)) {
-    stop("Requested group code '", group_code, "' not available. Columns present: ",
-         paste(gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]), collapse = ", "))
+    stop(
+      "Requested group code '",
+      group_code,
+      "' not available. Columns present: ",
+      paste(
+        gsub("^mean_pr_", "", names(bc)[grepl("^mean_pr_", names(bc))]),
+        collapse = ", "
+      )
+    )
   }
 
   # Extract graphs data with direction info
@@ -504,8 +557,10 @@ prep_indicator_wide_from_tables <- function(api_data,
     {
       missing_dirs <- filter(., is.na(direction))
       if (nrow(missing_dirs) > 0) {
-        warning("Removed indicators missing direction info from graphs: ",
-                paste(unique(missing_dirs$indicator_short), collapse = ", "))
+        warning(
+          "Removed indicators missing direction info from graphs: ",
+          paste(unique(missing_dirs$indicator_short), collapse = ", ")
+        )
       }
       filter(., !is.na(direction))
     } %>%
@@ -534,100 +589,139 @@ prep_indicator_wide_from_tables <- function(api_data,
 # Used for the merged indicators tab visualization with three bars per indicator
 # AND the raw values table display alongside the plot
 #' @export
-prep_indicator_wide_merged_three_groups <- function(api_data_income,
-                                                     api_data_region,
-                                                     sector,
-                                                     country_code,
-                                                     countries_df = NULL) {
+prep_indicator_wide_merged_three_groups <- function(
+  api_data_income,
+  api_data_region,
+  sector,
+  country_code,
+  countries_df = NULL
+) {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
-  
+
   # Get country's income code for mapping
   country_income <- get_country_income_level(iso3, countries_df)
   if (!is.na(country_income)) {
-    income_mapping <- c("HIC" = "HIC", "UMC" = "UMI", "LMC" = "LMI", "LIC" = "LIC", "UMI" = "UMI", "LMI" = "LMI")
+    income_mapping <- c(
+      "HIC" = "HIC",
+      "UMC" = "UMI",
+      "LMC" = "LMI",
+      "LIC" = "LIC",
+      "UMI" = "UMI",
+      "LMI" = "LMI"
+    )
     income_code <- income_mapping[country_income] %||% NA_character_
   } else {
     income_code <- NA_character_
   }
-  
+
   # Extract region code from region API
-  all_mean_pr_cols <- grep("^mean_pr_", names(api_data_region$bar_chart %||% list()), value = TRUE)
+  all_mean_pr_cols <- grep(
+    "^mean_pr_",
+    names(api_data_region$bar_chart %||% list()),
+    value = TRUE
+  )
   income_codes <- c("HIC", "UMI", "LMI", "LIC")
   mean_pr_income <- paste0("mean_pr_", income_codes)
   region_cols <- setdiff(all_mean_pr_cols, mean_pr_income)
-  region_code <- if (length(region_cols) > 0) sub("^mean_pr_", "", region_cols[1]) else NA_character_
-  
+  region_code <- if (length(region_cols) > 0) {
+    sub("^mean_pr_", "", region_cols[1])
+  } else {
+    NA_character_
+  }
+
   # ===== RAW VALUES (from tables array) =====
-  
+
   # Extract and filter tables from income_group API
   tables_income <- tibble::as_tibble(api_data_income$tables %||% tibble()) %>%
     mutate(.sector_key = .norm_sector(sector)) %>%
     filter(.sector_key == !!sector_key) %>%
     select(indicator_full, indicator_short, country_value, group_mean_value)
-  
+
   # Extract and filter tables from region API
   tables_region <- tibble::as_tibble(api_data_region$tables %||% tibble()) %>%
     mutate(.sector_key = .norm_sector(sector)) %>%
     filter(.sector_key == !!sector_key) %>%
     select(indicator_full, indicator_short, group_mean_value) %>%
     rename(region_value_raw = group_mean_value)
-  
+
   # Merge raw values: inner join on indicator_short
   df_raw <- tables_income %>%
-    rename(country_value_raw = country_value, income_group_value_raw = group_mean_value) %>%
+    rename(
+      country_value_raw = country_value,
+      income_group_value_raw = group_mean_value
+    ) %>%
     inner_join(
       tables_region %>% select(indicator_short, region_value_raw),
       by = "indicator_short"
     )
-  
+
   # ===== PERCENTILE VALUES (from bar_chart array) =====
-  
+
   # Get income group percentile data
   df_income_pct <- prep_indicator_wide_from_tables(
-    api_data         = api_data_income,
-    sector           = sector,
-    country_code     = iso3,
-    group_label      = "income_group",
-    countries_df     = countries_df
+    api_data = api_data_income,
+    sector = sector,
+    country_code = iso3,
+    group_label = "income_group",
+    countries_df = countries_df
   )
-  
+
   # Get region percentile data
   df_region_pct <- prep_indicator_wide_from_tables(
-    api_data         = api_data_region,
-    sector           = sector,
-    country_code     = iso3,
-    group_label      = "region",
-    countries_df     = countries_df
+    api_data = api_data_region,
+    sector = sector,
+    country_code = iso3,
+    group_label = "region",
+    countries_df = countries_df
   )
-  
+
   # Merge percentile values: left join from income (ensures we have all indicators)
   df_pct <- df_income_pct %>%
     rename(income_group_code = group_code) %>%
     left_join(
-      df_region_pct %>% 
+      df_region_pct %>%
         rename(region_code = group_code) %>%
         select(indicator, region, region_code),
       by = "indicator"
     ) %>%
-    select(indicator, country, income_group, income_group_code, region, region_code) %>%
+    select(
+      indicator,
+      country,
+      income_group,
+      income_group_code,
+      region,
+      region_code
+    ) %>%
     rename(
       indicator_full = indicator,
       country_value_pct = country,
       income_group_value_pct = income_group,
       region_value_pct = region
     )
-  
+
   # ===== MERGE RAW + PERCENTILE =====
   # Merge on indicator_full with left join from percentile data: keep all indicators
   # present in bar_chart (plot data). Raw values from tables are optional.
   # This prevents table-only indicators from polluting the result.
   d <- df_pct %>%
-    select(indicator_full, country_value_pct, income_group_value_pct, 
-           income_group_code, region_value_pct, region_code) %>%
+    select(
+      indicator_full,
+      country_value_pct,
+      income_group_value_pct,
+      income_group_code,
+      region_value_pct,
+      region_code
+    ) %>%
     left_join(
-      df_raw %>% select(indicator_full, indicator_short, country_value_raw, 
-                        income_group_value_raw, region_value_raw),
+      df_raw %>%
+        select(
+          indicator_full,
+          indicator_short,
+          country_value_raw,
+          income_group_value_raw,
+          region_value_raw
+        ),
       by = "indicator_full"
     ) %>%
     select(
@@ -680,5 +774,3 @@ extract_data_for_table <- function(df_unified) {
       region_value = region_value_raw
     )
 }
-
-

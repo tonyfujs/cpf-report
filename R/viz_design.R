@@ -31,31 +31,31 @@
 #' @export
 cpf_palette <- list(
   # ── Role colours ─────────────────────────────────
-  country     = "#a32c1fff",   # country highlight bar (red)
-  region      = "#8e8891ff",   # region benchmark (grey)
-  fallback    = "#A0CBE8",   # fallback for unknown subcategory (light blue)
+  country = "#a32c1fff", # country highlight bar (red)
+  region = "#8e8891ff", # region benchmark (grey)
+  fallback = "#A0CBE8", # fallback for unknown subcategory (light blue)
 
   # ── Sector colours ────────────────────────────────
-  agriculture     = "#5DA5DA",   # green
-  water           = "#5DA5DA",   # blue
-  environment     = "#5DA5DA",   # yellow-gold
-  climate_change  = "#5DA5DA",   # orange
+  agriculture = "#5DA5DA", # green
+  water = "#5DA5DA", # blue
+  environment = "#5DA5DA", # yellow-gold
+  climate_change = "#5DA5DA", # orange
 
   # ── Sequential / neutral tones ───────────────────
-  neutral_light   = "#F5F5F5",
-  neutral_mid     = "#BDBDBD",
-  neutral_dark    = "#616161",
+  neutral_light = "#F5F5F5",
+  neutral_mid = "#BDBDBD",
+  neutral_dark = "#616161",
 
   # ── World Bank brand blues ────────────────────────
-  wb_blue_dark    = "#002244",
-  wb_blue_mid     = "#1E4D8C",
-  wb_blue_light   = "#4A90D9",
+  wb_blue_dark = "#002244",
+  wb_blue_mid = "#1E4D8C",
+  wb_blue_light = "#4A90D9",
 
   # ── Accent / alert colours ────────────────────────
-  positive        = "#27AE60",   # good performance
-  negative        = "#C0392B",   # poor performance
-  warning         = "#F39C12",   # caution
-  missing         = "#95A5A6"    # N/A / no data (grey)
+  positive = "#27AE60", # good performance
+  negative = "#C0392B", # poor performance
+  warning = "#F39C12", # caution
+  missing = "#95A5A6" # N/A / no data (grey)
 )
 
 
@@ -72,9 +72,9 @@ cpf_palette <- list(
 #'
 #' @export
 cpf_subcategory_colors <- c(
-  "Agriculture"   = cpf_palette$agriculture,
-  "Water"         = cpf_palette$water,
-  "Environment"   = cpf_palette$environment,
+  "Agriculture" = cpf_palette$agriculture,
+  "Water" = cpf_palette$water,
+  "Environment" = cpf_palette$environment,
   "Climate Change" = cpf_palette$climate_change
 )
 
@@ -102,17 +102,27 @@ cpf_subcategory_colors <- c(
 #'
 #' @export
 cpf_theme <- function(
-  base_size        = 12,
-  title_size       = NULL,
-  legend_position  = "right",
-  grid             = c("y", "xy", "none"),
-  axis_text_angle  = 0
+  base_size = 12,
+  title_size = NULL,
+  legend_position = "right",
+  grid = c("y", "xy", "none"),
+  axis_text_angle = 0
 ) {
   grid <- match.arg(grid)
-  if (is.null(title_size)) title_size <- round(base_size * 1.35)
+  if (is.null(title_size)) {
+    title_size <- round(base_size * 1.35)
+  }
 
-  major_x <- if (grid == "xy") ggplot2::element_line(colour = "#E0E0E0", linewidth = 0.4) else ggplot2::element_blank()
-  major_y <- if (grid == "none") ggplot2::element_blank() else ggplot2::element_line(colour = "#E0E0E0", linewidth = 0.4)
+  major_x <- if (grid == "xy") {
+    ggplot2::element_line(colour = "#E0E0E0", linewidth = 0.4)
+  } else {
+    ggplot2::element_blank()
+  }
+  major_y <- if (grid == "none") {
+    ggplot2::element_blank()
+  } else {
+    ggplot2::element_line(colour = "#E0E0E0", linewidth = 0.4)
+  }
 
   hjust_x <- if (axis_text_angle > 10) 1 else 0.5
   vjust_x <- if (axis_text_angle > 10) 1 else 0.5
@@ -121,53 +131,66 @@ cpf_theme <- function(
     ggplot2::theme(
       # Title & subtitle
       plot.title = ggplot2::element_text(
-        size   = title_size,
-        face   = "bold",
-        hjust  = 0.5,
+        size = title_size,
+        face = "bold",
+        hjust = 0.5,
         colour = cpf_palette$wb_blue_dark,
         margin = ggplot2::margin(t = 12, b = 8, l = 8, r = 8)
       ),
       plot.subtitle = ggplot2::element_text(
-        size   = base_size * 1.1,
-        hjust  = 0.5,
+        size = base_size * 1.1,
+        hjust = 0.5,
         colour = cpf_palette$neutral_dark,
         margin = ggplot2::margin(b = 12)
       ),
       plot.caption = ggplot2::element_text(
-        size   = base_size * 0.8,
+        size = base_size * 0.8,
         colour = cpf_palette$neutral_mid,
-        hjust  = 1
+        hjust = 1
       ),
       plot.margin = ggplot2::margin(t = 6, r = 12, b = 6, l = 12, unit = "pt"),
       plot.background = ggplot2::element_rect(fill = "white", colour = NA),
 
       # Panel
-      panel.background  = ggplot2::element_rect(fill = "white", colour = NA),
+      panel.background = ggplot2::element_rect(fill = "white", colour = NA),
       panel.grid.major.x = major_x,
       panel.grid.major.y = major_y,
-      panel.grid.minor   = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank(),
 
       # Axes
-      axis.title = ggplot2::element_text(size = base_size * 0.95, colour = cpf_palette$neutral_dark, face = "bold"),
-      axis.text  = ggplot2::element_text(size = base_size * 0.9, colour = cpf_palette$neutral_dark),
+      axis.title = ggplot2::element_text(
+        size = base_size * 0.95,
+        colour = cpf_palette$neutral_dark,
+        face = "bold"
+      ),
+      axis.text = ggplot2::element_text(
+        size = base_size * 0.9,
+        colour = cpf_palette$neutral_dark
+      ),
       axis.text.x = ggplot2::element_text(
-        angle  = axis_text_angle,
-        hjust  = hjust_x,
-        vjust  = vjust_x,
-        size   = base_size * 0.9
+        angle = axis_text_angle,
+        hjust = hjust_x,
+        vjust = vjust_x,
+        size = base_size * 0.9
       ),
       axis.ticks = ggplot2::element_blank(),
 
       # Legend
-      legend.position   = legend_position,
-      legend.title      = ggplot2::element_text(size = base_size * 0.95, face = "bold"),
-      legend.text       = ggplot2::element_text(size = base_size * 0.9),
+      legend.position = legend_position,
+      legend.title = ggplot2::element_text(
+        size = base_size * 0.95,
+        face = "bold"
+      ),
+      legend.text = ggplot2::element_text(size = base_size * 0.9),
       legend.background = ggplot2::element_rect(fill = NA, colour = NA),
-      legend.margin     = ggplot2::margin(l = 8, t = 8, b = 8, r = 8),
+      legend.margin = ggplot2::margin(l = 8, t = 8, b = 8, r = 8),
 
       # Strip (for facets)
-      strip.text       = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
-      strip.background = ggplot2::element_rect(fill = cpf_palette$neutral_light, colour = NA)
+      strip.text = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
+      strip.background = ggplot2::element_rect(
+        fill = cpf_palette$neutral_light,
+        colour = NA
+      )
     )
 }
 
@@ -196,10 +219,12 @@ cpf_theme <- function(
 cpf_scale_fill_sectors <- function(name = NULL, labels = NULL, ...) {
   args <- list(
     values = cpf_subcategory_colors,
-    name   = name,
+    name = name,
     ...
   )
-  if (!is.null(labels)) args$labels <- labels
+  if (!is.null(labels)) {
+    args$labels <- labels
+  }
   do.call(ggplot2::scale_fill_manual, args)
 }
 
@@ -224,7 +249,7 @@ cpf_scale_fill_sectors <- function(name = NULL, labels = NULL, ...) {
 cpf_scale_color_sectors <- function(name = NULL, ...) {
   ggplot2::scale_colour_manual(
     values = cpf_subcategory_colors,
-    name   = name,
+    name = name,
     ...
   )
 }
@@ -251,12 +276,14 @@ cpf_scale_color_sectors <- function(name = NULL, ...) {
 #'
 #' @export
 palette_diverging <- function(
-  n    = 7,
-  low  = "#C0392B",
-  mid  = "#F5F5F5",
+  n = 7,
+  low = "#C0392B",
+  mid = "#F5F5F5",
   high = "#27AE60"
 ) {
-  if (n < 3) stop("`n` must be >= 3 for a diverging palette.")
+  if (n < 3) {
+    stop("`n` must be >= 3 for a diverging palette.")
+  }
   grDevices::colorRampPalette(c(low, mid, high))(n)
 }
 
@@ -278,13 +305,17 @@ palette_diverging <- function(
 #' show_cpf_palette(pal)
 #'
 #' @export
-palette_sequential <- function(sector = "Agriculture", n = 5, light_end = "#F7F7F7") {
+palette_sequential <- function(
+  sector = "Agriculture",
+  n = 5,
+  light_end = "#F7F7F7"
+) {
   sector_map <- c(
-    "agriculture"   = cpf_palette$agriculture,
-    "water"         = cpf_palette$water,
-    "environment"   = cpf_palette$environment,
+    "agriculture" = cpf_palette$agriculture,
+    "water" = cpf_palette$water,
+    "environment" = cpf_palette$environment,
     "climate change" = cpf_palette$climate_change,
-    "wb_blue"       = cpf_palette$wb_blue_mid
+    "wb_blue" = cpf_palette$wb_blue_mid
   )
   key <- tolower(sector)
   dark_end <- sector_map[[key]]
@@ -316,24 +347,28 @@ palette_sequential <- function(sector = "Agriculture", n = 5, light_end = "#F7F7
 palette_categorical <- function(n = 4, include_cpf = TRUE) {
   # Paul Tol Bright — accessible for most colourblindness types
   tol_bright <- c(
-    "#4477AA",  # blue
-    "#EE6677",  # red
-    "#228833",  # green
-    "#CCBB44",  # yellow
-    "#66CCEE",  # cyan
-    "#AA3377",  # purple
-    "#BBBBBB",  # grey
-    "#000000"   # black
+    "#4477AA", # blue
+    "#EE6677", # red
+    "#228833", # green
+    "#CCBB44", # yellow
+    "#66CCEE", # cyan
+    "#AA3377", # purple
+    "#BBBBBB", # grey
+    "#000000" # black
   )
 
   if (include_cpf) {
-    tol_bright[1] <- cpf_palette$country   # red
-    tol_bright[2] <- cpf_palette$region    # purple
+    tol_bright[1] <- cpf_palette$country # red
+    tol_bright[2] <- cpf_palette$region # purple
   }
 
   if (n > length(tol_bright)) {
-    stop("palette_categorical() supports at most ", length(tol_bright), " colours. ",
-         "For more, use palette_diverging() or a continuous ramp.")
+    stop(
+      "palette_categorical() supports at most ",
+      length(tol_bright),
+      " colours. ",
+      "For more, use palette_diverging() or a continuous ramp."
+    )
   }
   tol_bright[seq_len(n)]
 }
@@ -353,10 +388,10 @@ palette_categorical <- function(n = 4, include_cpf = TRUE) {
 #' @export
 palette_income_groups <- function() {
   c(
-    HIC = "#1A6DAF",   # dark blue  — high income
-    UMI = "#5DA5DA",   # mid blue   — upper-middle income
-    LMI = "#9DC6E0",   # light blue — lower-middle income
-    LIC = "#D6EAF8"    # near-white — low income
+    HIC = "#1A6DAF", # dark blue  — high income
+    UMI = "#5DA5DA", # mid blue   — upper-middle income
+    LMI = "#9DC6E0", # light blue — lower-middle income
+    LIC = "#D6EAF8" # near-white — low income
   )
 }
 
@@ -382,47 +417,56 @@ palette_income_groups <- function() {
 show_cpf_palette <- function(
   palette,
   labels = NULL,
-  title  = "Colour Palette"
+  title = "Colour Palette"
 ) {
   n <- length(palette)
-  if (n == 0) stop("palette must have at least one colour.")
+  if (n == 0) {
+    stop("palette must have at least one colour.")
+  }
 
-  hex    <- if (!is.null(names(palette))) names(palette) else as.character(palette)
-  cols   <- as.character(palette)
+  hex <- if (!is.null(names(palette))) names(palette) else as.character(palette)
+  cols <- as.character(palette)
   labels <- if (!is.null(labels)) labels else hex
 
   d <- data.frame(
-    x     = seq_len(n),
+    x = seq_len(n),
     label = labels,
-    hex   = cols,
+    hex = cols,
     stringsAsFactors = FALSE
   )
 
   # Contrast-aware text colour (white on dark, dark on light)
   luminance <- function(hex) {
-    rgb  <- grDevices::col2rgb(hex) / 255
+    rgb <- grDevices::col2rgb(hex) / 255
     0.2126 * rgb[1] + 0.7152 * rgb[2] + 0.0722 * rgb[3]
   }
-  d$text_col <- ifelse(vapply(cols, luminance, numeric(1)) > 0.45, "#222222", "#FFFFFF")
+  d$text_col <- ifelse(
+    vapply(cols, luminance, numeric(1)) > 0.45,
+    "#222222",
+    "#FFFFFF"
+  )
 
   p <- ggplot2::ggplot(d, ggplot2::aes(x = x, y = 1, fill = hex)) +
     ggplot2::geom_tile(width = 0.95, height = 0.85) +
     ggplot2::geom_text(
       ggplot2::aes(label = label, colour = text_col),
-      size  = 3.2,
+      size = 3.2,
       angle = 45,
       hjust = 0.5,
       vjust = 0.5
     ) +
     ggplot2::scale_fill_identity() +
     ggplot2::scale_colour_identity() +
-    ggplot2::scale_x_continuous(breaks = NULL, expand = ggplot2::expansion(add = 0.3)) +
+    ggplot2::scale_x_continuous(
+      breaks = NULL,
+      expand = ggplot2::expansion(add = 0.3)
+    ) +
     ggplot2::scale_y_continuous(breaks = NULL) +
     ggplot2::labs(x = NULL, y = NULL, title = title) +
     cpf_theme(grid = "none", legend_position = "none") +
     ggplot2::theme(
-      axis.text   = ggplot2::element_blank(),
-      axis.ticks  = ggplot2::element_blank(),
+      axis.text = ggplot2::element_blank(),
+      axis.ticks = ggplot2::element_blank(),
       plot.margin = ggplot2::margin(10, 10, 10, 10)
     )
 
@@ -486,7 +530,9 @@ adjust_lightness <- function(hex, amount) {
 
 # Internal: RGB [0,1] → HSL [0,1]
 .rgb_to_hsl <- function(r, g, b) {
-  cmax <- max(r, g, b); cmin <- min(r, g, b); delta <- cmax - cmin
+  cmax <- max(r, g, b)
+  cmin <- min(r, g, b)
+  delta <- cmax - cmin
   l <- (cmax + cmin) / 2
   s <- if (delta == 0) 0 else delta / (1 - abs(2 * l - 1))
   h <- if (delta == 0) {
@@ -542,6 +588,7 @@ contrast_ratio <- function(fg, bg) {
     chan <- ifelse(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
     0.2126 * chan[1] + 0.7152 * chan[2] + 0.0722 * chan[3]
   }
-  l1 <- rel_lum(fg); l2 <- rel_lum(bg)
+  l1 <- rel_lum(fg)
+  l2 <- rel_lum(bg)
   (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
 }

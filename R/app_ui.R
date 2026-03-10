@@ -5,7 +5,8 @@ app_ui <- function(request) {
     shinyjs::useShinyjs(),
     # Custom CSS for enhanced visual polish
     tags$head(
-      tags$style(HTML("
+      tags$style(HTML(
+        "
         /* === Sidebar Styling === */
         .sidebar {
           background-color: #f8f9fa;
@@ -200,7 +201,8 @@ app_ui <- function(request) {
           border-top: 1px solid #d0d0d0;
           margin: 12px 0;
         }
-      "))
+      "
+      ))
     ),
     # Enhanced title panel using custom header
     shiny::div(
@@ -226,8 +228,13 @@ app_ui <- function(request) {
           ),
           shiny::selectInput(
             inputId = "sector_ind",
-            label   = NULL,
-            choices = c("Agriculture", "Climate change", "Environment", "Water"),
+            label = NULL,
+            choices = c(
+              "Agriculture",
+              "Climate change",
+              "Environment",
+              "Water"
+            ),
             selected = "Agriculture"
           ),
           shiny::helpText(
@@ -277,7 +284,11 @@ app_ui <- function(request) {
             "Subcategory Aggregates",
             value = "tab_2x2",
             shiny::div(
-              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"),
+              style = paste0(
+                "min-width: ",
+                PLOT_MIN_WIDTH_PX,
+                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+              ),
               shinycssloaders::withSpinner(
                 shiny::plotOutput("plot_sector_grid", height = "700px"),
                 type = 8,
@@ -290,7 +301,11 @@ app_ui <- function(request) {
             value = "tab_indicators",
             # Full-width plot
             shiny::div(
-              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"),
+              style = paste0(
+                "min-width: ",
+                PLOT_MIN_WIDTH_PX,
+                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+              ),
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput("plot_indicators", height = "600px"),
                 type = 8,

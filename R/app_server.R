@@ -1,8 +1,12 @@
 #' @title App Server
 #' @keywords internal
-app_server <- function(input, output, session,
-                       regions_master    = NULL,
-                       indicators_master = NULL) {
+app_server <- function(
+  input,
+  output,
+  session,
+  regions_master = NULL,
+  indicators_master = NULL
+) {
   # We rely on excel_plots.R for these plotting functions:
   # - plot_bar_chart_comparison_against_groups()
   # - plot_indicator_bars_country_vs_single_group()
@@ -18,7 +22,7 @@ app_server <- function(input, output, session,
   suppressPackageStartupMessages({
     library(dplyr)
     library(ggplot2)
-    library(gridExtra)  # for grid.arrange 2×2
+    library(gridExtra) # for grid.arrange 2×2
   })
 
   # --- Load countries data once at app startup (pin read happens once) -------
@@ -26,8 +30,8 @@ app_server <- function(input, output, session,
   # Sort countries by name for alphabetical dropdown
   countries_sorted <- countries_data[order(countries_data$name), ]
   country_choices <- setNames(
-    countries_sorted$id,        # ISO3 codes as values
-    countries_sorted$name       # Country names as labels
+    countries_sorted$id, # ISO3 codes as values
+    countries_sorted$name # Country names as labels
   )
 
   # --- Render country selector UI (dropdown with country names) ---------------
@@ -75,7 +79,7 @@ app_server <- function(input, output, session,
   api_data_income_r <- shiny::reactive({
     fetch_cpf_api_data(
       country_code = iso3_to_tables_api_code(iso_r()),
-      benchmark    = "income_group"
+      benchmark = "income_group"
       # base_url default used
     )
   })
@@ -83,105 +87,117 @@ app_server <- function(input, output, session,
   api_data_region_r <- shiny::reactive({
     fetch_cpf_api_data(
       country_code = iso3_to_tables_api_code(iso_r()),
-      benchmark    = "region"
+      benchmark = "region"
       # base_url default used
     )
   })
 
   # --- First tab: 2×2 sector grid of comparison bars (income groups only) -----
-  output$plot_sector_grid <- shiny::renderPlot({
-    api_data <- api_data_income_r()
-    iso3     <- iso_r()
+  output$plot_sector_grid <- shiny::renderPlot(
+    {
+      api_data <- api_data_income_r()
+      iso3 <- iso_r()
 
-    sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+      sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
-    plots <- lapply(sectors, function(sec) {
-      # Dynamically determine which groups to include: income codes + region
-      all_groups <- available_groups_from_api(api_data)
-      income_codes <- c("HIC", "UMI", "LMI", "LIC")
-      income_groups <- intersect(income_codes, all_groups)
-      region_groups <- setdiff(all_groups, income_codes)
-      include_groups <- c(income_groups, region_groups)
-      
-      # Get income groups and region from income_group API call
-      bar_data <- prep_bar_input_country_vs_groups(
-        api_data         = api_data,
-        sector           = sec,
-        country_code     = iso3,
-        include_groups   = include_groups,
-        prefer_sector_means = TRUE
+      plots <- lapply(sectors, function(sec) {
+        # Dynamically determine which groups to include: income codes + region
+        all_groups <- available_groups_from_api(api_data)
+        income_codes <- c("HIC", "UMI", "LMI", "LIC")
+        income_groups <- intersect(income_codes, all_groups)
+        region_groups <- setdiff(all_groups, income_codes)
+        include_groups <- c(income_groups, region_groups)
+
+        # Get income groups and region from income_group API call
+        bar_data <- prep_bar_input_country_vs_groups(
+          api_data = api_data,
+          sector = sec,
+          country_code = iso3,
+          include_groups = include_groups,
+          prefer_sector_means = TRUE
+        )
+
+        plot_bar_chart_comparison_against_groups(
+          data = bar_data,
+          subcategory = sec,
+          country_name = iso3,
+          regions_master = regions_master, # Pass master data for region colour coding
+          # You can tweak widths/labels if needed:
+          value_accuracy = 1,
+          reorder = TRUE
+        )
+      })
+
+      # Arrange four plots in 2×2 with enhanced title styling
+      gridExtra::grid.arrange(
+        grobs = plots,
+        ncol = 2,
+        nrow = 2,
+        heights = c(1, 1.1),
+        top = grid::textGrob(
+          paste0(iso3, " vs Income Groups & Region — Subcategory Averages"),
+          gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
+          just = "center",
+          x = 0.5
+        )
       )
-
-      plot_bar_chart_comparison_against_groups(
-        data         = bar_data,
-        subcategory  = sec,
-        country_name = iso3,
-        regions_master = regions_master,  # Pass master data for region colour coding
-        # You can tweak widths/labels if needed:
-        value_accuracy = 1,
-        reorder = TRUE
-      )
-    })
-
-    # Arrange four plots in 2×2 with enhanced title styling
-    gridExtra::grid.arrange(
-      grobs = plots,
-      ncol  = 2,
-      nrow  = 2,
-      heights = c(1, 1.1),
-      top   = grid::textGrob(
-        paste0(iso3, " vs Income Groups & Region — Subcategory Averages"),
-        gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
-        just = "center",
-        x = 0.5
-      )
-    )
-  }, res = 96)
+    },
+    res = 96
+  )
 
   # --- Second tab: indicator benchmarks (country vs income group vs region) ----
   # Call unified data prep once, extract for plot and table as needed
   df_ind_unified <- shiny::reactive({
-    iso3           <- iso_r()
-    sector         <- input$sector_ind %||% "Agriculture"
+    iso3 <- iso_r()
+    sector <- input$sector_ind %||% "Agriculture"
     api_data_income <- api_data_income_r()
     api_data_region <- api_data_region_r()
 
     # Prepare unified table with both raw and percentile values
     prep_indicator_wide_merged_three_groups(
-      api_data_income  = api_data_income,
-      api_data_region  = api_data_region,
-      sector           = sector,
-      country_code     = iso3,
-      countries_df     = countries_data
+      api_data_income = api_data_income,
+      api_data_region = api_data_region,
+      sector = sector,
+      country_code = iso3,
+      countries_df = countries_data
     )
   })
 
   # Render indicator plot using percentile data extracted from unified table
   output$plot_indicators <- ggiraph::renderGirafe({
-    iso3           <- iso_r()
-    sector         <- input$sector_ind %||% "Agriculture"
-    
+    iso3 <- iso_r()
+    sector <- input$sector_ind %||% "Agriculture"
+
     # Extract percentile data for plot
     df_ind_plot <- extract_data_for_plot(df_ind_unified())
 
     # Get the actual rendered plot width from Shiny's clientData
-    plot_width_px <- session$clientData$output_plot_indicators_width %||% PLOT_MIN_WIDTH_PX
+    plot_width_px <- session$clientData$output_plot_indicators_width %||%
+      PLOT_MIN_WIDTH_PX
 
     # Create interactive girafe plot with hover tooltips
     plot_indicator_bars_three_groups(
-      data           = df_ind_plot,
-      subcategory    = sector,
-      country_code   = iso3,
-      bar_width      = 0.70,
-      plot_width_px  = plot_width_px,
-      interactive    = TRUE
+      data = df_ind_plot,
+      subcategory = sector,
+      country_code = iso3,
+      bar_width = 0.70,
+      plot_width_px = plot_width_px,
+      interactive = TRUE
     )
   })
 
   # Render indicator values table using raw data extracted from unified table
-  output$table_indicators <- DT::renderDT({
-    # Extract and format raw values for table display
-    df_ind_table <- extract_data_for_table(df_ind_unified())
-    render_indicator_table_three_groups(df_ind_table, plot_width_px = 400)
-  }, options = list(searching = TRUE, paging = FALSE, info = FALSE, lengthChange = FALSE))
+  output$table_indicators <- DT::renderDT(
+    {
+      # Extract and format raw values for table display
+      df_ind_table <- extract_data_for_table(df_ind_unified())
+      render_indicator_table_three_groups(df_ind_table, plot_width_px = 400)
+    },
+    options = list(
+      searching = TRUE,
+      paging = FALSE,
+      info = FALSE,
+      lengthChange = FALSE
+    )
+  )
 }
