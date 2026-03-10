@@ -124,14 +124,14 @@ app_ui <- function(request) {
         .page-header {
           background: linear-gradient(135deg, #002244 0%, #1E4D8C 100%);
           color: white;
-          padding: 28px 20px;
+          padding: 16px 20px;
           margin: 0 -12px 20px -12px;
           border-bottom: 4px solid #4A90D9;
           box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
         
         .page-header h1 {
-          font-size: 32px;
+          font-size: 28px;
           font-weight: 700;
           margin: 0;
           letter-spacing: -0.5px;
@@ -139,9 +139,9 @@ app_ui <- function(request) {
         
         .page-header small {
           display: block;
-          font-size: 14px;
+          font-size: 12px;
           font-weight: 400;
-          margin-top: 4px;
+          margin-top: 2px;
           opacity: 0.9;
         }
         
@@ -205,18 +205,13 @@ app_ui <- function(request) {
     # Enhanced title panel using custom header
     shiny::div(
       class = "page-header",
-      shiny::h1("Planet Diagnostics"),
-      shiny::tags$small("World Bank CPF Programme — Climate, Planet, Food Indicators")
+      shiny::h1("Planet Diagnostics - World Bank CPF"),
     ),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
         width = 2,
         class = "sidebar",
         # Country dropdown rendered from server with data from countries pin
-        shiny::tags$label(
-          class = "sidebar-label",
-          "Country"
-        ),
         shiny::uiOutput("country_selector_ui"),
         shiny::hr(),
         # Controls for the second tab (hidden on 2x2 tab)

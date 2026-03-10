@@ -448,11 +448,7 @@ plot_indicator_bars_three_groups <- function(
       subtitle = NULL,
       caption = NULL
     ) +
-    cpf_theme(legend_position = "bottom") +
-    ggplot2::theme(
-      legend.direction = "horizontal",
-      legend.justification = "center"
-    )
+    cpf_theme(legend_position = "right")
 
   if (!isTRUE(interactive)) {
     return(p)
