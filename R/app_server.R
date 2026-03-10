@@ -74,7 +74,7 @@ app_server <- function(input, output, session,
   # --- Fetch API response (income_group and region benchmarks) ----------------
   api_data_income_r <- shiny::reactive({
     fetch_cpf_api_data(
-      country_code = iso_r(),
+      country_code = iso3_to_tables_api_code(iso_r()),
       benchmark    = "income_group"
       # base_url default used
     )
@@ -82,7 +82,7 @@ app_server <- function(input, output, session,
 
   api_data_region_r <- shiny::reactive({
     fetch_cpf_api_data(
-      country_code = iso_r(),
+      country_code = iso3_to_tables_api_code(iso_r()),
       benchmark    = "region"
       # base_url default used
     )
