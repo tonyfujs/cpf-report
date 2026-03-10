@@ -88,7 +88,7 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
-  # --- Minimum bar height for visibility --------------------------------------
+  # --- Minimum bar height for visibility ----------------------------------------
   d <- d %>%
     dplyr::mutate(
       value_display = dplyr::case_when(
@@ -98,7 +98,7 @@ plot_bar_chart_comparison_against_groups <- function(
       )
     )
 
-  # --- Color assignment --------------------------------------------------------
+  # --- Color assignment -------------------------------------------------------
   # Priority: country (red) > region (purple) > subcategory default
   d <- d %>%
     dplyr::mutate(
@@ -121,96 +121,30 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
-  # --- Adaptive y-scale  --------------------
-  vals <- d$value[is.finite(d$value)]
-  if (length(vals) > 0) {
-    all_in_01 <- all(vals >= 0 & vals <= 1, na.rm = TRUE)
-    data_min <- min(vals)
-    data_max <- max(vals)
-    data_rng <- max(data_max - data_min, 0.2)
-    pad <- data_rng * 0.25
+  # --- Axis handling: [0,1] gets fixed scale; otherwise adaptive --------------
+  ymax <- suppressWarnings(max(d$value, na.rm = TRUE))
+  ymin <- suppressWarnings(min(d$value, na.rm = TRUE))
+  all_finite <- is.finite(ymax) && is.finite(ymin)
 
-    y_lo <- data_min - pad
-    y_hi <- data_max + pad
-
-    # Clamp to [0,1] when everything is a percentile-like value
-    if (isTRUE(all_in_01)) {
-      y_lo <- max(0, y_lo)
-      y_hi <- min(1, y_hi)
-    }
-
-    # Always ensure 0 is visible as a baseline
-    y_lo <- min(y_lo, 0)
-    y_hi <- max(y_hi, 0)
-
-    # Minimum meaningful span so bars aren't exaggerated
-    if ((y_hi - y_lo) < 0.4) {
-      mid <- (y_lo + y_hi) / 2
-      y_lo <- mid - 0.2
-      y_hi <- mid + 0.2
-      if (isTRUE(all_in_01)) {
-        y_lo <- max(0, y_lo)
-        y_hi <- min(1, y_hi)
-      }
-    }
+  if (all_finite && ymax <= 1 && ymin >= 0) {
+    y_limits <- c(0, 1.05)
+    y_labels <- scales::label_number(accuracy = 0.01)
+    expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
   } else {
-    # No finite data; default to a sensible view
-    y_lo <- 0
-    y_hi <- 1
-    all_in_01 <- TRUE
+    rng <- if (all_finite) ymax - ymin else 1
+    pad <- max(0.06 * rng, 0.02)
+    lo <- if (all_finite) min(0, ymin - pad) else 0
+    hi <- if (all_finite) ymax + pad else 1
+    y_limits <- c(lo, hi)
+    y_labels <- scales::label_number(accuracy = value_accuracy)
+    expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
   }
-  y_limits <- c(y_lo, y_hi)
-
-  # Breaks and labels
-  y_breaks <- if (isTRUE(all_in_01)) {
-    seq(0, 1, by = 0.25)
-  } else {
-    scales::breaks_extended(n = 6)
-  }
-  y_labels <- scales::label_number(accuracy = value_accuracy)
-
-  # Dynamic offsets for annotations
-  y_span <- max(y_hi - y_lo, .Machine$double.eps)
-  label_offset <- 0.04 * y_span
-  label_ceiling <- y_hi - 0.02 * y_span
-  na_label_y <- y_lo + 0.02 * y_span
 
   # --- Build plot --------------------------------------------------------------
   p <- ggplot2::ggplot(
     d,
     ggplot2::aes(x = name, y = value_display, fill = fill)
   ) +
-    # Reference lines at bounds (0 always if visible; 1 when clamped and visible)
-    {
-      ref_layers <- list()
-      if (y_lo <= 0 && y_hi >= 0) {
-        ref_layers <- c(
-          ref_layers,
-          list(
-            ggplot2::geom_hline(
-              yintercept = 0,
-              linetype = "dashed",
-              color = cpf_palette$neutral_mid,
-              linewidth = 0.3
-            )
-          )
-        )
-      }
-      if (isTRUE(all_in_01) && y_lo <= 1 && y_hi >= 1) {
-        ref_layers <- c(
-          ref_layers,
-          list(
-            ggplot2::geom_hline(
-              yintercept = 1,
-              linetype = "dashed",
-              color = cpf_palette$neutral_mid,
-              linewidth = 0.3
-            )
-          )
-        )
-      }
-      ref_layers
-    } +
     ggplot2::geom_col(
       width = bar_width,
       color = "grey20",
@@ -222,7 +156,7 @@ plot_bar_chart_comparison_against_groups <- function(
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
           ggplot2::aes(
-            y = pmin(.data$value_display + label_offset, label_ceiling),
+            y = .data$value_display + 0.04,
             label = dplyr::if_else(
               is.na(.data$value),
               "",
@@ -239,7 +173,7 @@ plot_bar_chart_comparison_against_groups <- function(
     } +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = na_label_y,
+        y = 0.01,
         label = dplyr::if_else(is.na(.data$value), "N/A", "")
       ),
       vjust = 0,
@@ -250,9 +184,9 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::scale_fill_identity() +
     ggplot2::scale_y_continuous(
       limits = y_limits,
-      breaks = y_breaks,
+      breaks = seq(0, 1, by = 0.25),
       labels = y_labels,
-      expand = ggplot2::expansion(mult = c(0.02, 0.06))
+      expand = expand_y
     ) +
     ggplot2::labs(
       x = NULL,
@@ -411,6 +345,7 @@ plot_indicator_bars_three_groups <- function(
       fill_key = group_type
     )
 
+
   # --- Adaptive y-scale: zoom to data range, reference lines at [-1, 1] ------
   score_vals <- d$score[is.finite(d$score)]
   if (length(score_vals) > 0) {
@@ -451,30 +386,16 @@ plot_indicator_bars_three_groups <- function(
     {
       ref_lines <- list()
       if (y_lo <= -1) {
-        ref_lines <- c(
-          ref_lines,
-          list(
-            ggplot2::geom_hline(
-              yintercept = -1,
-              linetype = "dashed",
-              color = cpf_palette$neutral_mid,
-              linewidth = 0.3
-            )
-          )
-        )
+        ref_lines <- c(ref_lines, list(
+          ggplot2::geom_hline(yintercept = -1, linetype = "dashed",
+                              color = cpf_palette$neutral_mid, linewidth = 0.3)
+        ))
       }
       if (y_hi >= 1) {
-        ref_lines <- c(
-          ref_lines,
-          list(
-            ggplot2::geom_hline(
-              yintercept = 1,
-              linetype = "dashed",
-              color = cpf_palette$neutral_mid,
-              linewidth = 0.3
-            )
-          )
-        )
+        ref_lines <- c(ref_lines, list(
+          ggplot2::geom_hline(yintercept = 1, linetype = "dashed",
+                              color = cpf_palette$neutral_mid, linewidth = 0.3)
+        ))
       }
       ref_lines
     } +
@@ -598,7 +519,7 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
     dplyr::mutate(
       dplyr::across(
         dplyr::where(is.numeric),
-        ~ scales::comma(round(., 2), accuracy = 0.01)
+        ~scales::comma(round(., 2), accuracy = 0.01)
       )
     )
 
@@ -637,3 +558,4 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
     class = "display compact"
   )
 }
+
