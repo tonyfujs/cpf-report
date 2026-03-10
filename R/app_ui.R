@@ -247,7 +247,11 @@ app_ui <- function(request) {
             value = "tab_2x2",
             shiny::div(
               style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 16px -12px; padding: 16px 12px;"),
-              shiny::plotOutput("plot_sector_grid", height = "700px")
+              shinycssloaders::withSpinner(
+                shiny::plotOutput("plot_sector_grid", height = "700px"),
+                type = 8,
+                color = "#1E4D8C"
+              )
             )
           ),
           shiny::tabPanel(
@@ -256,7 +260,11 @@ app_ui <- function(request) {
             # Full-width plot
             shiny::div(
               style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 16px -12px; padding: 16px 12px;"),
-              ggiraph::girafeOutput("plot_indicators", height = "600px")
+              shinycssloaders::withSpinner(
+                ggiraph::girafeOutput("plot_indicators", height = "600px"),
+                type = 8,
+                color = "#1E4D8C"
+              )
             )
           )
         )
