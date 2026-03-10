@@ -148,7 +148,7 @@ app_ui <- function(request) {
         /* === Tab Styling === */
         .nav-tabs {
           border-bottom: 2px solid #e8e8e8;
-          margin-bottom: 5px;
+          margin-bottom: 0px;
         }
         
         .nav-tabs > li > a {
@@ -182,7 +182,7 @@ app_ui <- function(request) {
         }
         
         .tab-pane {
-          padding: 12px 0;
+          padding: 0px 0;
         }
         
         /* === Table Styling === */
@@ -246,7 +246,7 @@ app_ui <- function(request) {
             "Subcategory Aggregates",
             value = "tab_2x2",
             shiny::div(
-              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 16px -12px; padding: 16px 12px;"),
+              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"),
               shinycssloaders::withSpinner(
                 shiny::plotOutput("plot_sector_grid", height = "700px"),
                 type = 8,
@@ -259,7 +259,7 @@ app_ui <- function(request) {
             value = "tab_indicators",
             # Full-width plot
             shiny::div(
-              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 16px -12px; padding: 16px 12px;"),
+              style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"),
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput("plot_indicators", height = "600px"),
                 type = 8,
