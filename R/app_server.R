@@ -116,7 +116,7 @@ app_server <- function(input, output, session,
         country_name = iso3,
         regions_master = regions_master,  # Pass master data for region colour coding
         # You can tweak widths/labels if needed:
-        value_accuracy = 0.01,
+        value_accuracy = 1,
         reorder = TRUE
       )
     })
