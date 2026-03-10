@@ -18,18 +18,19 @@ COUNTRY_CODE_TO_TABLES_API <- list(
 
 # Indicator ordering per sector
 # Defines the display order for indicators in tables and plots.
+# Uses indicator_short codes (not full names) to be robust against name changes.
 # Missing indicators are automatically skipped.
-# Format: named list where each name is a sector, each value is a character vector of indicator names.
+# Format: named list where each name is a sector, each value is a character vector of indicator_short codes.
 INDICATOR_ORDER <- list(
   Environment = c(
-    "Forest area (% of land area)",
-    "Tree cover loss",
-    "Hectares of key ecosystems (globally)",
-    "Deforestation (Our World in Data)",
-    "Percentage of people exposed to hazardous air quality",
-    "Percentage of terrestrial and aquatic areas that are protected",
-    "Marine protected areas (% of territorial waters)",
-    "Ocean Health Global Index Scores"
+    "forest_area",
+    "tree_cover_loss",
+    "deforestation_our_world_data",
+    "key_ecosystems_hectares",
+    "hazardous_air_exposure_pct",
+    "protected_land_water_area_share",
+    "marine_protected_areas",
+    "ocean_health_index"
   ),
   Agriculture = c(), # Empty: use natural order
   Water = c(), # Empty: use natural order

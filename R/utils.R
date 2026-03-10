@@ -373,17 +373,13 @@ available_groups_from_api <- function(api_data) {
 }
 
 # Apply canonical indicator ordering per sector
-# Filters to only indicators in the INDICATOR_ORDER list for the given sector,
-# reorders them, and appends any unlisted indicators at the end.
+# Orders by indicator_short codes as defined in INDICATOR_ORDER.
+# Filters to only indicators in the list (if defined), and appends any unlisted indicators at the end.
 # If no custom order exists for the sector, returns data unchanged.
 #' @keywords internal
 apply_indicator_ordering <- function(data, sector) {
-  # Support both "indicator" and "indicator_full" column names
-  indicator_col <- if ("indicator_full" %in% names(data)) {
-    "indicator_full"
-  } else if ("indicator" %in% names(data)) {
-    "indicator"
-  } else {
+  # Support both data frames that have indicator_short column
+  if (!"indicator_short" %in% names(data)) {
     return(data)
   }
 
@@ -396,7 +392,7 @@ apply_indicator_ordering <- function(data, sector) {
   }
 
   # Filter to indicators present in data
-  available <- unique(data[[indicator_col]])
+  available <- unique(data$indicator_short)
   ordered_available <- intersect(custom_order, available)
   unlisted_available <- setdiff(available, custom_order)
 
@@ -405,14 +401,11 @@ apply_indicator_ordering <- function(data, sector) {
 
   # Filter data to include only indicators in final_order, then reorder
   data |>
-    dplyr::filter(.data[[indicator_col]] %in% final_order) |>
+    dplyr::filter(.data$indicator_short %in% final_order) |>
     dplyr::mutate(
-      dplyr::across(
-        dplyr::all_of(indicator_col),
-        ~ factor(., levels = final_order)
-      )
+      indicator_short = factor(.data$indicator_short, levels = final_order)
     ) |>
-    dplyr::arrange(.data[[indicator_col]])
+    dplyr::arrange(.data$indicator_short)
 }
 
 # --- Inputs for your plotting functions ---------------------------------------
@@ -792,10 +785,11 @@ prep_indicator_wide_merged_three_groups <- function(
 # For use by plot_indicator_bars_three_groups()
 #' @keywords internal
 extract_data_for_plot <- function(df_unified) {
-  # When renaming indicator_full to indicator, preserve factor levels if they exist
+  # Preserve indicator ordering by using indicator_short as source of truth
   result <- df_unified %>%
     select(
       indicator = indicator_full,
+      indicator_short,
       country = country_value_pct,
       income_group = income_group_value_pct,
       income_group_code,
@@ -803,15 +797,24 @@ extract_data_for_plot <- function(df_unified) {
       region_code
     )
 
-  # If indicator_full was a factor, ensure indicator retains those factor levels
-  if (is.factor(df_unified$indicator_full)) {
+  # If indicator_short is a factor, use its levels to determine indicator ordering
+  # This ensures the plot respects the canonical ordering by short code
+  if (is.factor(df_unified$indicator_short)) {
+    factor_levels <- levels(df_unified$indicator_short)
+    # Map short codes back to full names in the correct order
+    indicator_full_in_order <- result %>%
+      dplyr::distinct(indicator_short, indicator) %>%
+      dplyr::arrange(factor(indicator_short, levels = factor_levels)) %>%
+      dplyr::pull(indicator)
+
     result$indicator <- factor(
       result$indicator,
-      levels = levels(df_unified$indicator_full)
+      levels = unique(indicator_full_in_order)
     )
   }
 
-  result
+  result %>%
+    dplyr::select(-indicator_short)
 }
 
 # 8) Extract table data (raw values) from unified indicator table
