@@ -47,7 +47,7 @@ plot_bar_chart_comparison_against_groups <- function(
   subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.72,
   show_values = TRUE,
-  value_accuracy = 0.01,
+  value_accuracy = 1,
   reorder = TRUE
 ) {
   # --- Resolve subcategory label & color --------------------------------------
@@ -160,7 +160,7 @@ plot_bar_chart_comparison_against_groups <- function(
             label = dplyr::if_else(
               is.na(.data$value),
               "",
-              scales::number(.data$value, accuracy = value_accuracy)
+              scales::number(.data$value * 100, accuracy = value_accuracy)
             )
           ),
           vjust = 0,
@@ -199,7 +199,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ) +
     cpf_theme() +
     ggplot2::theme(
-      plot.margin = ggplot2::margin(t = 4, r = 12, b = 0, l = 12, unit = "pt")
+      plot.margin = ggplot2::margin(t = 8, r = 12, b = -4, l = 12, unit = "pt")
     )
 
   return(p)
