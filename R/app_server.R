@@ -135,7 +135,7 @@ app_server <- function(
         nrow = 2,
         heights = c(1, 1.1),
         top = grid::textGrob(
-          paste0(iso3, " vs Income Groups & Region — Subcategory Averages"),
+          paste0(iso3, " vs Income Groups & Region — Sector Averages"),
           gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
           just = "center",
           x = 0.5
