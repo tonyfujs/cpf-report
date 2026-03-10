@@ -148,7 +148,7 @@ app_ui <- function(request) {
         /* === Tab Styling === */
         .nav-tabs {
           border-bottom: 2px solid #e8e8e8;
-          margin-bottom: 20px;
+          margin-bottom: 5px;
         }
         
         .nav-tabs > li > a {
