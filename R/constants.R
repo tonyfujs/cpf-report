@@ -31,7 +31,7 @@ INDICATOR_ORDER <- list(
     "Marine protected areas (% of territorial waters)",
     "Ocean Health Global Index Scores"
   ),
-  Agriculture = c(),     # Empty: use natural order
-  Water = c(),           # Empty: use natural order
+  Agriculture = c(), # Empty: use natural order
+  Water = c(), # Empty: use natural order
   `Climate change` = c() # Empty: use natural order
 )

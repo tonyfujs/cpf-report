@@ -355,7 +355,10 @@ plot_indicator_bars_three_groups <- function(
   } else {
     unique(d$indicator)
   }
-  indicator_display_levels <- unique(d$indicator_display[match(indicator_levels, d$indicator)])
+  indicator_display_levels <- unique(d$indicator_display[match(
+    indicator_levels,
+    d$indicator
+  )])
 
   d <- d %>%
     dplyr::mutate(
@@ -543,7 +546,17 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
   region_code <- data$region_code[1]
 
   # Prepare display columns (raw values, no formatting)
+  # Sort by indicator_full to respect the factor ordering applied earlier
   display_data <- data %>%
+    dplyr::mutate(
+      indicator_full = if (is.factor(.data$indicator_full)) {
+        # Preserve factor for sorting
+        .data$indicator_full
+      } else {
+        .data$indicator_full
+      }
+    ) %>%
+    dplyr::arrange(.data$indicator_full) %>%
     dplyr::select(
       indicator_full,
       country_value,

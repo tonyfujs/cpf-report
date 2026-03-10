@@ -378,20 +378,25 @@ available_groups_from_api <- function(api_data) {
 # If no custom order exists for the sector, returns data unchanged.
 #' @keywords internal
 apply_indicator_ordering <- function(data, sector) {
-  if (!"indicator" %in% names(data)) {
+  # Support both "indicator" and "indicator_full" column names
+  indicator_col <- if ("indicator_full" %in% names(data)) {
+    "indicator_full"
+  } else if ("indicator" %in% names(data)) {
+    "indicator"
+  } else {
     return(data)
   }
 
   # Get the custom ordering for this sector (if it exists)
   custom_order <- INDICATOR_ORDER[[sector]]
-  
+
   # If no custom order defined or it's empty, return data unchanged
   if (is.null(custom_order) || length(custom_order) == 0) {
     return(data)
   }
 
   # Filter to indicators present in data
-  available <- unique(data$indicator)
+  available <- unique(data[[indicator_col]])
   ordered_available <- intersect(custom_order, available)
   unlisted_available <- setdiff(available, custom_order)
 
@@ -400,11 +405,14 @@ apply_indicator_ordering <- function(data, sector) {
 
   # Filter data to include only indicators in final_order, then reorder
   data |>
-    dplyr::filter(.data$indicator %in% final_order) |>
+    dplyr::filter(.data[[indicator_col]] %in% final_order) |>
     dplyr::mutate(
-      indicator = factor(.data$indicator, levels = final_order)
+      dplyr::across(
+        dplyr::all_of(indicator_col),
+        ~ factor(., levels = final_order)
+      )
     ) |>
-    dplyr::arrange(.data$indicator)
+    dplyr::arrange(.data[[indicator_col]])
 }
 
 # --- Inputs for your plotting functions ---------------------------------------
@@ -784,7 +792,8 @@ prep_indicator_wide_merged_three_groups <- function(
 # For use by plot_indicator_bars_three_groups()
 #' @keywords internal
 extract_data_for_plot <- function(df_unified) {
-  df_unified %>%
+  # When renaming indicator_full to indicator, preserve factor levels if they exist
+  result <- df_unified %>%
     select(
       indicator = indicator_full,
       country = country_value_pct,
@@ -793,6 +802,16 @@ extract_data_for_plot <- function(df_unified) {
       region = region_value_pct,
       region_code
     )
+
+  # If indicator_full was a factor, ensure indicator retains those factor levels
+  if (is.factor(df_unified$indicator_full)) {
+    result$indicator <- factor(
+      result$indicator,
+      levels = levels(df_unified$indicator_full)
+    )
+  }
+
+  result
 }
 
 # 8) Extract table data (raw values) from unified indicator table
