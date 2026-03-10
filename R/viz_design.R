@@ -32,7 +32,7 @@
 cpf_palette <- list(
   # ── Role colours ─────────────────────────────────
   country     = "#a32c1fff",   # country highlight bar (red)
-  region      = "#8e8891ff",   # region benchmark (purple)
+  region      = "#8e8891ff",   # region benchmark (grey)
   fallback    = "#A0CBE8",   # fallback for unknown subcategory (light blue)
 
   # ── Sector colours ────────────────────────────────
@@ -125,13 +125,13 @@ cpf_theme <- function(
         face   = "bold",
         hjust  = 0.5,
         colour = cpf_palette$wb_blue_dark,
-        margin = ggplot2::margin(t = 10, b = 4)
+        margin = ggplot2::margin(t = 12, b = 8, l = 8, r = 8)
       ),
       plot.subtitle = ggplot2::element_text(
-        size   = base_size * 1.05,
+        size   = base_size * 1.1,
         hjust  = 0.5,
         colour = cpf_palette$neutral_dark,
-        margin = ggplot2::margin(b = 8)
+        margin = ggplot2::margin(b = 12)
       ),
       plot.caption = ggplot2::element_text(
         size   = base_size * 0.8,
@@ -148,22 +148,22 @@ cpf_theme <- function(
       panel.grid.minor   = ggplot2::element_blank(),
 
       # Axes
-      axis.title = ggplot2::element_text(size = base_size * 0.9, colour = cpf_palette$neutral_dark),
-      axis.text  = ggplot2::element_text(size = base_size * 0.85, colour = cpf_palette$neutral_dark),
+      axis.title = ggplot2::element_text(size = base_size * 0.95, colour = cpf_palette$neutral_dark, face = "bold"),
+      axis.text  = ggplot2::element_text(size = base_size * 0.9, colour = cpf_palette$neutral_dark),
       axis.text.x = ggplot2::element_text(
         angle  = axis_text_angle,
         hjust  = hjust_x,
         vjust  = vjust_x,
-        size   = base_size * 0.85
+        size   = base_size * 0.9
       ),
       axis.ticks = ggplot2::element_blank(),
 
       # Legend
       legend.position   = legend_position,
-      legend.title      = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
-      legend.text       = ggplot2::element_text(size = base_size * 0.85),
+      legend.title      = ggplot2::element_text(size = base_size * 0.95, face = "bold"),
+      legend.text       = ggplot2::element_text(size = base_size * 0.9),
       legend.background = ggplot2::element_rect(fill = NA, colour = NA),
-      legend.margin     = ggplot2::margin(l = 8),
+      legend.margin     = ggplot2::margin(l = 8, t = 8, b = 8, r = 8),
 
       # Strip (for facets)
       strip.text       = ggplot2::element_text(size = base_size * 0.9, face = "bold"),

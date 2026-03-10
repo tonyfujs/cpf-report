@@ -148,7 +148,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::geom_col(
       width = bar_width,
       color = "grey20",
-      linewidth = 0.25,
+      linewidth = 0.3,
       na.rm = TRUE,
       show.legend = FALSE
     ) +
@@ -156,7 +156,7 @@ plot_bar_chart_comparison_against_groups <- function(
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
           ggplot2::aes(
-            y = .data$value_display + 0.04,
+            y = .data$value_display + 0.045,
             label = dplyr::if_else(
               is.na(.data$value),
               "",
@@ -164,7 +164,9 @@ plot_bar_chart_comparison_against_groups <- function(
             )
           ),
           vjust = 0,
-          size = 3,
+          size = 3.2,
+          fontface = "bold",
+          color = cpf_palette$neutral_dark,
           na.rm = TRUE
         )
       } else {
@@ -173,11 +175,11 @@ plot_bar_chart_comparison_against_groups <- function(
     } +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 0.01,
+        y = 0.015,
         label = dplyr::if_else(is.na(.data$value), "N/A", "")
       ),
       vjust = 0,
-      size = 3,
+      size = 2.8,
       color = cpf_palette$neutral_mid,
       na.rm = FALSE
     ) +
@@ -185,7 +187,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::scale_y_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),
-      labels = y_labels,
+      labels = scales::label_percent(accuracy = 1L),
       expand = expand_y
     ) +
     ggplot2::labs(
@@ -388,13 +390,13 @@ plot_indicator_bars_three_groups <- function(
       if (y_lo <= -1) {
         ref_lines <- c(ref_lines, list(
           ggplot2::geom_hline(yintercept = -1, linetype = "dashed",
-                              color = cpf_palette$neutral_mid, linewidth = 0.3)
+                              color = cpf_palette$neutral_light, linewidth = 0.5)
         ))
       }
       if (y_hi >= 1) {
         ref_lines <- c(ref_lines, list(
           ggplot2::geom_hline(yintercept = 1, linetype = "dashed",
-                              color = cpf_palette$neutral_mid, linewidth = 0.3)
+                              color = cpf_palette$neutral_light, linewidth = 0.5)
         ))
       }
       ref_lines
@@ -407,7 +409,7 @@ plot_indicator_bars_three_groups <- function(
       position = ggplot2::position_dodge(width = 0.8),
       width = bar_width,
       color = "grey20",
-      linewidth = 0.25,
+      linewidth = 0.3,
       na.rm = TRUE
     ) +
     ggplot2::scale_fill_manual(
@@ -421,12 +423,12 @@ plot_indicator_bars_three_groups <- function(
     ) +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 0.1,
+        y = 0.12,
         label = dplyr::if_else(is.na(.data$score), "N/A", "")
       ),
       position = ggplot2::position_dodge(width = 0.8),
       vjust = 0,
-      size = 3,
+      size = 2.8,
       color = cpf_palette$neutral_mid,
       na.rm = FALSE
     ) +
@@ -446,7 +448,11 @@ plot_indicator_bars_three_groups <- function(
       subtitle = NULL,
       caption = NULL
     ) +
-    cpf_theme(legend_position = "right")
+    cpf_theme(legend_position = "bottom") +
+    ggplot2::theme(
+      legend.direction = "horizontal",
+      legend.justification = "center"
+    )
 
   if (!isTRUE(interactive)) {
     return(p)
