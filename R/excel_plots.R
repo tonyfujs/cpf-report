@@ -143,11 +143,11 @@ plot_bar_chart_comparison_against_groups <- function(
   # --- Build plot --------------------------------------------------------------
   p <- ggplot2::ggplot(
     d,
-    ggplot2::aes(x = name, y = value_display, fill = fill)
+    ggplot2::aes(y = name, x = value_display, fill = fill)
   ) +
     ggplot2::geom_col(
       width = bar_width,
-      color = "grey20",
+      color = NA,
       linewidth = 0.3,
       na.rm = TRUE,
       show.legend = FALSE
@@ -156,14 +156,14 @@ plot_bar_chart_comparison_against_groups <- function(
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
           ggplot2::aes(
-            y = .data$value_display + 0.045,
+            x = .data$value_display + 0.045,
             label = dplyr::if_else(
               is.na(.data$value),
               "",
               scales::number(.data$value * 100, accuracy = value_accuracy)
             )
           ),
-          vjust = 0,
+          hjust = 0,
           size = 3.2,
           fontface = "bold",
           color = cpf_palette$neutral_dark,
@@ -175,16 +175,16 @@ plot_bar_chart_comparison_against_groups <- function(
     } +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 0.015,
+        x = 0.015,
         label = dplyr::if_else(is.na(.data$value), "N/A", "")
       ),
-      vjust = 0,
+      hjust = 0,
       size = 2.8,
       color = cpf_palette$neutral_mid,
       na.rm = FALSE
     ) +
     ggplot2::scale_fill_identity() +
-    ggplot2::scale_y_continuous(
+    ggplot2::scale_x_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),
       labels = scales::label_percent(accuracy = 1L),
@@ -443,7 +443,7 @@ plot_indicator_bars_three_groups <- function(
       ),
       position = ggplot2::position_dodge(width = 0.8),
       width = bar_width,
-      color = "grey20",
+      color = NA,
       linewidth = 0.3,
       na.rm = TRUE
     ) +
