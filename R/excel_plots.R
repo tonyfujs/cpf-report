@@ -184,7 +184,7 @@ plot_bar_chart_comparison_against_groups <- function(
       na.rm = FALSE
     ) +
     ggplot2::scale_fill_identity() +
-    ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.2, 0.2))) +
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = 0, add = 0)) +
     ggplot2::scale_x_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),
