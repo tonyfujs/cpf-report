@@ -45,7 +45,7 @@ plot_bar_chart_comparison_against_groups <- function(
   country_name = NULL,
   regions_master = NULL,
   subcategory_colors = cpf_subcategory_colors,
-  bar_width = 0.52,
+  bar_width = 1.0,
   show_values = TRUE,
   value_accuracy = 1,
   reorder = TRUE
