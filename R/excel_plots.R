@@ -201,7 +201,7 @@ plot_bar_chart_comparison_against_groups <- function(
     cpf_theme() +
     ggplot2::theme(
       plot.title = ggplot2::element_text(
-        margin = ggplot2::margin(t = 12, b = 0, l = 8, r = 8)
+        margin = ggplot2::margin(t = 12, b = 10, l = 8, r = 8)
       ),
       plot.margin = ggplot2::margin(t = 6, r = 12, b = 4, l = 12, unit = "pt"),
       panel.grid.major.x = ggplot2::element_blank()
