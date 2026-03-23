@@ -45,7 +45,7 @@ plot_bar_chart_comparison_against_groups <- function(
   country_name = NULL,
   regions_master = NULL,
   subcategory_colors = cpf_subcategory_colors,
-  bar_width = 0.72,
+  bar_width = 0.52,
   show_values = TRUE,
   value_accuracy = 1,
   reorder = TRUE
@@ -184,6 +184,7 @@ plot_bar_chart_comparison_against_groups <- function(
       na.rm = FALSE
     ) +
     ggplot2::scale_fill_identity() +
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = c(0.02, 0.02))) +
     ggplot2::scale_x_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),
@@ -202,7 +203,8 @@ plot_bar_chart_comparison_against_groups <- function(
       plot.title = ggplot2::element_text(
         margin = ggplot2::margin(t = 12, b = 0, l = 8, r = 8)
       ),
-      plot.margin = ggplot2::margin(t = 6, r = 12, b = 4, l = 12, unit = "pt")
+      plot.margin = ggplot2::margin(t = 6, r = 12, b = 4, l = 12, unit = "pt"),
+      panel.grid.major.x = ggplot2::element_blank()
     )
 
   return(p)
