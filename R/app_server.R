@@ -117,26 +117,23 @@ app_server <- function(
         )
       })
 
-      # Step 2: Compute global min/max across all four plots
+      # Step 2: Compute global max across all four plots (values in [0, 1] scale)
       all_values <- unlist(lapply(bar_data_list, function(d) {
         suppressWarnings(as.numeric(d$value))
       }))
       all_values <- all_values[is.finite(all_values)]
 
       if (length(all_values) > 0) {
-        global_min <- min(all_values)
         global_max <- max(all_values)
-        data_range <- global_max - global_min
-        # Pad by 20% of the range
-        pad <- data_range * 0.2
-        y_min_global <- global_min - pad
-        y_max_global <- global_max + pad
+        # Pad max by 20% of the max value
+        y_max_global <- min(1, global_max * 1.2)
+        y_min_global <- 0
       } else {
         y_min_global <- 0
         y_max_global <- 1
       }
 
-      # Step 3: Create all four plots with universal limits
+      # Step 3: Create all four plots with global max limit (min stays adaptive)
       plots <- Map(function(sec, bar_data) {
         plot_bar_chart_comparison_against_groups(
           data = bar_data,

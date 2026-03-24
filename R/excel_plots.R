@@ -127,12 +127,12 @@ plot_bar_chart_comparison_against_groups <- function(
 
   # --- Axis handling: use manual limits if provided; otherwise adaptive -------
   if (!is.null(y_min) && !is.null(y_max)) {
-    # Manual limits provided: use them directly
+    # Manual limits provided: use them directly (expected in [0, 1] scale)
     y_limits <- c(y_min, y_max)
     y_labels <- scales::label_number(accuracy = value_accuracy)
     expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
   } else {
-    # Adaptive scaling as before
+    # Adaptive scaling based on data range
     ymax <- suppressWarnings(max(d$value, na.rm = TRUE))
     ymin <- suppressWarnings(min(d$value, na.rm = TRUE))
     all_finite <- is.finite(ymax) && is.finite(ymin)
@@ -159,9 +159,9 @@ plot_bar_chart_comparison_against_groups <- function(
   ) +
     ggplot2::geom_col(
       width = bar_width,
-      color = NA,
-      linewidth = 0.3,
-      na.rm = TRUE,
+      color = "grey20",
+      linewidth = 0.25,
+      na.rm = FALSE,
       show.legend = FALSE
     ) +
     {
