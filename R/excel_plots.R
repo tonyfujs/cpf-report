@@ -28,6 +28,8 @@ library(scales)
 #' @param value_accuracy Numeric: rounding for value labels (default 0.01).
 #' @param reorder Logical: place income groups (HIC, UMI, LMI, LIC) first, others next,
 #'   and the country last (default TRUE).
+#' @param y_min Numeric or NULL: minimum y-axis limit (default NULL for adaptive).
+#' @param y_max Numeric or NULL: maximum y-axis limit (default NULL for adaptive).
 #' @return ggplot object
 #'
 #' @examples
@@ -48,7 +50,9 @@ plot_bar_chart_comparison_against_groups <- function(
   bar_width = 0.9,
   show_values = TRUE,
   value_accuracy = 1,
-  reorder = TRUE
+  reorder = TRUE,
+  y_min = NULL,
+  y_max = NULL
 ) {
   # --- Resolve subcategory label & color --------------------------------------
   subcat_clean <- subcategory %>%
@@ -121,23 +125,31 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
-  # --- Axis handling: [0,1] gets fixed scale; otherwise adaptive --------------
-  ymax <- suppressWarnings(max(d$value, na.rm = TRUE))
-  ymin <- suppressWarnings(min(d$value, na.rm = TRUE))
-  all_finite <- is.finite(ymax) && is.finite(ymin)
-
-  if (all_finite && ymax <= 1 && ymin >= 0) {
-    y_limits <- c(0, 1.05)
-    y_labels <- scales::label_number(accuracy = 0.01)
-    expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
-  } else {
-    rng <- if (all_finite) ymax - ymin else 1
-    pad <- max(0.06 * rng, 0.02)
-    lo <- if (all_finite) min(0, ymin - pad) else 0
-    hi <- if (all_finite) ymax + pad else 1
-    y_limits <- c(lo, hi)
+  # --- Axis handling: use manual limits if provided; otherwise adaptive -------
+  if (!is.null(y_min) && !is.null(y_max)) {
+    # Manual limits provided: use them directly
+    y_limits <- c(y_min, y_max)
     y_labels <- scales::label_number(accuracy = value_accuracy)
     expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
+  } else {
+    # Adaptive scaling as before
+    ymax <- suppressWarnings(max(d$value, na.rm = TRUE))
+    ymin <- suppressWarnings(min(d$value, na.rm = TRUE))
+    all_finite <- is.finite(ymax) && is.finite(ymin)
+
+    if (all_finite && ymax <= 1 && ymin >= 0) {
+      y_limits <- c(0, 1.05)
+      y_labels <- scales::label_number(accuracy = 0.01)
+      expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
+    } else {
+      rng <- if (all_finite) ymax - ymin else 1
+      pad <- max(0.06 * rng, 0.02)
+      lo <- if (all_finite) min(0, ymin - pad) else 0
+      hi <- if (all_finite) ymax + pad else 1
+      y_limits <- c(lo, hi)
+      y_labels <- scales::label_number(accuracy = value_accuracy)
+      expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
+    }
   }
 
   # --- Build plot --------------------------------------------------------------
@@ -204,7 +216,8 @@ plot_bar_chart_comparison_against_groups <- function(
         margin = ggplot2::margin(t = 12, b = 10, l = 8, r = 8)
       ),
       plot.margin = ggplot2::margin(t = 6, r = 12, b = 4, l = 12, unit = "pt"),
-      panel.grid.major.x = ggplot2::element_blank()
+      panel.grid.major.x = ggplot2::element_blank(),
+      panel.grid.major.y = ggplot2::element_blank()
     )
 
   return(p)

@@ -100,33 +100,55 @@ app_server <- function(
 
       sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
-      plots <- lapply(sectors, function(sec) {
-        # Dynamically determine which groups to include: income codes + region
-        all_groups <- available_groups_from_api(api_data)
-        income_codes <- c("HIC", "UMI", "LMI", "LIC")
-        income_groups <- intersect(income_codes, all_groups)
-        region_groups <- setdiff(all_groups, income_codes)
-        include_groups <- c(income_groups, region_groups)
+      # Step 1: Prepare all bar_data objects to compute global min/max
+      all_groups_ref <- available_groups_from_api(api_data)
+      income_codes <- c("HIC", "UMI", "LMI", "LIC")
+      income_groups <- intersect(income_codes, all_groups_ref)
+      region_groups <- setdiff(all_groups_ref, income_codes)
+      include_groups <- c(income_groups, region_groups)
 
-        # Get income groups and region from income_group API call
-        bar_data <- prep_bar_input_country_vs_groups(
+      bar_data_list <- lapply(sectors, function(sec) {
+        prep_bar_input_country_vs_groups(
           api_data = api_data,
           sector = sec,
           country_code = iso3,
           include_groups = include_groups,
           prefer_sector_means = TRUE
         )
+      })
 
+      # Step 2: Compute global min/max across all four plots
+      all_values <- unlist(lapply(bar_data_list, function(d) {
+        suppressWarnings(as.numeric(d$value))
+      }))
+      all_values <- all_values[is.finite(all_values)]
+
+      if (length(all_values) > 0) {
+        global_min <- min(all_values)
+        global_max <- max(all_values)
+        data_range <- global_max - global_min
+        # Pad by 20% of the range
+        pad <- data_range * 0.2
+        y_min_global <- global_min - pad
+        y_max_global <- global_max + pad
+      } else {
+        y_min_global <- 0
+        y_max_global <- 1
+      }
+
+      # Step 3: Create all four plots with universal limits
+      plots <- Map(function(sec, bar_data) {
         plot_bar_chart_comparison_against_groups(
           data = bar_data,
           subcategory = sec,
           country_name = iso3,
-          regions_master = regions_master, # Pass master data for region colour coding
-          # You can tweak widths/labels if needed:
+          regions_master = regions_master,
           value_accuracy = 1,
-          reorder = TRUE
+          reorder = TRUE,
+          y_min = y_min_global,
+          y_max = y_max_global
         )
-      })
+      }, sectors, bar_data_list)
 
       # Arrange four plots in 2×2 with enhanced title styling
       gridExtra::grid.arrange(
