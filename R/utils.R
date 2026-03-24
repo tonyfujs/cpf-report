@@ -571,9 +571,9 @@ prep_indicator_wide_from_tables <- function(
     )
   }
 
-  # Extract graphs data with direction info
+  # Extract graphs data with direction info and sub_category
   graphs_df <- tibble::as_tibble(api_data$graphs %||% tibble()) %>%
-    select(indicator_short, direction)
+    select(indicator_short, direction, sub_category)
 
   d <- bc %>%
     mutate(.sector_key = .norm_sector(sector)) %>%
@@ -615,7 +615,8 @@ prep_indicator_wide_from_tables <- function(
         SIMPLIFY = TRUE
       )
     ) %>%
-    select(-indicator_short, -direction)
+    select(-indicator_short, -direction) %>%
+    rename(sub_category = sub_category)
 
   d
 }
@@ -727,7 +728,8 @@ prep_indicator_wide_merged_three_groups <- function(
       income_group,
       income_group_code,
       region,
-      region_code
+      region_code,
+      sub_category
     ) %>%
     rename(
       indicator_full = indicator,
@@ -747,7 +749,8 @@ prep_indicator_wide_merged_three_groups <- function(
       income_group_value_pct,
       income_group_code,
       region_value_pct,
-      region_code
+      region_code,
+      sub_category
     ) %>%
     left_join(
       df_raw %>%
@@ -770,7 +773,8 @@ prep_indicator_wide_merged_three_groups <- function(
       income_group_value_pct,
       region_code,
       region_value_raw,
-      region_value_pct
+      region_value_pct,
+      sub_category
     ) %>%
     # Fill in codes if they're NA (ensure consistent coding across all rows)
     mutate(
@@ -794,7 +798,8 @@ extract_data_for_plot <- function(df_unified) {
       income_group = income_group_value_pct,
       income_group_code,
       region = region_value_pct,
-      region_code
+      region_code,
+      sub_category
     )
 
   # If indicator_short is a factor, use its levels to determine indicator ordering

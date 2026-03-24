@@ -230,6 +230,7 @@ plot_bar_chart_comparison_against_groups <- function(
 #'   - country: numeric (expected range [-1,1])
 #'   - income_group: numeric (expected range [-1,1])
 #'   - region: numeric (expected range [-1,1])
+#'   - sub_category: character (subcategory label; values can be NULL, will be coalesced to "Other")
 #' @param subcategory Character, e.g. "Environment", "Water"
 #' @param country_code Character, ISO3 code (for display purposes)
 #' @param subcategory_colors Named vector assigning hex colors
@@ -248,7 +249,8 @@ plot_bar_chart_comparison_against_groups <- function(
 #'   ),
 #'   country = c(0.22, -0.18, 0.05),
 #'   income_group = c(0.40, -0.10, 0.12),
-#'   region = c(0.35, -0.08, 0.10)
+#'   region = c(0.35, -0.08, 0.10),
+#'   sub_category = c("Production", "Water", "Energy")
 #' )
 #'
 #' plot_indicator_bars_three_groups(
@@ -282,10 +284,12 @@ plot_indicator_bars_three_groups <- function(
   region_fill <- cpf_palette$region
 
   # --- Validate expected columns ----------------------------------------
+  required_cols <- c("indicator", "country", "income_group", "region", "sub_category")
+  
   if (
-    !all(c("indicator", "country", "income_group", "region") %in% names(data))
+    !all(required_cols %in% names(data))
   ) {
-    stop("Input must contain columns: indicator, country, income_group, region")
+    stop("Input must contain columns: ", paste(required_cols, collapse = ", "))
   }
 
   d <- tibble::as_tibble(data) %>%
@@ -381,8 +385,12 @@ plot_indicator_bars_three_groups <- function(
         indicator_display,
         levels = indicator_display_levels
       ),
-      fill_key = group_type
+      fill_key = group_type,
+      sub_category = dplyr::coalesce(sub_category, "Other")
     )
+
+  # Determine if we should use faceting (only if we have multiple distinct subcategories)
+  use_facets <- dplyr::n_distinct(d$sub_category) > 1
 
   # --- Adaptive y-scale: zoom to data range, reference lines at [-1, 1] ------
   score_vals <- d$score[is.finite(d$score)]
@@ -491,6 +499,14 @@ plot_indicator_bars_three_groups <- function(
       labels = scales::label_number(accuracy = 0.01),
       expand = ggplot2::expansion(mult = c(0.02, 0.06))
     ) +
+    # Add faceting by sub_category if available and multiple categories exist
+    {
+      if (use_facets) {
+        ggplot2::facet_wrap(~sub_category, scales = "free_x", nrow = 1)
+      } else {
+        list()
+      }
+    } +
     ggplot2::labs(
       x = NULL,
       y = NULL,
