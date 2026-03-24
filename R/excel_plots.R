@@ -292,7 +292,11 @@ plot_indicator_bars_three_groups <- function(
     stop("Input must contain columns: ", paste(required_cols, collapse = ", "))
   }
 
-  d <- tibble::as_tibble(data) %>%
+  # Filter out indicators where country value is NA (hide entire indicator set)
+  d_filtered <- tibble::as_tibble(data) %>%
+    dplyr::filter(!is.na(country))
+
+  d <- d_filtered %>%
     tidyr::pivot_longer(
       cols = c(country, income_group, region),
       names_to = "group_type",
