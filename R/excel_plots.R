@@ -502,7 +502,7 @@ plot_indicator_bars_three_groups <- function(
     # Add faceting by sub_category if available and multiple categories exist
     {
       if (use_facets) {
-        ggplot2::facet_wrap(~sub_category, scales = "free_x", nrow = 1)
+        ggplot2::facet_wrap(~sub_category, scales = "free_x", space = "free_x", nrow = 1)
       } else {
         list()
       }
