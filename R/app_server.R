@@ -134,8 +134,12 @@ app_server <- function(
       }
 
       # Step 3: Create all four plots with global max limit (min stays adaptive)
-      plots <- Map(function(sec, bar_data) {
-        plot_bar_chart_comparison_against_groups(
+      # Right-side plots (indices 2, 4) hide labels; all plots optimized for compact layout
+      plots <- Map(function(sec, bar_data, idx) {
+        # Hide labels on right-side plots (2nd and 4th in grid)
+        is_right_side <- idx %in% c(2, 4)
+        
+        p <- plot_bar_chart_comparison_against_groups(
           data = bar_data,
           subcategory = sec,
           country_name = iso3,
@@ -143,16 +147,34 @@ app_server <- function(
           value_accuracy = 1,
           reorder = TRUE,
           y_min = y_min_global,
-          y_max = y_max_global
+          y_max = y_max_global,
+          show_values = !is_right_side  # Hide labels on right plots
         )
-      }, sectors, bar_data_list)
+        
+        # Apply compact margins: reduce spacing between adjacent plots
+        # Left plots: reduce right margin; right plots: reduce left margin
+        # Top plots: reduce bottom margin; bottom plots: reduce top margin
+        is_top <- idx %in% c(1, 2)
+        is_left <- idx %in% c(1, 3)
+        
+        margin_t <- if (is_top) 6 else 1
+        margin_r <- if (is_left) 2 else 12
+        margin_b <- if (is_top) 1 else 4
+        margin_l <- if (is_left) 12 else 2
+        
+        p + ggplot2::theme(
+          plot.margin = ggplot2::margin(
+            t = margin_t, r = margin_r, b = margin_b, l = margin_l,
+            unit = "pt"
+          )
+        )
+      }, sectors, bar_data_list, seq_along(sectors))
 
       # Arrange four plots in 2×2 with enhanced title styling
       gridExtra::grid.arrange(
         grobs = plots,
         ncol = 2,
         nrow = 2,
-        heights = c(1, 1.1),
         top = grid::textGrob(
           paste0(iso3, " vs Income Groups & Region — Sector Averages"),
           gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
