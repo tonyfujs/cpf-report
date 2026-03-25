@@ -161,7 +161,7 @@ plot_bar_chart_comparison_against_groups <- function(
   ) +
     ggplot2::geom_col(
       width = bar_width,
-      color = "grey20",
+      color = NA,
       linewidth = 0.25,
       na.rm = FALSE,
       show.legend = FALSE
