@@ -91,6 +91,7 @@ cpf_subcategory_colors <- c(
 #' @param legend_position Character. One of `"right"`, `"bottom"`, `"none"` (default `"right"`).
 #' @param grid Character. Which grid lines to keep: `"y"` (default), `"xy"`, or `"none"`.
 #' @param axis_text_angle Numeric. X-axis text rotation in degrees (default 0).
+#' @param legend_compact Logical. If TRUE (default), use compact legend sizing (key_width=0.5cm, key_height=0.4cm, spacing_x=0.2cm). If FALSE, use default sizes.
 #'
 #' @return A `ggplot2::theme` object.
 #'
@@ -106,7 +107,8 @@ cpf_theme <- function(
   title_size = NULL,
   legend_position = "right",
   grid = c("y", "xy", "none"),
-  axis_text_angle = 0
+  axis_text_angle = 0,
+  legend_compact = TRUE
 ) {
   grid <- match.arg(grid)
   if (is.null(title_size)) {
@@ -184,6 +186,9 @@ cpf_theme <- function(
       legend.text = ggplot2::element_text(size = base_size * 0.9),
       legend.background = ggplot2::element_rect(fill = NA, colour = NA),
       legend.margin = ggplot2::margin(l = 8, t = 8, b = 8, r = 8),
+      legend.key.width = if (legend_compact) ggplot2::unit(0.5, "cm") else ggplot2::unit(1.2, "em"),
+      legend.key.height = if (legend_compact) ggplot2::unit(0.4, "cm") else ggplot2::unit(1.2, "em"),
+      legend.spacing.x = if (legend_compact) ggplot2::unit(0.2, "cm") else ggplot2::unit(0.5, "em"),
 
       # Strip (for facets)
       strip.text = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
