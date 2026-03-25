@@ -189,7 +189,7 @@ cpf_theme <- function(
       ),
       legend.background = ggplot2::element_rect(fill = NA, colour = NA),
       legend.margin = ggplot2::margin(l = 6, t = 8, b = 8, r = 4),
-      legend.key.width = if (legend_compact) ggplot2::unit(0.35, "cm") else ggplot2::unit(1.2, "em"),
+      legend.key.width = if (legend_compact) ggplot2::unit(0.05, "cm") else ggplot2::unit(1.2, "em"),
       legend.key.height = if (legend_compact) ggplot2::unit(0.4, "cm") else ggplot2::unit(1.2, "em"),
       legend.spacing.x = if (legend_compact) ggplot2::unit(0.15, "cm") else ggplot2::unit(0.5, "em"),
 
