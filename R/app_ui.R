@@ -35,7 +35,7 @@ app_ui <- function(request) {
         }
         
         .sidebar .help-text {
-          font-size: 12px;
+          font-size: 13px;
           color: #616161;
           margin-top: 4px;
           margin-bottom: 12px;
