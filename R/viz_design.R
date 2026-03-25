@@ -185,14 +185,14 @@ cpf_theme <- function(
       ),
       legend.text = ggtext::element_textbox_simple(
         size = base_size * 0.85,
-        margin = ggplot2::margin(l = 2, r = 0, unit = "pt"),
+        margin = ggplot2::margin(t = 6, b = 6, l = 2, r = 0, unit = "pt"),
         width = ggplot2::unit(1, "cm")
       ),
       legend.background = ggplot2::element_rect(fill = NA, colour = NA),
       legend.margin = ggplot2::margin(l = 6, t = 8, b = 8, r = 4),
       legend.key.width = if (legend_compact) ggplot2::unit(0.4, "cm") else ggplot2::unit(1.2, "em"),
-      legend.key.height = if (legend_compact) ggplot2::unit(0.8, "cm") else ggplot2::unit(1.2, "em"),
-      legend.spacing.y = if (legend_compact) ggplot2::unit(1.2, "cm") else ggplot2::unit(0.5, "em"),
+      legend.key.height = if (legend_compact) ggplot2::unit(1.4, "cm") else ggplot2::unit(1.2, "em"),
+      legend.spacing.y = if (legend_compact) ggplot2::unit(0.3, "cm") else ggplot2::unit(0.5, "em"),
 
       # Strip (for facets)
       strip.text = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
