@@ -18,6 +18,7 @@ Imports:
     purrr,
     tibble,
     ggplot2,
+    ggtext,
     scales,
     pins,
     arrow,
