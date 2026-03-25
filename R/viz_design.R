@@ -183,12 +183,15 @@ cpf_theme <- function(
         size = base_size * 0.95,
         face = "bold"
       ),
-      legend.text = ggplot2::element_text(size = base_size * 0.9),
+      legend.text = ggplot2::element_text(
+        size = base_size * 0.85,
+        margin = ggplot2::margin(l = 2, r = 0, unit = "pt")
+      ),
       legend.background = ggplot2::element_rect(fill = NA, colour = NA),
-      legend.margin = ggplot2::margin(l = 8, t = 8, b = 8, r = 8),
-      legend.key.width = if (legend_compact) ggplot2::unit(0.5, "cm") else ggplot2::unit(1.2, "em"),
+      legend.margin = ggplot2::margin(l = 6, t = 8, b = 8, r = 4),
+      legend.key.width = if (legend_compact) ggplot2::unit(0.35, "cm") else ggplot2::unit(1.2, "em"),
       legend.key.height = if (legend_compact) ggplot2::unit(0.4, "cm") else ggplot2::unit(1.2, "em"),
-      legend.spacing.x = if (legend_compact) ggplot2::unit(0.2, "cm") else ggplot2::unit(0.5, "em"),
+      legend.spacing.x = if (legend_compact) ggplot2::unit(0.15, "cm") else ggplot2::unit(0.5, "em"),
 
       # Strip (for facets)
       strip.text = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
