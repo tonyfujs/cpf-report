@@ -195,9 +195,13 @@ cpf_theme <- function(
       legend.spacing.y = if (legend_compact) ggplot2::unit(0.3, "cm") else ggplot2::unit(0.5, "em"),
 
       # Strip (for facets)
-      strip.text = ggplot2::element_text(size = base_size * 0.9, face = "bold"),
+      strip.text = ggplot2::element_text(
+        size = base_size * 0.9,
+        face = "bold",
+        colour = cpf_palette$neutral_dark
+      ),
       strip.background = ggplot2::element_rect(
-        fill = cpf_palette$neutral_light,
+        fill = cpf_palette$neutral_mid,
         colour = NA
       )
     )
