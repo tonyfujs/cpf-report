@@ -158,9 +158,9 @@ app_server <- function(
         is_left <- idx %in% c(1, 3)
         
         margin_t <- if (is_top) 6 else 1
-        margin_r <- if (is_left) 2 else 12
+        margin_r <- if (is_left) 0 else 12
         margin_b <- if (is_top) 1 else 4
-        margin_l <- if (is_left) 12 else 2
+        margin_l <- if (is_left) 12 else 0
         
         p + ggplot2::theme(
           plot.margin = ggplot2::margin(
