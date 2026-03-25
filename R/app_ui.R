@@ -288,7 +288,7 @@ app_ui <- function(request) {
                 "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
               ),
               shinycssloaders::withSpinner(
-                shiny::plotOutput("plot_sector_grid", height = "550px"),
+                shiny::plotOutput("plot_sector_grid", height = "600px"),
                 type = 8,
                 color = "#1E4D8C"
               )
