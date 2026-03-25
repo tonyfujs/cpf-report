@@ -148,7 +148,7 @@ app_server <- function(
           reorder = TRUE,
           y_min = y_min_global,
           y_max = y_max_global,
-          show_values = !is_right_side  # Hide labels on right plots
+          show_y_axis = !is_right_side  # Hide y-axis labels on right plots
         )
         
         # Apply compact margins: reduce spacing between adjacent plots

@@ -25,6 +25,7 @@ library(scales)
 #' @param subcategory_colors Named character vector mapping subcategory -> hex color.
 #' @param bar_width Numeric: bar width (default 0.72).
 #' @param show_values Logical: print values above bars (default TRUE).
+#' @param show_y_axis Logical: print y-axis labels (row group names) (default TRUE).
 #' @param value_accuracy Numeric: rounding for value labels (default 0.01).
 #' @param reorder Logical: place income groups (HIC, UMI, LMI, LIC) first, others next,
 #'   and the country last (default TRUE).
@@ -49,6 +50,7 @@ plot_bar_chart_comparison_against_groups <- function(
   subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.9,
   show_values = TRUE,
+  show_y_axis = TRUE,
   value_accuracy = 1,
   reorder = TRUE,
   y_min = NULL,
@@ -217,7 +219,12 @@ plot_bar_chart_comparison_against_groups <- function(
       ),
       plot.margin = ggplot2::margin(t = 6, r = 12, b = 4, l = 12, unit = "pt"),
       panel.grid.major.x = ggplot2::element_blank(),
-      panel.grid.major.y = ggplot2::element_blank()
+      panel.grid.major.y = ggplot2::element_blank(),
+      axis.text.y = if (isTRUE(show_y_axis)) {
+        ggplot2::element_text(size = 12 * 0.9, colour = cpf_palette$neutral_dark)
+      } else {
+        ggplot2::element_blank()
+      }
     )
 
   return(p)
