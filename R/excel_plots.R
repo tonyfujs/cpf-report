@@ -227,9 +227,9 @@ plot_bar_chart_comparison_against_groups <- function(
 #'
 #' @param data A tibble with columns:
 #'   - indicator: character
-#'   - country: numeric (expected range [-1,1])
-#'   - income_group: numeric (expected range [-1,1])
-#'   - region: numeric (expected range [-1,1])
+#'   - country: numeric (expected range [-1,1], will be scaled to [-100,100])
+#'   - income_group: numeric (expected range [-1,1], will be scaled to [-100,100])
+#'   - region: numeric (expected range [-1,1], will be scaled to [-100,100])
 #'   - sub_category: character (subcategory label; values can be NULL, will be coalesced to "Other")
 #' @param subcategory Character, e.g. "Environment", "Water"
 #' @param country_code Character, ISO3 code (for display purposes)
@@ -247,9 +247,9 @@ plot_bar_chart_comparison_against_groups <- function(
 #'     "Water stress",
 #'     "CO2 intensity"
 #'   ),
-#'   country = c(0.22, -0.18, 0.05),
-#'   income_group = c(0.40, -0.10, 0.12),
-#'   region = c(0.35, -0.08, 0.10),
+#'   country = c(22, -18, 5),
+#'   income_group = c(40, -10, 12),
+#'   region = c(35, -8, 10),
 #'   sub_category = c("Production", "Water", "Energy")
 #' )
 #'
@@ -303,9 +303,11 @@ plot_indicator_bars_three_groups <- function(
       values_to = "score"
     ) %>%
     dplyr::mutate(
+      # Scale values from [-1, 1] to [-100, 100]
+      score = score * 100,
       score_display = dplyr::case_when(
         is.na(score) ~ NA_real_,
-        abs(score) < 0.03 & score != 0 ~ sign(score) * 0.03,
+        abs(score) < 3 & score != 0 ~ sign(score) * 3,
         TRUE ~ score
       ),
       group_display = dplyr::case_when(
@@ -396,28 +398,28 @@ plot_indicator_bars_three_groups <- function(
   # Determine if we should use faceting (only if we have multiple distinct subcategories)
   use_facets <- dplyr::n_distinct(d$sub_category) > 1
 
-  # --- Adaptive y-scale: zoom to data range, reference lines at [-1, 1] ------
+  # --- Adaptive y-scale: zoom to data range, reference lines at [-100, 100] ------
   score_vals <- d$score[is.finite(d$score)]
   if (length(score_vals) > 0) {
     data_min <- min(score_vals)
     data_max <- max(score_vals)
     # Add 20% padding beyond the data range so bars don't touch the edges
-    data_range <- max(data_max - data_min, 0.2)
+    data_range <- max(data_max - data_min, 20)
     pad <- data_range * 0.25
-    y_lo <- max(-1, data_min - pad)
-    y_hi <- min(1, data_max + pad)
+    y_lo <- max(-100, data_min - pad)
+    y_hi <- min(100, data_max + pad)
     # Ensure we always show at least zero
     y_lo <- min(y_lo, 0)
     y_hi <- max(y_hi, 0)
     # Ensure a meaningful minimum range so bars aren't overly exaggerated
-    if ((y_hi - y_lo) < 0.4) {
+    if ((y_hi - y_lo) < 40) {
       mid <- (y_lo + y_hi) / 2
-      y_lo <- max(-1, mid - 0.2)
-      y_hi <- min(1, mid + 0.2)
+      y_lo <- max(-100, mid - 20)
+      y_hi <- min(100, mid + 20)
     }
   } else {
-    y_lo <- -1
-    y_hi <- 1
+    y_lo <- -100
+    y_hi <- 100
   }
   y_limits <- c(y_lo, y_hi)
 
@@ -435,12 +437,12 @@ plot_indicator_bars_three_groups <- function(
     # Reference lines at theoretical bounds (shown when within visible range)
     {
       ref_lines <- list()
-      if (y_lo <= -1) {
+      if (y_lo <= -100) {
         ref_lines <- c(
           ref_lines,
           list(
             ggplot2::geom_hline(
-              yintercept = -1,
+              yintercept = -100,
               linetype = "dashed",
               color = cpf_palette$neutral_light,
               linewidth = 0.5
@@ -448,12 +450,12 @@ plot_indicator_bars_three_groups <- function(
           )
         )
       }
-      if (y_hi >= 1) {
+      if (y_hi >= 100) {
         ref_lines <- c(
           ref_lines,
           list(
             ggplot2::geom_hline(
-              yintercept = 1,
+              yintercept = 100,
               linetype = "dashed",
               color = cpf_palette$neutral_light,
               linewidth = 0.5
@@ -485,7 +487,7 @@ plot_indicator_bars_three_groups <- function(
     ) +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 0.12,
+        y = 12,
         label = dplyr::if_else(is.na(.data$score), "N/A", "")
       ),
       position = ggplot2::position_dodge(width = 0.8),
@@ -499,8 +501,8 @@ plot_indicator_bars_three_groups <- function(
     ) +
     ggplot2::scale_y_continuous(
       limits = y_limits,
-      breaks = seq(-1, 1, by = 0.25),
-      labels = scales::label_number(accuracy = 0.01),
+      breaks = seq(-100, 100, by = 25),
+      labels = scales::label_number(accuracy = 1),
       expand = ggplot2::expansion(mult = c(0.02, 0.06))
     ) +
     # Add faceting by sub_category if available and multiple categories exist
