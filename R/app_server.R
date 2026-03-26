@@ -192,7 +192,6 @@ app_server <- function(
         grobs = plots,
         ncol = 2,
         nrow = 2,
-        heights = grid::unit(c(row1_h, row2_h), "pt"),
         top = grid::textGrob(
           paste0(country_name, " vs Income Groups & Region — Sector Averages"),
           gp = grid::gpar(fontsize = 18, fontface = "bold", col = cpf_palette$wb_blue_dark),
