@@ -122,9 +122,9 @@ app_server <- function(
       })
 
       # Step 2: Compute global max across all four plots (values in [0, 1] scale)
-      all_values <- unlist(lapply(bar_data_list, function(d) {
-        suppressWarnings(as.numeric(d$value))
-      }))
+      all_values <- suppressWarnings(
+        as.numeric(unlist(lapply(bar_data_list, "[[", "value")))
+      )
       all_values <- all_values[is.finite(all_values)]
 
       if (length(all_values) > 0) {
@@ -162,14 +162,12 @@ app_server <- function(
         is_top <- idx %in% c(1, 2)
         is_left <- idx %in% c(1, 3)
         
-        margin_t <- if (is_top) 6 else 1
-        margin_r <- if (is_left) 0 else 12
-        margin_b <- if (is_top) 1 else 4
-        margin_l <- if (is_left) 12 else 0
-        
         p + ggplot2::theme(
           plot.margin = ggplot2::margin(
-            t = margin_t, r = margin_r, b = margin_b, l = margin_l,
+            t = if (is_top) 6 else 1,
+            r = if (is_left) 0 else 12,
+            b = if (is_top) 1 else 4,
+            l = if (is_left) 12 else 0,
             unit = "pt"
           )
         )
@@ -187,7 +185,7 @@ app_server <- function(
           x = 0.5
         ),
         bottom = grid::textGrob(
-          "* indicates the country's income group",
+          "* Indicates the country's income group",
           gp = grid::gpar(fontsize = 11, col = "#666666"),
           just = "left",
           x = 0.02

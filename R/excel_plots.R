@@ -144,12 +144,16 @@ plot_bar_chart_comparison_against_groups <- function(
   }
 
   # Add superscript asterisk marker to country's income group (for label only)
+  # Both marked and unmarked labels get the same factor levels to preserve ordering
   d <- d %>%
     dplyr::mutate(
-      name_label = dplyr::if_else(
-        .data$is_country_income_group,
-        paste0(.data$name, "^`*`"),
-        as.character(.data$name)
+      name_label = factor(
+        dplyr::if_else(
+          .data$is_country_income_group,
+          paste0(.data$name, "^`*`"),
+          as.character(.data$name)
+        ),
+        levels = levels(.data$name)
       )
     )
 
