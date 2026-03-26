@@ -179,7 +179,12 @@ app_ui <- function(request) {
         
         /* === Main Panel Styling === */
         .main-panel {
-          padding: 16px;
+          padding: 0px 16px 16px 16px;
+        }
+        
+        .tab-content {
+          padding-top: 0 !important;
+          margin-top: 0 !important;
         }
         
         .tab-pane {
@@ -317,7 +322,7 @@ app_ui <- function(request) {
                   "px; overflow-x: auto;"
                 ),
                 shinycssloaders::withSpinner(
-                  shiny::plotOutput("plot_sector_grid", height = "600px"),
+                  shiny::plotOutput("plot_sector_grid", height = "590px"),
                   type = 8,
                   color = "#1E4D8C"
                 )
