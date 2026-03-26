@@ -169,6 +169,7 @@ app_server <- function(
           reorder = TRUE,
           y_min = y_min_global,
           y_max = y_max_global,
+          bar_width = 0.8,
           show_y_axis = !is_right_side  # Hide y-axis labels on right plots
         )
         
