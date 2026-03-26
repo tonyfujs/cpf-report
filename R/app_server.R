@@ -172,9 +172,8 @@ app_server <- function(
           reorder = TRUE,
           y_min = y_min_global,
           y_max = y_max_global,
-          bar_width = 0.8,
           show_y_axis = !is_right_side,
-          bar_slot_pt = 28
+          bar_slot_pt = 15
         )
       }, sectors, bar_data_list, seq_along(sectors))
 
