@@ -193,7 +193,7 @@ app_server <- function(
         padding = grid::unit(0, "line"),
         top = grid::textGrob(
           paste0(country_name, " vs Income Groups & Region — Sector Averages"),
-          gp = grid::gpar(fontsize = 18, fontface = "bold", col = cpf_palette$wb_blue_dark),
+          gp = grid::gpar(fontsize = 16, fontface = "bold", col = cpf_palette$wb_blue_dark),
           just = "center",
           x = 0.5
         ),
