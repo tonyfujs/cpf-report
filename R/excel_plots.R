@@ -34,7 +34,10 @@ library(scales)
 #'   and the country last (default TRUE).
 #' @param y_min Numeric or NULL: minimum y-axis limit (default NULL for adaptive).
 #' @param y_max Numeric or NULL: maximum y-axis limit (default NULL for adaptive).
-#' @return ggplot object
+#' @param bar_slot_pt Numeric or NULL: when set, pins each bar row (bar + gap) to this
+#'   many points of height, making the plot more compact. Returns a gtable instead of a
+#'   ggplot when this is set. Default NULL returns a plain ggplot.
+#' @return ggplot object (or gtable when bar_slot_pt is set)
 #'
 #' @examples
 #' df <- tibble::tibble(
@@ -63,7 +66,8 @@ plot_bar_chart_comparison_against_groups <- function(
   value_accuracy = 1,
   reorder = TRUE,
   y_min = NULL,
-  y_max = NULL
+  y_max = NULL,
+  bar_slot_pt = NULL
 ) {
   # --- Resolve subcategory label & color --------------------------------------
   subcat_clean <- subcategory %>%
@@ -264,6 +268,13 @@ plot_bar_chart_comparison_against_groups <- function(
         ggplot2::element_blank()
       }
     )
+
+  if (!is.null(bar_slot_pt)) {
+    g <- ggplot2::ggplotGrob(p)
+    panel_row <- g$layout$t[g$layout$name == "panel"]
+    g$heights[panel_row] <- grid::unit(nrow(d) * bar_slot_pt, "pt")
+    return(g)
+  }
 
   return(p)
 }

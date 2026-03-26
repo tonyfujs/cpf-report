@@ -159,7 +159,10 @@ app_server <- function(
         # Hide labels on right-side plots (2nd and 4th in grid)
         is_right_side <- idx %in% c(2, 4)
         
-        p <- plot_bar_chart_comparison_against_groups(
+        is_top <- idx %in% c(1, 2)
+        is_left <- idx %in% c(1, 3)
+
+        plot_bar_chart_comparison_against_groups(
           data = bar_data,
           subcategory = sec,
           country_name = iso3,
@@ -170,23 +173,8 @@ app_server <- function(
           y_min = y_min_global,
           y_max = y_max_global,
           bar_width = 0.8,
-          show_y_axis = !is_right_side  # Hide y-axis labels on right plots
-        )
-        
-        # Apply compact margins: reduce spacing between adjacent plots
-        # Left plots: reduce right margin; right plots: reduce left margin
-        # Top plots: reduce bottom margin; bottom plots: reduce top margin
-        is_top <- idx %in% c(1, 2)
-        is_left <- idx %in% c(1, 3)
-        
-        p + ggplot2::theme(
-          plot.margin = ggplot2::margin(
-            t = if (is_top) 6 else 1,
-            r = if (is_left) 0 else 12,
-            b = if (is_top) 1 else 4,
-            l = if (is_left) 12 else 0,
-            unit = "pt"
-          )
+          show_y_axis = !is_right_side,
+          bar_slot_pt = 28
         )
       }, sectors, bar_data_list, seq_along(sectors))
 
