@@ -308,7 +308,7 @@ app_ui <- function(request) {
             "Sectors",
             value = "tab_2x2",
             shiny::div(
-              style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 6px 12px;",
+              style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 0px 12px;",
               # 2x2 plot — scrollable if too narrow
               shiny::div(
                 style = paste0(
@@ -317,7 +317,7 @@ app_ui <- function(request) {
                   "px; overflow-x: auto;"
                 ),
                 shinycssloaders::withSpinner(
-                  shiny::plotOutput("plot_sector_grid", height = "600px"),
+                  shiny::plotOutput("plot_sector_grid", height = "580px"),
                   type = 8,
                   color = "#1E4D8C"
                 )
