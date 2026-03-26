@@ -155,12 +155,12 @@ app_server <- function(
 
       # Step 3: Create all four plots with global max limit (min stays adaptive)
       # Right-side plots (indices 2, 4) hide labels; all plots optimized for compact layout
+      bar_slot_pt <- 22  # points allocated per bar row (bar + gap)
+      overhead_pt  <- 85  # fixed per-plot overhead: title + x-axis + margins
+
       plots <- Map(function(sec, bar_data, idx) {
         # Hide labels on right-side plots (2nd and 4th in grid)
         is_right_side <- idx %in% c(2, 4)
-        
-        is_top <- idx %in% c(1, 2)
-        is_left <- idx %in% c(1, 3)
 
         plot_bar_chart_comparison_against_groups(
           data = bar_data,
@@ -173,9 +173,13 @@ app_server <- function(
           y_min = y_min_global,
           y_max = y_max_global,
           show_y_axis = !is_right_side,
-          bar_slot_pt = 15
+          bar_slot_pt = bar_slot_pt
         )
       }, sectors, bar_data_list, seq_along(sectors))
+
+      # Compute per-row heights so grid.arrange doesn't pad between rows
+      row1_h <- max(nrow(bar_data_list[[1]]), nrow(bar_data_list[[2]])) * bar_slot_pt + overhead_pt
+      row2_h <- max(nrow(bar_data_list[[3]]), nrow(bar_data_list[[4]])) * bar_slot_pt + overhead_pt
 
       # Arrange four plots in 2×2 with enhanced title styling and footnote
       # Get country name from countries data
@@ -183,11 +187,12 @@ app_server <- function(
       if (is.na(country_name)) {
         country_name <- iso3
       }
-      
+
       gridExtra::grid.arrange(
         grobs = plots,
         ncol = 2,
         nrow = 2,
+        heights = grid::unit(c(row1_h, row2_h), "pt"),
         top = grid::textGrob(
           paste0(country_name, " vs Income Groups & Region — Sector Averages"),
           gp = grid::gpar(fontsize = 18, fontface = "bold", col = cpf_palette$wb_blue_dark),
