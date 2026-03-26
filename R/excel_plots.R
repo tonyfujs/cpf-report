@@ -143,23 +143,23 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
-  # Add superscript asterisk marker in front of country's income group (for display only)
+  # Add asterisk marker in front of country's income group (for display only)
   d <- d %>%
     dplyr::mutate(
       name_label = dplyr::if_else(
         .data$is_country_income_group,
-        paste0("^'*'", .data$name),
+        paste0("*", .data$name),
         as.character(.data$name)
       )
     )
   
-  # Make name_label a factor with the same ordering as name, but with superscript asterisks in the labels
+  # Make name_label a factor with the same ordering as name, but with asterisks in the labels
   if (is.factor(d$name)) {
     original_levels <- levels(d$name)
     # Determine which levels have the asterisk marker
     display_levels <- ifelse(
       original_levels %in% d$name[d$is_country_income_group],
-      paste0("^'*'", original_levels),
+      paste0("*", original_levels),
       original_levels
     )
     d$name_label <- factor(d$name_label, levels = display_levels)
@@ -236,7 +236,7 @@ plot_bar_chart_comparison_against_groups <- function(
       na.rm = FALSE
     ) +
     ggplot2::scale_fill_identity() +
-    ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = 0, add = 0), labels = scales::label_parse()) +
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = 0, add = 0)) +
     ggplot2::scale_x_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),
