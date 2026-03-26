@@ -158,6 +158,11 @@ app_server <- function(
       bar_slot_pt <- 22  # points allocated per bar row (bar + gap)
       overhead_pt  <- 85  # fixed per-plot overhead: title + x-axis + margins
 
+      # Row heights in pt: pins each grid.arrange row to exactly its content,
+      # eliminating excess whitespace between rows.
+      row1_pt <- max(nrow(bar_data_list[[1]]), nrow(bar_data_list[[2]])) * bar_slot_pt + overhead_pt
+      row2_pt <- max(nrow(bar_data_list[[3]]), nrow(bar_data_list[[4]])) * bar_slot_pt + overhead_pt
+
       plots <- Map(function(sec, bar_data, idx) {
         # Hide labels on right-side plots (2nd and 4th in grid)
         is_right_side <- idx %in% c(2, 4)
@@ -191,6 +196,7 @@ app_server <- function(
         grobs = plots,
         ncol = 2,
         nrow = 2,
+        heights = grid::unit(c(row1_pt, row2_pt), "pt"),
         padding = grid::unit(0, "line"),
         top = grid::textGrob(
           paste0(country_name, " vs Income Groups & Region — Sector Averages"),
