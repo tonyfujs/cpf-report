@@ -502,17 +502,7 @@ prep_indicator_wide_from_tables <- function(
 
     # Map pin income codes (HIC, UMC, LMC, LIC) to API codes (HIC, UMI, LMI, LIC)
     # Note: pin uses UMC/LMC, API uses UMI/LMI
-    income_mapping <- c(
-      "HIC" = "HIC",
-      "UMC" = "UMI",
-      "LMC" = "LMI",
-      "LIC" = "LIC",
-      "UMI" = "UMI",
-      "LMI" = "LMI"
-    )
-
-    # Get the mapped code
-    group_code <- income_mapping[country_income]
+    group_code <- INCOME_CODE_MAPPING[country_income]
 
     if (is.na(group_code)) {
       stop(
@@ -639,15 +629,7 @@ prep_indicator_wide_merged_three_groups <- function(
   # Get country's income code for mapping
   country_income <- get_country_income_level(iso3, countries_df)
   if (!is.na(country_income)) {
-    income_mapping <- c(
-      "HIC" = "HIC",
-      "UMC" = "UMI",
-      "LMC" = "LMI",
-      "LIC" = "LIC",
-      "UMI" = "UMI",
-      "LMI" = "LMI"
-    )
-    income_code <- income_mapping[country_income] %||% NA_character_
+    income_code <- INCOME_CODE_MAPPING[country_income] %||% NA_character_
   } else {
     income_code <- NA_character_
   }

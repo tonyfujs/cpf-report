@@ -18,6 +18,9 @@ library(scales)
 #'   Variants like "climate_change" are accepted.
 #' @param country_name Character or NULL: which row name is the country to highlight (red).
 #'   Ignored if `is_country` column is present.
+#' @param country_income_code Character or NULL: the country's income group code
+#'   (e.g., "HIC", "UMI", "LMI", "LIC"). When provided, a star (★) is added to
+#'   the matching income group bar label to indicate it is the country's peer income group.
 #' @param regions_master A data frame with at least a `region_code` column listing
 #'   all valid region codes (as returned by `get_regions_master()`). When provided,
 #'   any bar whose `name` matches a value in `region_code` is coloured with
@@ -38,7 +41,12 @@ library(scales)
 #'  name  = c("HIC","UMI","LMI","LIC","LCN","MEX"),
 #'  value = c(0.62, 0.48, 0.41, 0.33, 0.45, 0.57)
 #' )
-#' plot_bar_chart_comparison_against_groups(df, subcategory = "Environment", country_name = "MEX")
+#' plot_bar_chart_comparison_against_groups(
+#'   df,
+#'   subcategory = "Environment",
+#'   country_name = "MEX",
+#'   country_income_code = "HIC"
+#' )  # HIC bar will be labeled "HIC *"
 #'
 #'
 #' @export
@@ -46,6 +54,7 @@ plot_bar_chart_comparison_against_groups <- function(
   data,
   subcategory,
   country_name = NULL,
+  country_income_code = NULL,
   regions_master = NULL,
   subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.9,
@@ -94,6 +103,13 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
+  # Mark which bar is the country's income group
+  d <- d %>%
+    dplyr::mutate(
+      is_country_income_group = !is.null(country_income_code) &
+        .data$name == country_income_code
+    )
+
   # --- Minimum bar height for visibility ----------------------------------------
   d <- d %>%
     dplyr::mutate(
@@ -127,6 +143,16 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
+  # Add superscript asterisk marker to country's income group (for label only)
+  d <- d %>%
+    dplyr::mutate(
+      name_label = dplyr::if_else(
+        .data$is_country_income_group,
+        paste0(.data$name, "^`*`"),
+        as.character(.data$name)
+      )
+    )
+
   # --- Axis handling: use manual limits if provided; otherwise adaptive -------
   if (!is.null(y_min) && !is.null(y_max)) {
     # Manual limits provided: use them directly (expected in [0, 1] scale)
@@ -157,7 +183,7 @@ plot_bar_chart_comparison_against_groups <- function(
   # --- Build plot --------------------------------------------------------------
   p <- ggplot2::ggplot(
     d,
-    ggplot2::aes(y = name, x = value_display, fill = fill)
+    ggplot2::aes(y = .data$name_label, x = value_display, fill = fill)
   ) +
     ggplot2::geom_col(
       width = bar_width,
@@ -198,7 +224,7 @@ plot_bar_chart_comparison_against_groups <- function(
       na.rm = FALSE
     ) +
     ggplot2::scale_fill_identity() +
-    ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = 0, add = 0)) +
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = 0, add = 0), labels = scales::label_parse()) +
     ggplot2::scale_x_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),

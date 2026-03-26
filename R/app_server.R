@@ -100,6 +100,10 @@ app_server <- function(
 
       sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
+      # Get the country's income group code for star marker
+      country_income_code <- get_country_income_level(iso3, countries_data)
+      country_income_code_mapped <- INCOME_CODE_MAPPING[country_income_code] %||% NA_character_
+
       # Step 1: Prepare all bar_data objects to compute global min/max
       all_groups_ref <- available_groups_from_api(api_data)
       income_codes <- c("HIC", "UMI", "LMI", "LIC")
@@ -143,6 +147,7 @@ app_server <- function(
           data = bar_data,
           subcategory = sec,
           country_name = iso3,
+          country_income_code = country_income_code_mapped,
           regions_master = regions_master,
           value_accuracy = 1,
           reorder = TRUE,
@@ -170,7 +175,7 @@ app_server <- function(
         )
       }, sectors, bar_data_list, seq_along(sectors))
 
-      # Arrange four plots in 2×2 with enhanced title styling
+      # Arrange four plots in 2×2 with enhanced title styling and footnote
       gridExtra::grid.arrange(
         grobs = plots,
         ncol = 2,
@@ -180,6 +185,12 @@ app_server <- function(
           gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
           just = "center",
           x = 0.5
+        ),
+        bottom = grid::textGrob(
+          "* indicates the country's income group",
+          gp = grid::gpar(fontsize = 11, col = "#666666"),
+          just = "left",
+          x = 0.02
         )
       )
     },
