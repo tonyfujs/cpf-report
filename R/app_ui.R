@@ -314,7 +314,7 @@ app_ui <- function(request) {
                 style = paste0(
                   "flex: 3; min-width: ",
                   PLOT_MIN_WIDTH_PX,
-                  "px; overflow-x: auto;"
+                  "px; overflow-x: auto; overflow-y: clip;"
                 ),
                 shinycssloaders::withSpinner(
                   shiny::plotOutput("plot_sector_grid", height = "600px"),
@@ -337,7 +337,7 @@ app_ui <- function(request) {
               style = paste0(
                 "min-width: ",
                 PLOT_MIN_WIDTH_PX,
-                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+                "px; overflow-x: auto; overflow-y: clip; margin: 0px -12px; padding: 16px 12px;"
               ),
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput("plot_indicators", height = "600px"),
