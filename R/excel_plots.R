@@ -579,8 +579,8 @@ plot_indicator_bars_three_groups <- function(
       ggiraph::opts_tooltip(
         css = paste0(
           "background-color: white;",
-          "color: #333;",
-          "border: 1px solid #ccc;",
+          paste0("color: ", cpf_palette$neutral_dark, ";"),
+          paste0("border: 1px solid ", cpf_palette$neutral_mid, ";"),
           "border-radius: 4px;",
           "padding: 6px 10px;",
           "font-size: 13px;",

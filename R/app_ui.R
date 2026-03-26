@@ -9,8 +9,8 @@ app_ui <- function(request) {
         "
         /* === Sidebar Styling === */
         .sidebar {
-          background-color: #f8f9fa;
-          border-right: 2px solid #e8e8e8;
+          background-color: #F5F5F5;
+          border-right: 2px solid #BDBDBD;
         }
         
         .sidebar-label {
@@ -22,7 +22,7 @@ app_ui <- function(request) {
         }
         
         .sidebar select, .sidebar input {
-          border: 1.5px solid #d0d0d0;
+          border: 1.5px solid #BDBDBD;
           border-radius: 4px;
           height: 40px;
           padding: 8px 10px;
@@ -55,8 +55,8 @@ app_ui <- function(request) {
         }
         
         .btn-primary:hover {
-          background-color: #0d2d5c;
-          border-color: #0d2d5c;
+          background-color: #002244;
+          border-color: #002244;
           box-shadow: 0 2px 8px rgba(30, 77, 140, 0.3);
           transform: translateY(-1px);
         }
@@ -73,7 +73,7 @@ app_ui <- function(request) {
           width: 550px;
           height: 100vh;
           background: white;
-          border-left: 2px solid #d0d0d0;
+          border-left: 2px solid #BDBDBD;
           box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
           overflow-y: auto;
           padding: 20px;
@@ -90,7 +90,7 @@ app_ui <- function(request) {
           justify-content: space-between;
           align-items: center;
           margin-bottom: 20px;
-          border-bottom: 2px solid #f0f0f0;
+          border-bottom: 2px solid #F5F5F5;
           padding-bottom: 12px;
         }
         
@@ -105,7 +105,7 @@ app_ui <- function(request) {
           border: none;
           font-size: 24px;
           cursor: pointer;
-          color: #999;
+          color: #BDBDBD;
           padding: 0;
           width: 32px;
           height: 32px;
@@ -117,8 +117,8 @@ app_ui <- function(request) {
         }
         
         .drawer-close-btn:hover {
-          color: #333;
-          background-color: #f5f5f5;
+          color: #616161;
+          background-color: #F5F5F5;
         }
         
         /* === Title Panel Styling === */
@@ -148,7 +148,7 @@ app_ui <- function(request) {
         
         /* === Tab Styling === */
         .nav-tabs {
-          border-bottom: 2px solid #e8e8e8;
+          border-bottom: 2px solid #BDBDBD;
           margin-bottom: 0px;
         }
         
@@ -166,7 +166,7 @@ app_ui <- function(request) {
         .nav-tabs > li > a:hover {
           color: #1E4D8C;
           border-bottom-color: #1E4D8C;
-          background-color: #f5f9ff;
+          background-color: #F5F5F5;
         }
         
         .nav-tabs > li.active > a,
@@ -198,7 +198,7 @@ app_ui <- function(request) {
         /* === Horizontal Rule Styling === */
         .sidebar hr {
           border: none;
-          border-top: 1px solid #d0d0d0;
+          border-top: 1px solid #BDBDBD;
           margin: 12px 0;
         }
         
