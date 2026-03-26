@@ -175,7 +175,8 @@ app_server <- function(
           y_max = y_max_global,
           show_y_axis = !is_right_side,
           bar_slot_pt = bar_slot_pt,
-          plot_margin_top_pt = if (is_bottom) 2 else 6
+          plot_margin_top_pt = if (is_bottom) 2 else 6,
+          plot_margin_bottom_pt = if (is_bottom) 4 else 0
         )
       }, sectors, bar_data_list, seq_along(sectors))
 
