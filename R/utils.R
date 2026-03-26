@@ -836,13 +836,13 @@ compute_sector_outperformance <- function(bar_data_list, sectors, income_group_c
     sector <- sectors[[i]]
     bar_data <- bar_data_list[[i]]
 
-    country_row <- bar_data[isTRUE(bar_data$is_country), ]
+    country_row <- bar_data[bar_data$is_country == TRUE, ]
     if (nrow(country_row) == 0 || is.na(country_row$value[1])) next
     country_val <- country_row$value[1]
 
     # Income group comparison
     if (!is.na(income_group_code)) {
-      inc_row <- bar_data[bar_data$name == income_group_code & !isTRUE(bar_data$is_country), ]
+      inc_row <- bar_data[bar_data$name == income_group_code & !bar_data$is_country, ]
       if (nrow(inc_row) > 0 && !is.na(inc_row$value[1]) && country_val > inc_row$value[1]) {
         income_outperform <- c(income_outperform, sector)
       }
