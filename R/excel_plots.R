@@ -148,7 +148,7 @@ plot_bar_chart_comparison_against_groups <- function(
     dplyr::mutate(
       name_label = dplyr::if_else(
         .data$is_country_income_group,
-        paste0(.data$name, "^'*'"),
+        paste0("^'*'", .data$name),
         as.character(.data$name)
       )
     )
