@@ -92,58 +92,164 @@ app_server <- function(
     )
   })
 
+  # --- Reactive: sector bar data for all four sectors (shared by plot + summary) ---
+  sector_bar_data_r <- shiny::reactive({
+    api_data <- api_data_income_r()
+    iso3 <- iso_r()
+
+    sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+
+    all_groups_ref <- available_groups_from_api(api_data)
+    income_codes <- c("HIC", "UMI", "LMI", "LIC")
+    income_groups <- intersect(income_codes, all_groups_ref)
+    region_groups <- setdiff(all_groups_ref, income_codes)
+    include_groups <- c(income_groups, region_groups)
+
+    bar_data_list <- lapply(sectors, function(sec) {
+      prep_bar_input_country_vs_groups(
+        api_data = api_data,
+        sector = sec,
+        country_code = iso3,
+        include_groups = include_groups,
+        prefer_sector_means = TRUE
+      )
+    })
+
+    list(
+      bar_data_list = bar_data_list,
+      income_groups = income_groups,
+      region_groups = region_groups
+    )
+  })
+
   # --- First tab: 2×2 sector grid of comparison bars (income groups only) -----
   output$plot_sector_grid <- shiny::renderPlot(
     {
-      api_data <- api_data_income_r()
       iso3 <- iso_r()
 
       sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
-      plots <- lapply(sectors, function(sec) {
-        # Dynamically determine which groups to include: income codes + region
-        all_groups <- available_groups_from_api(api_data)
-        income_codes <- c("HIC", "UMI", "LMI", "LIC")
-        income_groups <- intersect(income_codes, all_groups)
-        region_groups <- setdiff(all_groups, income_codes)
-        include_groups <- c(income_groups, region_groups)
+      # Get the country's income group code for star marker
+      country_income_code <- get_country_income_level(iso3, countries_data)
+      country_income_code_mapped <- INCOME_CODE_MAPPING[country_income_code] %||% NA_character_
 
-        # Get income groups and region from income_group API call
-        bar_data <- prep_bar_input_country_vs_groups(
-          api_data = api_data,
-          sector = sec,
-          country_code = iso3,
-          include_groups = include_groups,
-          prefer_sector_means = TRUE
-        )
+      # Use shared reactive for bar data
+      bdr <- sector_bar_data_r()
+      bar_data_list <- bdr$bar_data_list
+
+      # Step 2: Compute global max across all four plots (values in [0, 1] scale)
+      all_values <- suppressWarnings(
+        as.numeric(unlist(lapply(bar_data_list, "[[", "value")))
+      )
+      all_values <- all_values[is.finite(all_values)]
+
+      if (length(all_values) > 0) {
+        global_max <- max(all_values)
+        # Pad max by 20% of the max value
+        y_max_global <- min(1, global_max * 1.2)
+        y_min_global <- 0
+      } else {
+        y_min_global <- 0
+        y_max_global <- 1
+      }
+
+      # Step 3: Create all four plots with global max limit (min stays adaptive)
+      # Right-side plots (indices 2, 4) hide labels; all plots optimized for compact layout
+      bar_slot_pt <- 22  # points allocated per bar row (bar + gap)
+      overhead_pt  <- 85  # fixed per-plot overhead: title + x-axis + margins
+
+      # Row heights in pt: pins each grid.arrange row to exactly its content,
+      # eliminating excess whitespace between rows.
+      row1_pt <- max(nrow(bar_data_list[[1]]), nrow(bar_data_list[[2]])) * bar_slot_pt + overhead_pt
+      row2_pt <- max(nrow(bar_data_list[[3]]), nrow(bar_data_list[[4]])) * bar_slot_pt + overhead_pt
+
+      plots <- Map(function(sec, bar_data, idx) {
+        # Hide labels on right-side plots (2nd and 4th in grid)
+        is_right_side <- idx %in% c(2, 4)
+        is_bottom     <- idx %in% c(3, 4)
 
         plot_bar_chart_comparison_against_groups(
           data = bar_data,
           subcategory = sec,
           country_name = iso3,
-          regions_master = regions_master, # Pass master data for region colour coding
-          # You can tweak widths/labels if needed:
+          country_income_code = country_income_code_mapped,
+          regions_master = regions_master,
           value_accuracy = 1,
-          reorder = TRUE
+          reorder = TRUE,
+          y_min = y_min_global,
+          y_max = y_max_global,
+          show_y_axis = !is_right_side,
+          bar_slot_pt = bar_slot_pt,
+          plot_margin_top_pt = if (is_bottom) 2 else 6,
+          plot_margin_bottom_pt = if (is_bottom) 4 else 0
         )
-      })
+      }, sectors, bar_data_list, seq_along(sectors))
 
-      # Arrange four plots in 2×2 with enhanced title styling
+      # Arrange four plots in 2×2 with enhanced title styling and footnote
+      # Get country name from countries data
+      country_name <- countries_data$name[countries_data$id == iso3][1]
+      if (is.na(country_name)) {
+        country_name <- iso3
+      }
+
       gridExtra::grid.arrange(
         grobs = plots,
         ncol = 2,
         nrow = 2,
-        heights = c(1, 1.1),
+        heights = grid::unit(c(row1_pt, row2_pt), "pt"),
+        padding = grid::unit(0, "line"),
         top = grid::textGrob(
-          paste0(iso3, " vs Income Groups & Region — Sector Averages"),
-          gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
+          paste0(country_name, " vs Income Groups & Region — Sector Averages"),
+          gp = grid::gpar(fontsize = 16, fontface = "bold", col = cpf_palette$wb_blue_dark),
           just = "center",
           x = 0.5
+        ),
+        bottom = grid::grobTree(
+          grid::textGrob(
+            "* Indicates the country's income group",
+            gp = grid::gpar(fontsize = 11, col = cpf_palette$neutral_dark),
+            just = "left",
+            x = 0.02
+          ),
+          grid::textGrob(
+            "Higher percentile →",
+            gp = grid::gpar(fontsize = 11, col = cpf_palette$neutral_dark),
+            just = "right",
+            x = 0.98
+          )
         )
       )
     },
     res = 96
   )
+
+  # --- Sector summary text (outperformance vs income group and region) ---------
+  output$sector_summary_text <- shiny::renderUI({
+    iso3 <- iso_r()
+    country_income_code <- get_country_income_level(iso3, countries_data)
+    country_income_code_mapped <- INCOME_CODE_MAPPING[country_income_code] %||% NA_character_
+
+    bdr <- sector_bar_data_r()
+    sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+
+    country_name <- countries_data$name[countries_data$id == iso3][1]
+    if (is.na(country_name)) country_name <- iso3
+
+    outperformance <- compute_sector_outperformance(
+      bar_data_list = bdr$bar_data_list,
+      sectors = sectors,
+      income_group_code = country_income_code_mapped,
+      region_codes = bdr$region_groups
+    )
+
+    summary_html <- format_sector_summary_html(country_name, outperformance)
+
+    shiny::div(
+      class = "sector-summary-box",
+      shiny::tags$h5("Performance summary", class = "sector-summary-title"),
+      shiny::HTML(paste0("<p>", summary_html, "</p>"))
+    )
+  })
 
   # --- Second tab: indicator benchmarks (country vs income group vs region) ----
   # Call unified data prep once, extract for plot and table as needed

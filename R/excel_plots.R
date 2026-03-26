@@ -18,6 +18,9 @@ library(scales)
 #'   Variants like "climate_change" are accepted.
 #' @param country_name Character or NULL: which row name is the country to highlight (red).
 #'   Ignored if `is_country` column is present.
+#' @param country_income_code Character or NULL: the country's income group code
+#'   (e.g., "HIC", "UMI", "LMI", "LIC"). When provided, a star (★) is added to
+#'   the matching income group bar label to indicate it is the country's peer income group.
 #' @param regions_master A data frame with at least a `region_code` column listing
 #'   all valid region codes (as returned by `get_regions_master()`). When provided,
 #'   any bar whose `name` matches a value in `region_code` is coloured with
@@ -25,17 +28,28 @@ library(scales)
 #' @param subcategory_colors Named character vector mapping subcategory -> hex color.
 #' @param bar_width Numeric: bar width (default 0.72).
 #' @param show_values Logical: print values above bars (default TRUE).
+#' @param show_y_axis Logical: print y-axis labels (row group names) (default TRUE).
 #' @param value_accuracy Numeric: rounding for value labels (default 0.01).
 #' @param reorder Logical: place income groups (HIC, UMI, LMI, LIC) first, others next,
 #'   and the country last (default TRUE).
-#' @return ggplot object
+#' @param y_min Numeric or NULL: minimum y-axis limit (default NULL for adaptive).
+#' @param y_max Numeric or NULL: maximum y-axis limit (default NULL for adaptive).
+#' @param bar_slot_pt Numeric or NULL: when set, pins each bar row (bar + gap) to this
+#'   many points of height, making the plot more compact. Returns a gtable instead of a
+#'   ggplot when this is set. Default NULL returns a plain ggplot.
+#' @return ggplot object (or gtable when bar_slot_pt is set)
 #'
 #' @examples
 #' df <- tibble::tibble(
 #'  name  = c("HIC","UMI","LMI","LIC","LCN","MEX"),
 #'  value = c(0.62, 0.48, 0.41, 0.33, 0.45, 0.57)
 #' )
-#' plot_bar_chart_comparison_against_groups(df, subcategory = "Environment", country_name = "MEX")
+#' plot_bar_chart_comparison_against_groups(
+#'   df,
+#'   subcategory = "Environment",
+#'   country_name = "MEX",
+#'   country_income_code = "HIC"
+#' )  # HIC bar will be labeled "HIC *"
 #'
 #'
 #' @export
@@ -43,12 +57,19 @@ plot_bar_chart_comparison_against_groups <- function(
   data,
   subcategory,
   country_name = NULL,
+  country_income_code = NULL,
   regions_master = NULL,
   subcategory_colors = cpf_subcategory_colors,
-  bar_width = 0.72,
+  bar_width = 0.9,
   show_values = TRUE,
+  show_y_axis = TRUE,
   value_accuracy = 1,
-  reorder = TRUE
+  reorder = TRUE,
+  y_min = NULL,
+  y_max = NULL,
+  bar_slot_pt = NULL,
+  plot_margin_top_pt = 6,
+  plot_margin_bottom_pt = 4
 ) {
   # --- Resolve subcategory label & color --------------------------------------
   subcat_clean <- subcategory %>%
@@ -88,6 +109,13 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
+  # Mark which bar is the country's income group
+  d <- d %>%
+    dplyr::mutate(
+      is_country_income_group = !is.null(country_income_code) &
+        .data$name == country_income_code
+    )
+
   # --- Minimum bar height for visibility ----------------------------------------
   d <- d %>%
     dplyr::mutate(
@@ -121,49 +149,79 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
-  # --- Axis handling: [0,1] gets fixed scale; otherwise adaptive --------------
-  ymax <- suppressWarnings(max(d$value, na.rm = TRUE))
-  ymin <- suppressWarnings(min(d$value, na.rm = TRUE))
-  all_finite <- is.finite(ymax) && is.finite(ymin)
+  # Add asterisk marker in front of country's income group (for display only)
+  d <- d %>%
+    dplyr::mutate(
+      name_label = dplyr::if_else(
+        .data$is_country_income_group,
+        paste0("*", .data$name),
+        as.character(.data$name)
+      )
+    )
+  
+  # Make name_label a factor with the same ordering as name, but with asterisks in the labels
+  if (is.factor(d$name)) {
+    original_levels <- levels(d$name)
+    # Determine which levels have the asterisk marker
+    display_levels <- ifelse(
+      original_levels %in% d$name[d$is_country_income_group],
+      paste0("*", original_levels),
+      original_levels
+    )
+    d$name_label <- factor(d$name_label, levels = display_levels)
+  }
 
-  if (all_finite && ymax <= 1 && ymin >= 0) {
-    y_limits <- c(0, 1.05)
-    y_labels <- scales::label_number(accuracy = 0.01)
-    expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
-  } else {
-    rng <- if (all_finite) ymax - ymin else 1
-    pad <- max(0.06 * rng, 0.02)
-    lo <- if (all_finite) min(0, ymin - pad) else 0
-    hi <- if (all_finite) ymax + pad else 1
-    y_limits <- c(lo, hi)
+  # --- Axis handling: use manual limits if provided; otherwise adaptive -------
+  if (!is.null(y_min) && !is.null(y_max)) {
+    # Manual limits provided: use them directly (expected in [0, 1] scale)
+    y_limits <- c(y_min, y_max)
     y_labels <- scales::label_number(accuracy = value_accuracy)
     expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
+  } else {
+    # Adaptive scaling based on data range
+    ymax <- suppressWarnings(max(d$value, na.rm = TRUE))
+    ymin <- suppressWarnings(min(d$value, na.rm = TRUE))
+    all_finite <- is.finite(ymax) && is.finite(ymin)
+
+    if (all_finite && ymax <= 1 && ymin >= 0) {
+      y_limits <- c(0, 1.05)
+      y_labels <- scales::label_number(accuracy = 0.01)
+      expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
+    } else {
+      rng <- if (all_finite) ymax - ymin else 1
+      pad <- max(0.06 * rng, 0.02)
+      lo <- if (all_finite) min(0, ymin - pad) else 0
+      hi <- if (all_finite) ymax + pad else 1
+      y_limits <- c(lo, hi)
+      y_labels <- scales::label_number(accuracy = value_accuracy)
+      expand_y <- ggplot2::expansion(mult = c(0.02, 0.08))
+    }
   }
 
   # --- Build plot --------------------------------------------------------------
   p <- ggplot2::ggplot(
     d,
-    ggplot2::aes(x = name, y = value_display, fill = fill)
+    ggplot2::aes(y = .data$name_label, x = value_display, fill = fill)
   ) +
     ggplot2::geom_col(
       width = bar_width,
-      color = "grey20",
-      linewidth = 0.3,
-      na.rm = TRUE,
+      color = NA,
+      linewidth = 0.25,
+      na.rm = FALSE,
       show.legend = FALSE
     ) +
     {
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
           ggplot2::aes(
-            y = .data$value_display + 0.045,
+            x = .data$value_display + 0.045,
             label = dplyr::if_else(
               is.na(.data$value),
               "",
               scales::number(.data$value * 100, accuracy = value_accuracy)
             )
           ),
-          vjust = 0,
+          hjust = 0,
           size = 3.2,
           fontface = "bold",
           color = cpf_palette$neutral_dark,
@@ -175,19 +233,20 @@ plot_bar_chart_comparison_against_groups <- function(
     } +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 0.015,
+        x = 0.015,
         label = dplyr::if_else(is.na(.data$value), "N/A", "")
       ),
-      vjust = 0,
+      hjust = 0,
       size = 2.8,
       color = cpf_palette$neutral_mid,
       na.rm = FALSE
     ) +
     ggplot2::scale_fill_identity() +
-    ggplot2::scale_y_continuous(
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(mult = 0, add = 0)) +
+    ggplot2::scale_x_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),
-      labels = scales::label_percent(accuracy = 1L),
+      labels = scales::label_number(scale = 100, accuracy = 1),
       expand = expand_y
     ) +
     ggplot2::labs(
@@ -200,10 +259,24 @@ plot_bar_chart_comparison_against_groups <- function(
     cpf_theme() +
     ggplot2::theme(
       plot.title = ggplot2::element_text(
-        margin = ggplot2::margin(t = 12, b = 0, l = 8, r = 8)
+        margin = ggplot2::margin(t = plot_margin_top_pt / 2, b = 10, l = 8, r = 8)
       ),
-      plot.margin = ggplot2::margin(t = 6, r = 12, b = 4, l = 12, unit = "pt")
+      plot.margin = ggplot2::margin(t = plot_margin_top_pt, r = 12, b = plot_margin_bottom_pt, l = 12, unit = "pt"),
+      panel.grid.major.x = ggplot2::element_blank(),
+      panel.grid.major.y = ggplot2::element_blank(),
+      axis.text.y = if (isTRUE(show_y_axis)) {
+        ggplot2::element_text(size = 12 * 0.9, colour = cpf_palette$neutral_dark)
+      } else {
+        ggplot2::element_blank()
+      }
     )
+
+  if (!is.null(bar_slot_pt)) {
+    g <- ggplot2::ggplotGrob(p)
+    panel_row <- g$layout$t[g$layout$name == "panel"]
+    g$heights[panel_row] <- grid::unit(nrow(d) * bar_slot_pt, "pt")
+    return(g)
+  }
 
   return(p)
 }
@@ -212,9 +285,10 @@ plot_bar_chart_comparison_against_groups <- function(
 #'
 #' @param data A tibble with columns:
 #'   - indicator: character
-#'   - country: numeric (expected range [-1,1])
-#'   - income_group: numeric (expected range [-1,1])
-#'   - region: numeric (expected range [-1,1])
+#'   - country: numeric (expected range [-1,1], will be scaled to [-100,100])
+#'   - income_group: numeric (expected range [-1,1], will be scaled to [-100,100])
+#'   - region: numeric (expected range [-1,1], will be scaled to [-100,100])
+#'   - sub_category: character (subcategory label; values can be NULL, will be coalesced to "Other")
 #' @param subcategory Character, e.g. "Environment", "Water"
 #' @param country_code Character, ISO3 code (for display purposes)
 #' @param subcategory_colors Named vector assigning hex colors
@@ -231,9 +305,10 @@ plot_bar_chart_comparison_against_groups <- function(
 #'     "Water stress",
 #'     "CO2 intensity"
 #'   ),
-#'   country = c(0.22, -0.18, 0.05),
-#'   income_group = c(0.40, -0.10, 0.12),
-#'   region = c(0.35, -0.08, 0.10)
+#'   country = c(22, -18, 5),
+#'   income_group = c(40, -10, 12),
+#'   region = c(35, -8, 10),
+#'   sub_category = c("Production", "Water", "Energy")
 #' )
 #'
 #' plot_indicator_bars_three_groups(
@@ -267,22 +342,30 @@ plot_indicator_bars_three_groups <- function(
   region_fill <- cpf_palette$region
 
   # --- Validate expected columns ----------------------------------------
+  required_cols <- c("indicator", "country", "income_group", "region", "sub_category")
+  
   if (
-    !all(c("indicator", "country", "income_group", "region") %in% names(data))
+    !all(required_cols %in% names(data))
   ) {
-    stop("Input must contain columns: indicator, country, income_group, region")
+    stop("Input must contain columns: ", paste(required_cols, collapse = ", "))
   }
 
-  d <- tibble::as_tibble(data) %>%
+  # Filter out indicators where country value is NA (hide entire indicator set)
+  d_filtered <- tibble::as_tibble(data) %>%
+    dplyr::filter(!is.na(country))
+
+  d <- d_filtered %>%
     tidyr::pivot_longer(
       cols = c(country, income_group, region),
       names_to = "group_type",
       values_to = "score"
     ) %>%
     dplyr::mutate(
+      # Scale values from [-1, 1] to [-100, 100]
+      score = score * 100,
       score_display = dplyr::case_when(
         is.na(score) ~ NA_real_,
-        abs(score) < 0.03 & score != 0 ~ sign(score) * 0.03,
+        abs(score) < 3 & score != 0 ~ sign(score) * 3,
         TRUE ~ score
       ),
       group_display = dplyr::case_when(
@@ -366,31 +449,35 @@ plot_indicator_bars_three_groups <- function(
         indicator_display,
         levels = indicator_display_levels
       ),
-      fill_key = group_type
+      fill_key = group_type,
+      sub_category = dplyr::coalesce(sub_category, "Other")
     )
 
-  # --- Adaptive y-scale: zoom to data range, reference lines at [-1, 1] ------
+  # Determine if we should use faceting (only if we have multiple distinct subcategories)
+  use_facets <- dplyr::n_distinct(d$sub_category) > 1
+
+  # --- Adaptive y-scale: zoom to data range, reference lines at [-100, 100] ------
   score_vals <- d$score[is.finite(d$score)]
   if (length(score_vals) > 0) {
     data_min <- min(score_vals)
     data_max <- max(score_vals)
     # Add 20% padding beyond the data range so bars don't touch the edges
-    data_range <- max(data_max - data_min, 0.2)
+    data_range <- max(data_max - data_min, 20)
     pad <- data_range * 0.25
-    y_lo <- max(-1, data_min - pad)
-    y_hi <- min(1, data_max + pad)
+    y_lo <- max(-100, data_min - pad)
+    y_hi <- min(100, data_max + pad)
     # Ensure we always show at least zero
     y_lo <- min(y_lo, 0)
     y_hi <- max(y_hi, 0)
     # Ensure a meaningful minimum range so bars aren't overly exaggerated
-    if ((y_hi - y_lo) < 0.4) {
+    if ((y_hi - y_lo) < 40) {
       mid <- (y_lo + y_hi) / 2
-      y_lo <- max(-1, mid - 0.2)
-      y_hi <- min(1, mid + 0.2)
+      y_lo <- max(-100, mid - 20)
+      y_hi <- min(100, mid + 20)
     }
   } else {
-    y_lo <- -1
-    y_hi <- 1
+    y_lo <- -100
+    y_hi <- 100
   }
   y_limits <- c(y_lo, y_hi)
 
@@ -408,12 +495,12 @@ plot_indicator_bars_three_groups <- function(
     # Reference lines at theoretical bounds (shown when within visible range)
     {
       ref_lines <- list()
-      if (y_lo <= -1) {
+      if (y_lo <= -100) {
         ref_lines <- c(
           ref_lines,
           list(
             ggplot2::geom_hline(
-              yintercept = -1,
+              yintercept = -100,
               linetype = "dashed",
               color = cpf_palette$neutral_light,
               linewidth = 0.5
@@ -421,12 +508,12 @@ plot_indicator_bars_three_groups <- function(
           )
         )
       }
-      if (y_hi >= 1) {
+      if (y_hi >= 100) {
         ref_lines <- c(
           ref_lines,
           list(
             ggplot2::geom_hline(
-              yintercept = 1,
+              yintercept = 100,
               linetype = "dashed",
               color = cpf_palette$neutral_light,
               linewidth = 0.5
@@ -443,7 +530,7 @@ plot_indicator_bars_three_groups <- function(
       ),
       position = ggplot2::position_dodge(width = 0.8),
       width = bar_width,
-      color = "grey20",
+      color = NA,
       linewidth = 0.3,
       na.rm = TRUE
     ) +
@@ -458,7 +545,7 @@ plot_indicator_bars_three_groups <- function(
     ) +
     ggplot2::geom_text(
       ggplot2::aes(
-        y = 0.12,
+        y = 12,
         label = dplyr::if_else(is.na(.data$score), "N/A", "")
       ),
       position = ggplot2::position_dodge(width = 0.8),
@@ -472,10 +559,18 @@ plot_indicator_bars_three_groups <- function(
     ) +
     ggplot2::scale_y_continuous(
       limits = y_limits,
-      breaks = seq(-1, 1, by = 0.25),
-      labels = scales::label_number(accuracy = 0.01),
+      breaks = seq(-100, 100, by = 25),
+      labels = scales::label_number(accuracy = 1),
       expand = ggplot2::expansion(mult = c(0.02, 0.06))
     ) +
+    # Add faceting by sub_category if available and multiple categories exist
+    {
+      if (use_facets) {
+        ggplot2::facet_wrap(~sub_category, scales = "free_x", space = "free_x", nrow = 1)
+      } else {
+        list()
+      }
+    } +
     ggplot2::labs(
       x = NULL,
       y = NULL,
@@ -497,8 +592,8 @@ plot_indicator_bars_three_groups <- function(
       ggiraph::opts_tooltip(
         css = paste0(
           "background-color: white;",
-          "color: #333;",
-          "border: 1px solid #ccc;",
+          paste0("color: ", cpf_palette$neutral_dark, ";"),
+          paste0("border: 1px solid ", cpf_palette$neutral_mid, ";"),
           "border-radius: 4px;",
           "padding: 6px 10px;",
           "font-size: 13px;",

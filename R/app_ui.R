@@ -9,8 +9,8 @@ app_ui <- function(request) {
         "
         /* === Sidebar Styling === */
         .sidebar {
-          background-color: #f8f9fa;
-          border-right: 2px solid #e8e8e8;
+          background-color: #F5F5F5;
+          border-right: 2px solid #BDBDBD;
         }
         
         .sidebar-label {
@@ -22,7 +22,7 @@ app_ui <- function(request) {
         }
         
         .sidebar select, .sidebar input {
-          border: 1.5px solid #d0d0d0;
+          border: 1.5px solid #BDBDBD;
           border-radius: 4px;
           height: 40px;
           padding: 8px 10px;
@@ -35,7 +35,7 @@ app_ui <- function(request) {
         }
         
         .sidebar .help-text {
-          font-size: 12px;
+          font-size: 13px;
           color: #616161;
           margin-top: 4px;
           margin-bottom: 12px;
@@ -55,8 +55,8 @@ app_ui <- function(request) {
         }
         
         .btn-primary:hover {
-          background-color: #0d2d5c;
-          border-color: #0d2d5c;
+          background-color: #002244;
+          border-color: #002244;
           box-shadow: 0 2px 8px rgba(30, 77, 140, 0.3);
           transform: translateY(-1px);
         }
@@ -73,7 +73,7 @@ app_ui <- function(request) {
           width: 550px;
           height: 100vh;
           background: white;
-          border-left: 2px solid #d0d0d0;
+          border-left: 2px solid #BDBDBD;
           box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
           overflow-y: auto;
           padding: 20px;
@@ -90,7 +90,7 @@ app_ui <- function(request) {
           justify-content: space-between;
           align-items: center;
           margin-bottom: 20px;
-          border-bottom: 2px solid #f0f0f0;
+          border-bottom: 2px solid #F5F5F5;
           padding-bottom: 12px;
         }
         
@@ -105,7 +105,7 @@ app_ui <- function(request) {
           border: none;
           font-size: 24px;
           cursor: pointer;
-          color: #999;
+          color: #BDBDBD;
           padding: 0;
           width: 32px;
           height: 32px;
@@ -117,8 +117,8 @@ app_ui <- function(request) {
         }
         
         .drawer-close-btn:hover {
-          color: #333;
-          background-color: #f5f5f5;
+          color: #616161;
+          background-color: #F5F5F5;
         }
         
         /* === Title Panel Styling === */
@@ -148,7 +148,7 @@ app_ui <- function(request) {
         
         /* === Tab Styling === */
         .nav-tabs {
-          border-bottom: 2px solid #e8e8e8;
+          border-bottom: 2px solid #BDBDBD;
           margin-bottom: 0px;
         }
         
@@ -166,7 +166,7 @@ app_ui <- function(request) {
         .nav-tabs > li > a:hover {
           color: #1E4D8C;
           border-bottom-color: #1E4D8C;
-          background-color: #f5f9ff;
+          background-color: #F5F5F5;
         }
         
         .nav-tabs > li.active > a,
@@ -198,8 +198,34 @@ app_ui <- function(request) {
         /* === Horizontal Rule Styling === */
         .sidebar hr {
           border: none;
-          border-top: 1px solid #d0d0d0;
+          border-top: 1px solid #BDBDBD;
           margin: 12px 0;
+        }
+        
+        /* === Sector Summary Box === */
+        .sector-summary-box {
+          background-color: #F5F5F5;
+          border-left: 4px solid #1E4D8C;
+          border-radius: 4px;
+          padding: 14px 16px;
+          margin-top: 8px;
+          font-size: 14px;
+          line-height: 1.6;
+          color: #616161;
+        }
+        
+        .sector-summary-title {
+          color: #002244;
+          font-weight: 700;
+          font-size: 13px;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          margin-top: 0;
+          margin-bottom: 10px;
+        }
+        
+        .sector-summary-box p {
+          margin: 0;
         }
       "
       ))
@@ -282,15 +308,24 @@ app_ui <- function(request) {
             "Sectors",
             value = "tab_2x2",
             shiny::div(
-              style = paste0(
-                "min-width: ",
-                PLOT_MIN_WIDTH_PX,
-                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+              style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 16px 12px 24px 12px;",
+              # 2x2 plot — scrollable if too narrow
+              shiny::div(
+                style = paste0(
+                  "flex: 3; min-width: ",
+                  PLOT_MIN_WIDTH_PX,
+                  "px; overflow-x: auto; overflow-y: clip;"
+                ),
+                shinycssloaders::withSpinner(
+                  shiny::plotOutput("plot_sector_grid", height = "660px"),
+                  type = 8,
+                  color = "#1E4D8C"
+                )
               ),
-              shinycssloaders::withSpinner(
-                shiny::plotOutput("plot_sector_grid", height = "700px"),
-                type = 8,
-                color = "#1E4D8C"
+              # Summary text panel
+              shiny::div(
+                style = "flex: 1; min-width: 200px; max-width: 260px; padding-top: 4px;",
+                shiny::uiOutput("sector_summary_text")
               )
             )
           ),
@@ -302,7 +337,7 @@ app_ui <- function(request) {
               style = paste0(
                 "min-width: ",
                 PLOT_MIN_WIDTH_PX,
-                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+                "px; overflow-x: auto; overflow-y: clip; margin: 0px -12px; padding: 16px 12px;"
               ),
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput("plot_indicators", height = "600px"),

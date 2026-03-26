@@ -16,6 +16,18 @@ COUNTRY_CODE_TO_TABLES_API <- list(
   TLS = "TMP" # Timor-Leste
 )
 
+# Income code mapping — WBG countries pin codes to CPF API codes
+# The WBG_Countries pin uses (HIC, UMC, LMC, LIC) but the CPF API
+# uses (HIC, UMI, LMI, LIC). This mapping reconciles the two.
+INCOME_CODE_MAPPING <- c(
+  HIC = "HIC",
+  UMC = "UMI",
+  LMC = "LMI",
+  LIC = "LIC",
+  UMI = "UMI",  # Handle API codes too
+  LMI = "LMI"
+)
+
 # Indicator ordering per sector
 # Defines the display order for indicators in tables and plots.
 # Uses indicator_short codes (not full names) to be robust against name changes.
