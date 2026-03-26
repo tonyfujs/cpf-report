@@ -202,7 +202,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::scale_x_continuous(
       limits = y_limits,
       breaks = seq(0, 1, by = 0.25),
-      labels = scales::label_number(accuracy = 0.01),
+      labels = scales::label_number(scale = 100, accuracy = 1),
       expand = expand_y
     ) +
     ggplot2::labs(
