@@ -174,12 +174,18 @@ app_server <- function(
       }, sectors, bar_data_list, seq_along(sectors))
 
       # Arrange four plots in 2×2 with enhanced title styling and footnote
+      # Get country name from countries data
+      country_name <- countries_data$name[countries_data$id == iso3][1]
+      if (is.na(country_name)) {
+        country_name <- iso3
+      }
+      
       gridExtra::grid.arrange(
         grobs = plots,
         ncol = 2,
         nrow = 2,
         top = grid::textGrob(
-          paste0(iso3, " vs Income Groups & Region — Sector Averages"),
+          paste0(country_name, " vs Income Groups & Region — Sector Averages"),
           gp = grid::gpar(fontsize = 18, fontface = "bold", col = "#002244"),
           just = "center",
           x = 0.5
