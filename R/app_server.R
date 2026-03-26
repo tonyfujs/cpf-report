@@ -161,6 +161,7 @@ app_server <- function(
       plots <- Map(function(sec, bar_data, idx) {
         # Hide labels on right-side plots (2nd and 4th in grid)
         is_right_side <- idx %in% c(2, 4)
+        is_bottom     <- idx %in% c(3, 4)
 
         plot_bar_chart_comparison_against_groups(
           data = bar_data,
@@ -173,13 +174,10 @@ app_server <- function(
           y_min = y_min_global,
           y_max = y_max_global,
           show_y_axis = !is_right_side,
-          bar_slot_pt = bar_slot_pt
+          bar_slot_pt = bar_slot_pt,
+          plot_margin_top_pt = if (is_bottom) 2 else 6
         )
       }, sectors, bar_data_list, seq_along(sectors))
-
-      # Compute per-row heights so grid.arrange doesn't pad between rows
-      row1_h <- max(nrow(bar_data_list[[1]]), nrow(bar_data_list[[2]])) * bar_slot_pt + overhead_pt
-      row2_h <- max(nrow(bar_data_list[[3]]), nrow(bar_data_list[[4]])) * bar_slot_pt + overhead_pt
 
       # Arrange four plots in 2×2 with enhanced title styling and footnote
       # Get country name from countries data
