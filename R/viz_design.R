@@ -198,7 +198,7 @@ cpf_theme <- function(
       strip.text = ggplot2::element_text(
         size = base_size * 0.9,
         face = "bold",
-        colour = cpf_palette$neutral_dark
+        colour = "black"
       ),
       strip.background = ggplot2::element_rect(
         fill = cpf_palette$neutral_mid,
