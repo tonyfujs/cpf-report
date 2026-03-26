@@ -179,12 +179,7 @@ app_ui <- function(request) {
         
         /* === Main Panel Styling === */
         .main-panel {
-          padding: 0px 16px 16px 16px;
-        }
-        
-        .tab-content {
-          padding-top: 0 !important;
-          margin-top: 0 !important;
+          padding: 16px;
         }
         
         .tab-pane {
@@ -313,7 +308,7 @@ app_ui <- function(request) {
             "Sectors",
             value = "tab_2x2",
             shiny::div(
-              style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 0px 12px;",
+              style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 6px 12px;",
               # 2x2 plot — scrollable if too narrow
               shiny::div(
                 style = paste0(
@@ -322,7 +317,7 @@ app_ui <- function(request) {
                   "px; overflow-x: auto;"
                 ),
                 shinycssloaders::withSpinner(
-                  shiny::plotOutput("plot_sector_grid", height = "590px"),
+                  shiny::plotOutput("plot_sector_grid", height = "600px"),
                   type = 8,
                   color = "#1E4D8C"
                 )
