@@ -148,12 +148,27 @@ plot_bar_chart_comparison_against_groups <- function(
     dplyr::mutate(
       name_label = dplyr::if_else(
         .data$is_country_income_group,
-        paste0(.data$name, "^`*`"),
+        paste0(.data$name, "^'*'"),
         as.character(.data$name)
-      ),
-      # Preserve factor ordering by applying the same levels to name_label
-      name_label = factor(.data$name_label, levels = as.character(levels(.data$name)))
+      )
     )
+  
+  # Preserve factor ordering by creating factor levels in the correct order
+  # Build the levels by mapping each original level through the label logic
+  if (is.factor(d$name)) {
+    original_levels <- levels(d$name)
+    # For each original level, check if it's marked as country income group
+    # and build the corresponding label
+    label_levels <- sapply(original_levels, function(lv) {
+      is_marked <- any(d$is_country_income_group & d$name == lv)
+      if (is_marked) {
+        paste0(lv, "^'*'")
+      } else {
+        lv
+      }
+    }, USE.NAMES = FALSE)
+    d$name_label <- factor(d$name_label, levels = label_levels)
+  }
 
   # --- Axis handling: use manual limits if provided; otherwise adaptive -------
   if (!is.null(y_min) && !is.null(y_max)) {
