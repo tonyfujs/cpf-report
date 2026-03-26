@@ -204,14 +204,14 @@ app_ui <- function(request) {
         
         /* === Sector Summary Box === */
         .sector-summary-box {
-          background-color: #f8f9fa;
+          background-color: #F5F5F5;
           border-left: 4px solid #1E4D8C;
           border-radius: 4px;
           padding: 14px 16px;
           margin-top: 8px;
           font-size: 14px;
           line-height: 1.6;
-          color: #333;
+          color: #616161;
         }
         
         .sector-summary-title {
