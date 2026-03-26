@@ -92,10 +92,39 @@ app_server <- function(
     )
   })
 
+  # --- Reactive: sector bar data for all four sectors (shared by plot + summary) ---
+  sector_bar_data_r <- shiny::reactive({
+    api_data <- api_data_income_r()
+    iso3 <- iso_r()
+
+    sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+
+    all_groups_ref <- available_groups_from_api(api_data)
+    income_codes <- c("HIC", "UMI", "LMI", "LIC")
+    income_groups <- intersect(income_codes, all_groups_ref)
+    region_groups <- setdiff(all_groups_ref, income_codes)
+    include_groups <- c(income_groups, region_groups)
+
+    bar_data_list <- lapply(sectors, function(sec) {
+      prep_bar_input_country_vs_groups(
+        api_data = api_data,
+        sector = sec,
+        country_code = iso3,
+        include_groups = include_groups,
+        prefer_sector_means = TRUE
+      )
+    })
+
+    list(
+      bar_data_list = bar_data_list,
+      income_groups = income_groups,
+      region_groups = region_groups
+    )
+  })
+
   # --- First tab: 2×2 sector grid of comparison bars (income groups only) -----
   output$plot_sector_grid <- shiny::renderPlot(
     {
-      api_data <- api_data_income_r()
       iso3 <- iso_r()
 
       sectors <- c("Agriculture", "Climate change", "Environment", "Water")
@@ -104,22 +133,9 @@ app_server <- function(
       country_income_code <- get_country_income_level(iso3, countries_data)
       country_income_code_mapped <- INCOME_CODE_MAPPING[country_income_code] %||% NA_character_
 
-      # Step 1: Prepare all bar_data objects to compute global min/max
-      all_groups_ref <- available_groups_from_api(api_data)
-      income_codes <- c("HIC", "UMI", "LMI", "LIC")
-      income_groups <- intersect(income_codes, all_groups_ref)
-      region_groups <- setdiff(all_groups_ref, income_codes)
-      include_groups <- c(income_groups, region_groups)
-
-      bar_data_list <- lapply(sectors, function(sec) {
-        prep_bar_input_country_vs_groups(
-          api_data = api_data,
-          sector = sec,
-          country_code = iso3,
-          include_groups = include_groups,
-          prefer_sector_means = TRUE
-        )
-      })
+      # Use shared reactive for bar data
+      bdr <- sector_bar_data_r()
+      bar_data_list <- bdr$bar_data_list
 
       # Step 2: Compute global max across all four plots (values in [0, 1] scale)
       all_values <- suppressWarnings(
@@ -208,6 +224,34 @@ app_server <- function(
     },
     res = 96
   )
+
+  # --- Sector summary text (outperformance vs income group and region) ---------
+  output$sector_summary_text <- shiny::renderUI({
+    iso3 <- iso_r()
+    country_income_code <- get_country_income_level(iso3, countries_data)
+    country_income_code_mapped <- INCOME_CODE_MAPPING[country_income_code] %||% NA_character_
+
+    bdr <- sector_bar_data_r()
+    sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+
+    country_name <- countries_data$name[countries_data$id == iso3][1]
+    if (is.na(country_name)) country_name <- iso3
+
+    outperformance <- compute_sector_outperformance(
+      bar_data_list = bdr$bar_data_list,
+      sectors = sectors,
+      income_group_code = country_income_code_mapped,
+      region_codes = bdr$region_groups
+    )
+
+    summary_html <- format_sector_summary_html(country_name, outperformance)
+
+    shiny::div(
+      class = "sector-summary-box",
+      shiny::tags$h5("Performance summary", class = "sector-summary-title"),
+      shiny::HTML(paste0("<p>", summary_html, "</p>"))
+    )
+  })
 
   # --- Second tab: indicator benchmarks (country vs income group vs region) ----
   # Call unified data prep once, extract for plot and table as needed

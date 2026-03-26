@@ -818,3 +818,106 @@ extract_data_for_table <- function(df_unified) {
       region_value = region_value_raw
     )
 }
+
+# 9) Compute which sectors a country outperforms its income group and region
+# Returns a list with:
+#   - income_outperform: sector names where country > income group
+#   - region_outperform: sector names where country > region
+#   - income_code: the income group code found in the data
+#   - region_code: the region code found in the data
+#' @keywords internal
+compute_sector_outperformance <- function(bar_data_list, sectors, income_group_code, region_codes) {
+  income_outperform <- character(0)
+  region_outperform <- character(0)
+  income_code_found <- income_group_code
+  region_code_found <- NA_character_
+
+  for (i in seq_along(sectors)) {
+    sector <- sectors[[i]]
+    bar_data <- bar_data_list[[i]]
+
+    country_row <- bar_data[isTRUE(bar_data$is_country), ]
+    if (nrow(country_row) == 0 || is.na(country_row$value[1])) next
+    country_val <- country_row$value[1]
+
+    # Income group comparison
+    if (!is.na(income_group_code)) {
+      inc_row <- bar_data[bar_data$name == income_group_code & !isTRUE(bar_data$is_country), ]
+      if (nrow(inc_row) > 0 && !is.na(inc_row$value[1]) && country_val > inc_row$value[1]) {
+        income_outperform <- c(income_outperform, sector)
+      }
+    }
+
+    # Region comparison — pick first regional bar present
+    if (length(region_codes) > 0) {
+      reg_row <- bar_data[bar_data$name %in% region_codes & !bar_data$is_country, ]
+      if (nrow(reg_row) > 0 && !is.na(reg_row$value[1])) {
+        if (is.na(region_code_found)) region_code_found <- reg_row$name[1]
+        if (country_val > reg_row$value[1]) {
+          region_outperform <- c(region_outperform, sector)
+        }
+      }
+    }
+  }
+
+  list(
+    income_outperform = income_outperform,
+    region_outperform = region_outperform,
+    income_code = income_code_found,
+    region_code = region_code_found
+  )
+}
+
+# 10) Format a natural-language HTML summary of sector outperformance
+#     Returns a single character string with one or two sentences.
+#' @keywords internal
+format_sector_summary_html <- function(country_name, outperformance) {
+  .join_sectors <- function(sectors) {
+    n <- length(sectors)
+    if (n == 0) return(NULL)
+    if (n == 1) return(sectors)
+    if (n == 2) return(paste(sectors, collapse = " and "))
+    paste0(paste(sectors[-n], collapse = ", "), ", and ", sectors[n])
+  }
+
+  .sector_noun <- function(n) if (n == 1) "sector" else "sectors"
+
+  income_code <- outperformance$income_code
+  region_code <- outperformance$region_code
+  income <- outperformance$income_outperform
+  region <- outperformance$region_outperform
+
+  # Income sentence
+  income_sentence <- if (!is.na(income_code)) {
+    if (length(income) == 0) {
+      paste0(
+        "<strong>", country_name, "</strong> does not outperform its ",
+        "peer income group (<strong>", income_code, "</strong>) in any sector."
+      )
+    } else {
+      paste0(
+        "<strong>", country_name, "</strong> outperforms its peer income group",
+        " (<strong>", income_code, "</strong>) in the ",
+        .join_sectors(income), " ", .sector_noun(length(income)), "."
+      )
+    }
+  }
+
+  # Region sentence
+  region_sentence <- if (!is.na(region_code)) {
+    if (length(region) == 0) {
+      paste0(
+        "It does not outperform its regional group (<strong>", region_code,
+        "</strong>) in any sector."
+      )
+    } else {
+      paste0(
+        "It also outperforms its regional group (<strong>", region_code,
+        "</strong>) in the ",
+        .join_sectors(region), " ", .sector_noun(length(region)), "."
+      )
+    }
+  }
+
+  paste(c(income_sentence, region_sentence), collapse = " ")
+}

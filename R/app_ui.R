@@ -201,6 +201,32 @@ app_ui <- function(request) {
           border-top: 1px solid #d0d0d0;
           margin: 12px 0;
         }
+        
+        /* === Sector Summary Box === */
+        .sector-summary-box {
+          background-color: #f8f9fa;
+          border-left: 4px solid #1E4D8C;
+          border-radius: 4px;
+          padding: 14px 16px;
+          margin-top: 8px;
+          font-size: 14px;
+          line-height: 1.6;
+          color: #333;
+        }
+        
+        .sector-summary-title {
+          color: #002244;
+          font-weight: 700;
+          font-size: 13px;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          margin-top: 0;
+          margin-bottom: 10px;
+        }
+        
+        .sector-summary-box p {
+          margin: 0;
+        }
       "
       ))
     ),
@@ -282,15 +308,24 @@ app_ui <- function(request) {
             "Sectors",
             value = "tab_2x2",
             shiny::div(
-              style = paste0(
-                "min-width: ",
-                PLOT_MIN_WIDTH_PX,
-                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+              style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 16px 12px;",
+              # 2x2 plot — scrollable if too narrow
+              shiny::div(
+                style = paste0(
+                  "flex: 3; min-width: ",
+                  PLOT_MIN_WIDTH_PX,
+                  "px; overflow-x: auto;"
+                ),
+                shinycssloaders::withSpinner(
+                  shiny::plotOutput("plot_sector_grid", height = "600px"),
+                  type = 8,
+                  color = "#1E4D8C"
+                )
               ),
-              shinycssloaders::withSpinner(
-                shiny::plotOutput("plot_sector_grid", height = "600px"),
-                type = 8,
-                color = "#1E4D8C"
+              # Summary text panel
+              shiny::div(
+                style = "flex: 1; min-width: 200px; max-width: 260px; padding-top: 4px;",
+                shiny::uiOutput("sector_summary_text")
               )
             )
           ),
