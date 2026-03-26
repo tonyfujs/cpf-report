@@ -190,11 +190,19 @@ app_server <- function(
           just = "center",
           x = 0.5
         ),
-        bottom = grid::textGrob(
-          "* Indicates the country's income group",
-          gp = grid::gpar(fontsize = 11, col = "#666666"),
-          just = "left",
-          x = 0.02
+        bottom = grid::grobTree(
+          grid::textGrob(
+            "* Indicates the country's income group",
+            gp = grid::gpar(fontsize = 11, col = cpf_palette$neutral_dark),
+            just = "left",
+            x = 0.02
+          ),
+          grid::textGrob(
+            "Higher percentile →",
+            gp = grid::gpar(fontsize = 11, col = cpf_palette$neutral_dark),
+            just = "right",
+            x = 0.98
+          )
         )
       )
     },
