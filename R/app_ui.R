@@ -311,15 +311,14 @@ app_ui <- function(request) {
               style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 16px 12px 24px 12px;",
               # 2x2 plot — scrollable if too narrow
               shiny::div(
-                style = paste0(
-                  "flex: 3; min-width: ",
-                  PLOT_MIN_WIDTH_PX,
-                  "px; overflow-x: auto;"
-                ),
-                shinycssloaders::withSpinner(
-                  shiny::plotOutput("plot_sector_grid", height = "600px"),
-                  type = 8,
-                  color = "#1E4D8C"
+                style = "flex: 3; min-width: 0;",
+                shiny::div(
+                  style = paste0("overflow-x: auto; min-width: ", PLOT_MIN_WIDTH_PX, "px;"),
+                  shinycssloaders::withSpinner(
+                    shiny::plotOutput("plot_sector_grid", height = "600px", fill = FALSE),
+                    type = 8,
+                    color = "#1E4D8C"
+                  )
                 )
               ),
               # Summary text panel
@@ -334,15 +333,14 @@ app_ui <- function(request) {
             value = "tab_indicators",
             # Full-width plot
             shiny::div(
-              style = paste0(
-                "min-width: ",
-                PLOT_MIN_WIDTH_PX,
-                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
-              ),
-              shinycssloaders::withSpinner(
-                ggiraph::girafeOutput("plot_indicators", height = "600px"),
-                type = 8,
-                color = "#1E4D8C"
+              style = "margin: 0px -12px; padding: 16px 12px;",
+              shiny::div(
+                style = paste0("overflow-x: auto; min-width: ", PLOT_MIN_WIDTH_PX, "px;"),
+                shinycssloaders::withSpinner(
+                  ggiraph::girafeOutput("plot_indicators", height = "600px"),
+                  type = 8,
+                  color = "#1E4D8C"
+                )
               )
             )
           )
