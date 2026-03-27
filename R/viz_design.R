@@ -32,7 +32,7 @@
 cpf_palette <- list(
   # ── Role colours ─────────────────────────────────
   country = "#a32c1fff", # country highlight bar (red)
-  region = "#8e8891ff", # region benchmark (grey)
+  region = "#BFBD3Bff", # region benchmark (yellow)
   fallback = "#A0CBE8", # fallback for unknown subcategory (light blue)
 
   # ── Sector colours ────────────────────────────────
