@@ -820,20 +820,26 @@ extract_data_for_table <- function(df_unified) {
       sub_category
     )
 
-  # Mirror extract_data_for_plot(): propagate factor ordering from indicator_short
-  # so the table can be sorted to match the plot's indicator order.
+  # Mirror extract_data_for_plot(): set indicator_full as a factor so the table
+  # can be sorted by sub_category then factor level to match the plot order.
+  # When indicator_short is already a factor (e.g. Environment with custom
+  # INDICATOR_ORDER), use its levels to determine display order.
+  # Otherwise fall back to the original row order (preserving the API response
+  # order, which is what the plot uses via unique(d$indicator)).
   if (is.factor(df_unified$indicator_short)) {
     factor_levels <- levels(df_unified$indicator_short)
     indicator_full_in_order <- result %>%
       dplyr::distinct(indicator_short, indicator_full) %>%
       dplyr::arrange(factor(indicator_short, levels = factor_levels)) %>%
       dplyr::pull(indicator_full)
-
-    result$indicator_full <- factor(
-      result$indicator_full,
-      levels = unique(indicator_full_in_order)
-    )
+  } else {
+    indicator_full_in_order <- unique(result$indicator_full)
   }
+
+  result$indicator_full <- factor(
+    result$indicator_full,
+    levels = unique(indicator_full_in_order)
+  )
 
   result %>%
     dplyr::select(-indicator_short)
