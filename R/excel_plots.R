@@ -641,17 +641,9 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
   region_code <- data$region_code[1]
 
   # Prepare display columns (raw values, no formatting)
-  # Sort by indicator_full to respect the factor ordering applied earlier
+  # Sort by sub_category then indicator_full to match the plot's facet grouping order.
   display_data <- data %>%
-    dplyr::mutate(
-      indicator_full = if (is.factor(.data$indicator_full)) {
-        # Preserve factor for sorting
-        .data$indicator_full
-      } else {
-        .data$indicator_full
-      }
-    ) %>%
-    dplyr::arrange(.data$indicator_full) %>%
+    dplyr::arrange(.data$sub_category, .data$indicator_full) %>%
     dplyr::select(
       indicator_full,
       country_value,

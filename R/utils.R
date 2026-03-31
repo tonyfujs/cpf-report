@@ -808,15 +808,35 @@ extract_data_for_plot <- function(df_unified) {
 # For use by render_indicator_table_three_groups()
 #' @keywords internal
 extract_data_for_table <- function(df_unified) {
-  df_unified %>%
+  result <- df_unified %>%
     select(
       indicator_full,
+      indicator_short,
       country_value = country_value_raw,
       income_group_code,
       income_group_value = income_group_value_raw,
       region_code,
-      region_value = region_value_raw
+      region_value = region_value_raw,
+      sub_category
     )
+
+  # Mirror extract_data_for_plot(): propagate factor ordering from indicator_short
+  # so the table can be sorted to match the plot's indicator order.
+  if (is.factor(df_unified$indicator_short)) {
+    factor_levels <- levels(df_unified$indicator_short)
+    indicator_full_in_order <- result %>%
+      dplyr::distinct(indicator_short, indicator_full) %>%
+      dplyr::arrange(factor(indicator_short, levels = factor_levels)) %>%
+      dplyr::pull(indicator_full)
+
+    result$indicator_full <- factor(
+      result$indicator_full,
+      levels = unique(indicator_full_in_order)
+    )
+  }
+
+  result %>%
+    dplyr::select(-indicator_short)
 }
 
 # 9) Compute which sectors a country outperforms its income group and region
