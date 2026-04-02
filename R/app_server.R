@@ -232,26 +232,29 @@ app_server <- function(
     )
 
     summary_html <- format_sector_summary_html(country_name, outperformance)
-    
-    # Build legend for performance tier colors
-    legend_html <- paste0(
-      "<div class='performance-legend'>",
-      "<p><strong>Red shades indicate:</strong></p>",
-      "<ul class='performance-legend-list'>",
-      "<li><span class='legend-color' style='background-color: #C0392Bff;'></span>",
-      "Beat both income group and region</li>",
-      "<li><span class='legend-color' style='background-color: #E74C3Cff;'></span>",
-      "Beat income group or region</li>",
-      "<li><span class='legend-color' style='background-color: #FADBD8ff;'></span>",
-      "Beat neither income group nor region</li>",
-      "</ul>",
-      "</div>"
-    )
 
     shiny::div(
       class = "sector-summary-box",
       shiny::tags$h5("Performance summary", class = "sector-summary-title"),
-      shiny::HTML(paste0("<p>", summary_html, "</p>")),
+      shiny::HTML(paste0("<p>", summary_html, "</p>"))
+    )
+  })
+
+  # --- Performance legend box (separate styled box with no title) -----
+  output$performance_legend_box <- shiny::renderUI({
+    legend_html <- paste0(
+      "<ul class='performance-legend-list'>",
+      "<li><span class='legend-color' style='background-color: #C0392Bff;'></span>",
+      "Outperforms both income group and region</li>",
+      "<li><span class='legend-color' style='background-color: #E74C3Cff;'></span>",
+      "Outperforms income group or region</li>",
+      "<li><span class='legend-color' style='background-color: #FADBD8ff;'></span>",
+      "Does not outperform income group or region</li>",
+      "</ul>"
+    )
+    
+    shiny::div(
+      class = "performance-legend-box",
       shiny::HTML(legend_html)
     )
   })

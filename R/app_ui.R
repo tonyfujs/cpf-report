@@ -228,19 +228,13 @@ app_ui <- function(request) {
           margin: 0;
         }
         
-        .performance-legend {
-          margin-top: 12px;
-          padding-top: 12px;
-          border-top: 1px solid #BDBDBD;
-        }
-        
-        .performance-legend p {
-          font-weight: 600;
-          font-size: 13px;
-          color: #002244;
-          margin: 0 0 8px 0;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
+        .performance-legend-box {
+          background-color: #F5F5F5;
+          border-left: 4px solid #95A5A6;
+          border-radius: 4px;
+          padding: 14px 16px;
+          margin-top: 8px;
+          font-size: 14px;
         }
         
         .performance-legend-list {
@@ -253,10 +247,14 @@ app_ui <- function(request) {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 12px;
+          font-size: 13px;
           color: #616161;
-          margin-bottom: 6px;
+          margin-bottom: 8px;
           line-height: 1.4;
+        }
+        
+        .performance-legend-list li:last-child {
+          margin-bottom: 0;
         }
         
         .legend-color {
@@ -365,7 +363,8 @@ app_ui <- function(request) {
               # Summary text panel
               shiny::div(
                 style = "flex: 1; min-width: 200px; max-width: 260px; padding-top: 4px;",
-                shiny::uiOutput("sector_summary_text")
+                shiny::uiOutput("sector_summary_text"),
+                shiny::uiOutput("performance_legend_box")
               )
             )
           ),
