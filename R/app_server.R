@@ -75,26 +75,17 @@ app_server <- function(
     drawer_open(FALSE)
   })
 
-  # --- Fetch API response (income_group and region benchmarks) ----------------
-  api_data_income_r <- shiny::reactive({
+  # --- Fetch API response (v2 single call: income group + region combined) -----
+  api_data_r <- shiny::reactive({
     fetch_cpf_api_data(
-      country_code = iso3_to_tables_api_code(iso_r()),
-      benchmark = "income_group"
-      # base_url default used
-    )
-  })
-
-  api_data_region_r <- shiny::reactive({
-    fetch_cpf_api_data(
-      country_code = iso3_to_tables_api_code(iso_r()),
-      benchmark = "region"
+      country_code = iso_r()
       # base_url default used
     )
   })
 
   # --- Reactive: sector bar data for all four sectors (shared by plot + summary) ---
   sector_bar_data_r <- shiny::reactive({
-    api_data <- api_data_income_r()
+    api_data <- api_data_r()
     iso3 <- iso_r()
 
     sectors <- c("Agriculture", "Climate change", "Environment", "Water")
@@ -118,7 +109,8 @@ app_server <- function(
     list(
       bar_data_list = bar_data_list,
       income_groups = income_groups,
-      region_groups = region_groups
+      region_groups = region_groups,
+      income_code = get_income_code_from_api(api_data)
     )
   })
 
@@ -129,12 +121,9 @@ app_server <- function(
 
       sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
-      # Get the country's income group code for star marker
-      country_income_code <- get_country_income_level(iso3, countries_data)
-      country_income_code_mapped <- INCOME_CODE_MAPPING[country_income_code] %||% NA_character_
-
-      # Use shared reactive for bar data
+      # Use shared reactive for bar data (income code embedded from v2 API)
       bdr <- sector_bar_data_r()
+      country_income_code_mapped <- bdr$income_code %||% NA_character_
       bar_data_list <- bdr$bar_data_list
 
       # Step 2: Compute global max across all four plots (values in [0, 1] scale)
@@ -226,10 +215,8 @@ app_server <- function(
   # --- Sector summary text (outperformance vs income group and region) ---------
   output$sector_summary_text <- shiny::renderUI({
     iso3 <- iso_r()
-    country_income_code <- get_country_income_level(iso3, countries_data)
-    country_income_code_mapped <- INCOME_CODE_MAPPING[country_income_code] %||% NA_character_
-
     bdr <- sector_bar_data_r()
+    country_income_code_mapped <- bdr$income_code %||% NA_character_
     sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
     country_name <- countries_data$name[countries_data$id == iso3][1]
@@ -256,13 +243,11 @@ app_server <- function(
   df_ind_unified <- shiny::reactive({
     iso3 <- iso_r()
     sector <- input$sector_ind %||% "Agriculture"
-    api_data_income <- api_data_income_r()
-    api_data_region <- api_data_region_r()
+    api_data <- api_data_r()
 
     # Prepare unified table with both raw and percentile values
     prep_indicator_wide_merged_three_groups(
-      api_data_income = api_data_income,
-      api_data_region = api_data_region,
+      api_data = api_data,
       sector = sector,
       country_code = iso3,
       countries_df = countries_data

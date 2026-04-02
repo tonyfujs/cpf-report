@@ -9,7 +9,8 @@ cpf_theme(
   title_size = NULL,
   legend_position = "right",
   grid = c("y", "xy", "none"),
-  axis_text_angle = 0
+  axis_text_angle = 0,
+  legend_compact = TRUE
 )
 }
 \arguments{
@@ -22,6 +23,8 @@ cpf_theme(
 \item{grid}{Character. Which grid lines to keep: \code{"y"} (default), \code{"xy"}, or \code{"none"}.}
 
 \item{axis_text_angle}{Numeric. X-axis text rotation in degrees (default 0).}
+
+\item{legend_compact}{Logical. If TRUE (default), use compact legend sizing (key_width=0.5cm, key_height=0.4cm, spacing_x=0.2cm). If FALSE, use default sizes.}
 }
 \value{
 A \code{ggplot2::theme} object.

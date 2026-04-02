@@ -8,12 +8,19 @@ plot_bar_chart_comparison_against_groups(
   data,
   subcategory,
   country_name = NULL,
+  country_income_code = NULL,
   regions_master = NULL,
   subcategory_colors = cpf_subcategory_colors,
-  bar_width = 0.72,
+  bar_width = 0.9,
   show_values = TRUE,
-  value_accuracy = 0.01,
-  reorder = TRUE
+  show_y_axis = TRUE,
+  value_accuracy = 1,
+  reorder = TRUE,
+  y_min = NULL,
+  y_max = NULL,
+  bar_slot_pt = NULL,
+  plot_margin_top_pt = 6,
+  plot_margin_bottom_pt = 4
 )
 }
 \arguments{
@@ -31,6 +38,10 @@ Variants like "climate_change" are accepted.}
 \item{country_name}{Character or NULL: which row name is the country to highlight (red).
 Ignored if \code{is_country} column is present.}
 
+\item{country_income_code}{Character or NULL: the country's income group code
+(e.g., "HIC", "UMI", "LMI", "LIC"). When provided, a star (★) is added to
+the matching income group bar label to indicate it is the country's peer income group.}
+
 \item{regions_master}{A data frame with at least a \code{region_code} column listing
 all valid region codes (as returned by \code{get_regions_master()}). When provided,
 any bar whose \code{name} matches a value in \code{region_code} is coloured with
@@ -42,13 +53,23 @@ any bar whose \code{name} matches a value in \code{region_code} is coloured with
 
 \item{show_values}{Logical: print values above bars (default TRUE).}
 
+\item{show_y_axis}{Logical: print y-axis labels (row group names) (default TRUE).}
+
 \item{value_accuracy}{Numeric: rounding for value labels (default 0.01).}
 
 \item{reorder}{Logical: place income groups (HIC, UMI, LMI, LIC) first, others next,
 and the country last (default TRUE).}
+
+\item{y_min}{Numeric or NULL: minimum y-axis limit (default NULL for adaptive).}
+
+\item{y_max}{Numeric or NULL: maximum y-axis limit (default NULL for adaptive).}
+
+\item{bar_slot_pt}{Numeric or NULL: when set, pins each bar row (bar + gap) to this
+many points of height, making the plot more compact. Returns a gtable instead of a
+ggplot when this is set. Default NULL returns a plain ggplot.}
 }
 \value{
-ggplot object
+ggplot object (or gtable when bar_slot_pt is set)
 }
 \description{
 Bar chart comparing country vs groups (income/region/others)
@@ -58,7 +79,12 @@ df <- tibble::tibble(
  name  = c("HIC","UMI","LMI","LIC","LCN","MEX"),
  value = c(0.62, 0.48, 0.41, 0.33, 0.45, 0.57)
 )
-plot_bar_chart_comparison_against_groups(df, subcategory = "Environment", country_name = "MEX")
+plot_bar_chart_comparison_against_groups(
+  df,
+  subcategory = "Environment",
+  country_name = "MEX",
+  country_income_code = "HIC"
+)  # HIC bar will be labeled "HIC *"
 
 
 }

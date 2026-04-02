@@ -18,9 +18,10 @@ plot_indicator_bars_three_groups(
 \item{data}{A tibble with columns:
 \itemize{
 \item indicator: character
-\item country: numeric (expected range \link{-1,1})
-\item income_group: numeric (expected range \link{-1,1})
-\item region: numeric (expected range \link{-1,1})
+\item country: numeric (expected range \link{-1,1}, will be scaled to \link{-100,100})
+\item income_group: numeric (expected range \link{-1,1}, will be scaled to \link{-100,100})
+\item region: numeric (expected range \link{-1,1}, will be scaled to \link{-100,100})
+\item sub_category: character (subcategory label; values can be NULL, will be coalesced to "Other")
 }}
 
 \item{subcategory}{Character, e.g. "Environment", "Water"}
@@ -50,9 +51,10 @@ df_three <- tibble::tibble(
     "Water stress",
     "CO2 intensity"
   ),
-  country = c(0.22, -0.18, 0.05),
-  income_group = c(0.40, -0.10, 0.12),
-  region = c(0.35, -0.08, 0.10)
+  country = c(22, -18, 5),
+  income_group = c(40, -10, 12),
+  region = c(35, -8, 10),
+  sub_category = c("Production", "Water", "Energy")
 )
 
 plot_indicator_bars_three_groups(

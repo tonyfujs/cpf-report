@@ -2,11 +2,10 @@
 % Please edit documentation in R/utils.R
 \name{fetch_cpf_api_data}
 \alias{fetch_cpf_api_data}
-\title{Fetch CPF API data with httr2 and an Authorization header}
+\title{Fetch CPF API v2 data with httr2 and an Authorization header}
 \usage{
 fetch_cpf_api_data(
   country_code,
-  benchmark = c("income_group", "region"),
   base_url = get_cpf_base_url(),
   api_key = Sys.getenv("CONNECT_API_KEY"),
   auth_scheme = c("Key", "Bearer"),
@@ -15,8 +14,6 @@ fetch_cpf_api_data(
 }
 \arguments{
 \item{country_code}{ISO3, e.g. "USA"}
-
-\item{benchmark}{one of "income_group" or "region"}
 
 \item{base_url}{API root URL (no endpoint path). Defaults to URL determined by CPF_USE_DEV_API env var.}
 
@@ -27,8 +24,8 @@ fetch_cpf_api_data(
 \item{timeout_sec}{request timeout in seconds}
 }
 \value{
-parsed JSON (list/data frames), with elements like $tables, $bar_chart, ...
+parsed JSON list with elements: $values, $percentile_rank, $percentile_rank_sector_mean, $distance
 }
 \description{
-Fetch CPF API data with httr2 and an Authorization header
+Fetch CPF API v2 data with httr2 and an Authorization header
 }
