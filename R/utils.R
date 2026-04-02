@@ -632,7 +632,8 @@ prep_indicator_wide_merged_three_groups <- function(
         indicator_short,
         country_value_raw = country_value,
         income_group_value_raw = group_mean_income_group,
-        region_value_raw = group_mean_region
+        region_value_raw = group_mean_region,
+        country_best_year
       )
   } else {
     df_raw <- tibble::tibble(
@@ -640,7 +641,8 @@ prep_indicator_wide_merged_three_groups <- function(
       indicator_short = character(),
       country_value_raw = numeric(),
       income_group_value_raw = numeric(),
-      region_value_raw = numeric()
+      region_value_raw = numeric(),
+      country_best_year = character()
     )
   }
 
@@ -705,7 +707,8 @@ prep_indicator_wide_merged_three_groups <- function(
           indicator_full,
           country_value_raw,
           income_group_value_raw,
-          region_value_raw
+          region_value_raw,
+          country_best_year
         ),
       by = "indicator_full"
     ) %>%
@@ -721,7 +724,8 @@ prep_indicator_wide_merged_three_groups <- function(
       region_code,
       region_value_raw,
       region_value_pct,
-      sub_category
+      sub_category,
+      country_best_year
     )
 
   d
@@ -777,7 +781,8 @@ extract_data_for_table <- function(df_unified) {
       income_group_value = income_group_value_raw,
       region_code,
       region_value = region_value_raw,
-      sub_category
+      sub_category,
+      country_best_year
     )
 
   # Mirror extract_data_for_plot(): set indicator_full as a factor so the table

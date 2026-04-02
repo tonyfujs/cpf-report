@@ -646,6 +646,7 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
     dplyr::arrange(.data$sub_category, .data$indicator_full) %>%
     dplyr::select(
       indicator_full,
+      country_best_year,
       country_value,
       income_group_value,
       region_value
@@ -662,6 +663,7 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
     display_data,
     colnames = c(
       "Indicator",
+      "Year",
       "Country",
       paste0("Income\n(", income_code, ")"),
       paste0("Region\n(", region_code, ")")
@@ -685,8 +687,10 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
             "}"
           )
         ),
+        # Year column: centered
+        list(targets = 1, className = "dt-center"),
         # Numeric columns: right-aligned
-        list(targets = 1L:3L, className = "dt-right")
+        list(targets = 2L:4L, className = "dt-right")
       )
     ),
     class = "display compact"
