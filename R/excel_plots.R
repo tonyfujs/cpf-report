@@ -95,7 +95,12 @@ plot_bar_chart_comparison_against_groups <- function(
   d <- tibble::as_tibble(data) %>%
     dplyr::transmute(
       name = .data[["name"]],
-      value = suppressWarnings(as.numeric(.data[["value"]]))
+      value = suppressWarnings(as.numeric(.data[["value"]])),
+      fill_color = if ("fill_color" %in% names(data)) {
+        as.character(.data[["fill_color"]])
+      } else {
+        NA_character_
+      }
     )
 
   # Keep an is_country column if provided; otherwise derive from `country_name`
@@ -127,11 +132,11 @@ plot_bar_chart_comparison_against_groups <- function(
     )
 
   # --- Color assignment -------------------------------------------------------
-  # Priority: country (red) > region (purple) > subcategory default
+  # Priority: country performance tier (from fill_color) > region (purple) > subcategory default
   d <- d %>%
     dplyr::mutate(
       fill = dplyr::case_when(
-        .data$is_country ~ country_fill,
+        !is.na(.data$fill_color) ~ .data$fill_color,
         .data$name %in% region_codes ~ region_fill,
         TRUE ~ fill_default
       )

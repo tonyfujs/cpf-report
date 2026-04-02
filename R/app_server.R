@@ -97,12 +97,14 @@ app_server <- function(
     include_groups <- c(income_groups, region_groups)
 
     bar_data_list <- lapply(sectors, function(sec) {
+      perf_tier <- .get_sector_performance_tier(api_data, sec)
       prep_bar_input_country_vs_groups(
         api_data = api_data,
         sector = sec,
         country_code = iso3,
         include_groups = include_groups,
-        prefer_sector_means = TRUE
+        prefer_sector_means = TRUE,
+        performance_tier = perf_tier
       )
     })
 
@@ -230,11 +232,27 @@ app_server <- function(
     )
 
     summary_html <- format_sector_summary_html(country_name, outperformance)
+    
+    # Build legend for performance tier colors
+    legend_html <- paste0(
+      "<div class='performance-legend'>",
+      "<p><strong>Red shades indicate:</strong></p>",
+      "<ul class='performance-legend-list'>",
+      "<li><span class='legend-color' style='background-color: #C0392Bff;'></span>",
+      "Beat both income group and region</li>",
+      "<li><span class='legend-color' style='background-color: #E74C3Cff;'></span>",
+      "Beat income group or region</li>",
+      "<li><span class='legend-color' style='background-color: #FADBD8ff;'></span>",
+      "Beat neither income group nor region</li>",
+      "</ul>",
+      "</div>"
+    )
 
     shiny::div(
       class = "sector-summary-box",
       shiny::tags$h5("Performance summary", class = "sector-summary-title"),
-      shiny::HTML(paste0("<p>", summary_html, "</p>"))
+      shiny::HTML(paste0("<p>", summary_html, "</p>")),
+      shiny::HTML(legend_html)
     )
   })
 

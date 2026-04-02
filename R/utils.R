@@ -357,6 +357,28 @@ transform_percentile_by_polarity <- function(percentile_rank, direction) {
     stringr::str_to_lower()
 }
 
+# Extract the country's relative performance tier for a given sector
+# Returns one of: "beat_both", "beat_income_group", "beat_region", "beat_none"
+#' @keywords internal
+.get_sector_performance_tier <- function(api_data, sector) {
+  psm <- tibble::as_tibble(api_data$percentile_rank_sector_mean %||% tibble())
+  if (!nrow(psm)) {
+    return(NA_character_)
+  }
+
+  sector_key <- .norm_sector(sector)
+  row <- psm %>%
+    dplyr::mutate(.sector_key = .norm_sector(sector)) %>%
+    dplyr::filter(.sector_key == !!sector_key) %>%
+    dplyr::slice(1)
+
+  if (nrow(row) == 0) {
+    return(NA_character_)
+  }
+
+  as.character(row$country_relative_performance[1])
+}
+
 # Return available "mean_pr_*" groups from percentile_rank
 # e.g., c("HIC","LMI","UMI","LIC","LCN")
 #' @export
@@ -427,7 +449,8 @@ prep_bar_input_country_vs_groups <- function(
   sector,
   country_code,
   include_groups = c("HIC", "UMI", "LMI", "LIC", "LCN"),
-  prefer_sector_means = TRUE
+  prefer_sector_means = TRUE,
+  performance_tier = NULL
 ) {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
@@ -458,10 +481,25 @@ prep_bar_input_country_vs_groups <- function(
         vals <- .scale_0_100_to_0_1_if_needed(vals)
 
         group_names <- intersect(include_groups, names(vals))
+
+        # Map performance tier to country fill color
+        country_fill <- if (!is.na(performance_tier)) {
+          switch(performance_tier,
+            beat_both = cpf_palette$country_beat_both,
+            beat_income_group = cpf_palette$country_beat_one,
+            beat_region = cpf_palette$country_beat_one,
+            beat_none = cpf_palette$country_beat_none,
+            cpf_palette$country # fallback default
+          )
+        } else {
+          cpf_palette$country
+        }
+
         out <- tibble::tibble(
           name = c(group_names, iso3),
           value = c(unname(vals[group_names]), vals[["COUNTRY"]]),
-          is_country = c(rep(FALSE, length(group_names)), TRUE)
+          is_country = c(rep(FALSE, length(group_names)), TRUE),
+          fill_color = c(rep(NA_character_, length(group_names)), country_fill)
         )
         return(out)
       }
