@@ -227,6 +227,46 @@ app_ui <- function(request) {
         .sector-summary-box p {
           margin: 0;
         }
+        
+        .performance-legend {
+          margin-top: 12px;
+          padding-top: 12px;
+          border-top: 1px solid #BDBDBD;
+        }
+        
+        .performance-legend p {
+          font-weight: 600;
+          font-size: 13px;
+          color: #002244;
+          margin: 0 0 8px 0;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+        }
+        
+        .performance-legend-list {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+        }
+        
+        .performance-legend-list li {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 12px;
+          color: #616161;
+          margin-bottom: 6px;
+          line-height: 1.4;
+        }
+        
+        .legend-color {
+          display: inline-block;
+          width: 16px;
+          height: 16px;
+          border-radius: 3px;
+          flex-shrink: 0;
+          border: 1px solid rgba(0, 0, 0, 0.1);
+        }
       "
       ))
     ),
