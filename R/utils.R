@@ -522,8 +522,7 @@ prep_indicator_wide_from_tables <- function(
   api_data,
   sector,
   country_code,
-  group_label = "group_benchmark",
-  countries_df = NULL
+  group_label = "group_benchmark"
 ) {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
@@ -535,17 +534,10 @@ prep_indicator_wide_from_tables <- function(
 
   # Map group_label to the appropriate mean_pr_* column
   if (group_label == "income_group") {
-    # Try API response first, then fall back to countries pin
+    # Income group is embedded in the API response
     group_code <- get_income_code_from_api(api_data)
     if (is.na(group_code)) {
-      country_income <- get_country_income_level(iso3, countries_df)
-      if (is.na(country_income)) {
-        stop("Country '", iso3, "' not found in WBG_Countries pin or has no income level.")
-      }
-      group_code <- INCOME_CODE_MAPPING[country_income]
-      if (is.na(group_code)) {
-        stop("Country income level '", country_income, "' not recognized in mapping.")
-      }
+      stop("Country '", iso3, "' income group not found in API response.")
     }
     group_col <- paste0("mean_pr_", group_code)
     if (!group_col %in% names(pr)) {
@@ -625,8 +617,7 @@ prep_indicator_wide_from_tables <- function(
 prep_indicator_wide_merged_three_groups <- function(
   api_data,
   sector,
-  country_code,
-  countries_df = NULL
+  country_code
 ) {
   iso3 <- toupper(country_code)
   sector_key <- .norm_sector(sector)
@@ -635,13 +626,7 @@ prep_indicator_wide_merged_three_groups <- function(
   # v2 API includes the country's income group in percentile_rank_sector_mean
   income_code <- get_income_code_from_api(api_data)
   if (is.na(income_code)) {
-    # Fall back to countries pin
-    country_income <- get_country_income_level(iso3, countries_df)
-    income_code <- if (!is.na(country_income)) {
-      INCOME_CODE_MAPPING[country_income] %||% NA_character_
-    } else {
-      NA_character_
-    }
+    stop("Country '", iso3, "' income group not found in API response.")
   }
 
   pr <- tibble::as_tibble(api_data$percentile_rank %||% tibble())

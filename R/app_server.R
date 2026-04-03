@@ -270,8 +270,7 @@ app_server <- function(
     prep_indicator_wide_merged_three_groups(
       api_data = api_data,
       sector = sector,
-      country_code = iso3,
-      countries_df = countries_data
+      country_code = iso3
     ) |>
       # Apply canonical indicator ordering for this sector
       apply_indicator_ordering(sector = sector)
