@@ -224,7 +224,7 @@ plot_bar_chart_comparison_against_groups <- function(
           data = d_other,
           ggplot2::aes(fill = fill),
           width = bar_width,
-          color = "grey20",
+          color = NA,
           linewidth = 0.25,
           na.rm = FALSE,
           show.legend = FALSE
@@ -238,12 +238,11 @@ plot_bar_chart_comparison_against_groups <- function(
           data = d_country,
           ggplot2::aes(fill = fill, pattern = pattern),
           width = bar_width,
-          color = "grey20",
+          color = NA,
           linewidth = 0.25,
           na.rm = FALSE,
           show.legend = FALSE,
           pattern_fill = cpf_palette$country_beat_both,
-          pattern_fill_opacity = 0.6,
           pattern_spacing = 0.02,
           pattern_angle = 45
         )
