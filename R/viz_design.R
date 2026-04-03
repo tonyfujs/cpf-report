@@ -32,9 +32,9 @@
 cpf_palette <- list(
   # ── Role colours ─────────────────────────────────
   country = "#a32c1fff", # country highlight bar (red)
-  country_beat_both = "#FADBD8ff", # darkest red: beat both income & region
-  country_beat_one = "#E74C3Cff", # medium red: beat income OR region
-  country_beat_none = "#a32c1fff", # lightest red: beat neither  
+  country_beat_both = "#f1959bff", # lightest red: beat both income & region
+  country_beat_one = "#ea4c46ff", # medium red: beat income OR region
+  country_beat_none = "#a32c1fff", # darkets red: beat neither  
   region = "#BFBD3Bff", # region benchmark (yellow)
   fallback = "#A0CBE8", # fallback for unknown subcategory (light blue)
 
