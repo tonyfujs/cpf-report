@@ -271,6 +271,36 @@ app_ui <- function(request) {
         .legend-solid {
           background-image: none !important;
         }
+        
+        .legend-stripe {
+          background-image: repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 2.5px,
+            currentColor 2.5px,
+            currentColor 3.5px
+          );
+          opacity: 0.4;
+        }
+        
+        .legend-crosshatch {
+          background-image: 
+            repeating-linear-gradient(
+              45deg,
+              transparent,
+              transparent 2.5px,
+              currentColor 2.5px,
+              currentColor 3.5px
+            ),
+            repeating-linear-gradient(
+              -45deg,
+              transparent,
+              transparent 2.5px,
+              currentColor 2.5px,
+              currentColor 3.5px
+            );
+          opacity: 0.35;
+        }
       "
       ))
     ),

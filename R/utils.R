@@ -363,13 +363,9 @@ transform_percentile_by_polarity <- function(percentile_rank, direction) {
 .get_sector_performance_tier <- function(api_data, sector) {
   psm <- tibble::as_tibble(api_data$percentile_rank_sector_mean %||% tibble())
   if (!nrow(psm)) {
-    cat("DEBUG .get_sector_performance_tier: percentile_rank_sector_mean is empty\n")
     return(NA_character_)
   }
 
-  cat("DEBUG .get_sector_performance_tier: psm columns =", names(psm), "\n")
-  cat("DEBUG .get_sector_performance_tier: sector =", sector, "\n")
-  
   sector_key <- .norm_sector(sector)
   row <- psm %>%
     dplyr::mutate(.sector_key = .norm_sector(sector)) %>%
@@ -377,13 +373,10 @@ transform_percentile_by_polarity <- function(percentile_rank, direction) {
     dplyr::slice(1)
 
   if (nrow(row) == 0) {
-    cat("DEBUG .get_sector_performance_tier: no matching row for sector_key =", sector_key, "\n")
     return(NA_character_)
   }
 
-  perf <- as.character(row$country_relative_performance[1])
-  cat("DEBUG .get_sector_performance_tier: found performance =", perf, "\n")
-  perf
+  as.character(row$country_relative_performance[1])
 }
 
 # Return available "mean_pr_*" groups from percentile_rank
@@ -496,9 +489,6 @@ prep_bar_input_country_vs_groups <- function(
           list(fill = cpf_palette$country, pattern = "none")
         }
 
-        cat("DEBUG prep_bar_input_country_vs_groups: performance_tier =", performance_tier, 
-            "perf_info$pattern =", perf_info$pattern, "\n")
-
         out <- tibble::tibble(
           name = c(group_names, iso3),
           value = c(unname(vals[group_names]), vals[["COUNTRY"]]),
@@ -506,8 +496,6 @@ prep_bar_input_country_vs_groups <- function(
           fill_color = c(rep(NA_character_, length(group_names)), perf_info$fill),
           pattern = c(rep(NA_character_, length(group_names)), perf_info$pattern)
         )
-        
-        cat("DEBUG prep_bar_input_country_vs_groups: out$pattern =", out$pattern, "\n")
         return(out)
       }
     }

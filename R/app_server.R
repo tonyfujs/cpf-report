@@ -246,9 +246,9 @@ app_server <- function(
       "<ul class='performance-legend-list'>",
       "<li><span class='legend-pattern legend-solid' style='background-color: ", cpf_palette$country, ";'></span>",
       "Does not outperform income group or region</li>",
-      "<li><span class='legend-pattern legend-stripe' style='background-color: ", cpf_palette$country, "; background-image: repeating-linear-gradient(45deg, transparent, transparent 2px, ", cpf_palette$country_beat_both, " 2px, ", cpf_palette$country_beat_both, " 4px);'></span>",
+      "<li><span class='legend-pattern legend-stripe' style='background-color: ", cpf_palette$country, ";'></span>",
       "Outperforms income group or region</li>",
-      "<li><span class='legend-pattern legend-crosshatch' style='background-color: ", cpf_palette$country, "; background-image: repeating-linear-gradient(45deg, transparent, transparent 2px, ", cpf_palette$country_beat_both, " 2px, ", cpf_palette$country_beat_both, " 3px), repeating-linear-gradient(-45deg, transparent, transparent 2px, ", cpf_palette$country_beat_both, " 2px, ", cpf_palette$country_beat_both, " 3px);'></span>",
+      "<li><span class='legend-pattern legend-crosshatch' style='background-color: ", cpf_palette$country, ";'></span>",
       "Outperforms both income group and region</li>",
       "</ul>"
     )
