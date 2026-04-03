@@ -92,7 +92,7 @@ cpf_subcategory_colors <- c(
 #'   - "stripe" = diagonal stripes (light overlay)
 #'   - "crosshatch" = denser crosshatch pattern (both light overlay)
 #'
-#' @param performance_tier One of "beat_both", "beat_one", "beat_none", or NA.
+#' @param performance_tier One of "beat_both", "beat_income_group", "beat_region", "beat_none", or NA.
 #' @param base_color Character. Base hex colour (default: country red).
 #' @param accent_color Character. Accent colour for patterns (default: lighter red).
 #'
@@ -114,7 +114,8 @@ performance_fill_with_pattern <- function(
   } else {
     switch(performance_tier,
       beat_both = list(fill = base_color, pattern = "crosshatch"),
-      beat_one = list(fill = base_color, pattern = "stripe"),
+      beat_income_group = list(fill = base_color, pattern = "stripe"),
+      beat_region = list(fill = base_color, pattern = "stripe"),
       beat_none = list(fill = base_color, pattern = "none"),
       list(fill = base_color, pattern = "none") # fallback
     )
