@@ -208,22 +208,47 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
+  # --- Replace NA patterns with default "none" --------------------------------
+  d$pattern[is.na(d$pattern)] <- "none"
+
+  # Separate country bar (with pattern) from other bars (solid)
+  d_country <- d %>% dplyr::filter(.data$is_country == TRUE)
+  d_other <- d %>% dplyr::filter(.data$is_country == FALSE)
+
   # --- Build plot --------------------------------------------------------------
-  p <- ggplot2::ggplot(
-    d,
-    ggplot2::aes(y = .data$name_label, x = value_display, fill = fill, pattern = pattern)
-  ) +
-    ggpattern::geom_col_pattern(
-      width = bar_width,
-      color = "grey20",
-      linewidth = 0.25,
-      na.rm = FALSE,
-      show.legend = FALSE,
-      pattern_fill = cpf_palette$country_beat_both,
-      pattern_spacing = 0.015,
-      pattern_density = 0.5,
-      pattern_angle = 45
-    ) +
+  p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$name_label, x = value_display)) +
+    # Other bars (solid fill, no pattern)
+    {
+      if (nrow(d_other) > 0) {
+        ggplot2::geom_col(
+          data = d_other,
+          ggplot2::aes(fill = fill),
+          width = bar_width,
+          color = "grey20",
+          linewidth = 0.25,
+          na.rm = FALSE,
+          show.legend = FALSE
+        )
+      }
+    } +
+    # Country bar (with pattern)
+    {
+      if (nrow(d_country) > 0) {
+        ggpattern::geom_col_pattern(
+          data = d_country,
+          ggplot2::aes(fill = fill, pattern = pattern),
+          width = bar_width,
+          color = "grey20",
+          linewidth = 0.25,
+          na.rm = FALSE,
+          show.legend = FALSE,
+          pattern_fill = cpf_palette$country_beat_both,
+          pattern_fill_opacity = 0.6,
+          pattern_spacing = 0.02,
+          pattern_angle = 45
+        )
+      }
+    } +
     {
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
