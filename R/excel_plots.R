@@ -100,11 +100,6 @@ plot_bar_chart_comparison_against_groups <- function(
         as.character(.data[["fill_color"]])
       } else {
         NA_character_
-      },
-      pattern = if ("pattern" %in% names(data)) {
-        as.character(.data[["pattern"]])
-      } else {
-        NA_character_
       }
     )
 
@@ -208,23 +203,17 @@ plot_bar_chart_comparison_against_groups <- function(
     }
   }
 
-  # --- Replace NA patterns with default "none" --------------------------------
-  d$pattern[is.na(d$pattern)] <- "none"
-
-  # --- Build plot with patterns on all bars ------------------------------------
+  # --- Build plot --------------------------------------------------------------
   p <- ggplot2::ggplot(
     d,
-    ggplot2::aes(y = .data$name_label, x = value_display, fill = fill, pattern = pattern)
+    ggplot2::aes(y = .data$name_label, x = value_display, fill = fill)
   ) +
-    ggpattern::geom_col_pattern(
+    ggplot2::geom_col(
       width = bar_width,
       color = NA,
       linewidth = 0.25,
       na.rm = FALSE,
-      show.legend = FALSE,
-      pattern_fill = cpf_palette$country_beat_both,
-      pattern_spacing = 0.05,
-      pattern_angle = 45
+      show.legend = FALSE
     ) +
     {
       if (isTRUE(show_values)) {

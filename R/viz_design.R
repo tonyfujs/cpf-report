@@ -81,46 +81,6 @@ cpf_subcategory_colors <- c(
   "Climate Change" = cpf_palette$climate_change
 )
 
-#' Map performance tier to colour and pattern fill (alternative design)
-#'
-#' Returns a list with `fill` (base color) and `pattern` (pattern type for ggpattern).
-#' Useful for exploring alternative designs where performance is encoded via both
-#' color and texture rather than just color gradients.
-#'
-#' Pattern options:
-#'   - "none" = solid fill
-#'   - "stripe" = diagonal stripes (light overlay)
-#'   - "crosshatch" = denser crosshatch pattern (both light overlay)
-#'
-#' @param performance_tier One of "beat_both", "beat_income_group", "beat_region", "beat_none", or NA.
-#' @param base_color Character. Base hex colour (default: country red).
-#' @param accent_color Character. Accent colour for patterns (default: lighter red).
-#'
-#' @return List with `fill` and `pattern` elements.
-#'
-#' @keywords internal
-#' @examples
-#' performance_fill_with_pattern("beat_both")
-#' # $fill: [1] "#a32c1fff"
-#' # $pattern: [1] "crosshatch"
-#'
-performance_fill_with_pattern <- function(
-  performance_tier,
-  base_color = cpf_palette$country,
-  accent_color = cpf_palette$country_beat_both
-) {
-  if (is.na(performance_tier)) {
-    list(fill = base_color, pattern = "none")
-  } else {
-    switch(performance_tier,
-      beat_both = list(fill = base_color, pattern = "crosshatch"),
-      beat_income_group = list(fill = base_color, pattern = "stripe"),
-      beat_region = list(fill = base_color, pattern = "stripe"),
-      beat_none = list(fill = base_color, pattern = "none"),
-      list(fill = base_color, pattern = "none") # fallback
-    )
-  }
-}
 
 # ── 2. ggplot2 Theme ──────────────────────────────────────────────────────────
 
