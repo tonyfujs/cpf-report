@@ -482,24 +482,19 @@ prep_bar_input_country_vs_groups <- function(
 
         group_names <- intersect(include_groups, names(vals))
 
-        # Map performance tier to country fill color
-        country_fill <- if (!is.na(performance_tier)) {
-          switch(performance_tier,
-            beat_both = cpf_palette$country_beat_both,
-            beat_income_group = cpf_palette$country_beat_one,
-            beat_region = cpf_palette$country_beat_one,
-            beat_none = cpf_palette$country_beat_none,
-            cpf_palette$country # fallback default
-          )
+        # Map performance tier to country fill color and pattern
+        perf_info <- if (!is.na(performance_tier)) {
+          performance_fill_with_pattern(performance_tier)
         } else {
-          cpf_palette$country
+          list(fill = cpf_palette$country, pattern = "none")
         }
 
         out <- tibble::tibble(
           name = c(group_names, iso3),
           value = c(unname(vals[group_names]), vals[["COUNTRY"]]),
           is_country = c(rep(FALSE, length(group_names)), TRUE),
-          fill_color = c(rep(NA_character_, length(group_names)), country_fill)
+          fill_color = c(rep(NA_character_, length(group_names)), perf_info$fill),
+          pattern = c(rep(NA_character_, length(group_names)), perf_info$pattern)
         )
         return(out)
       }

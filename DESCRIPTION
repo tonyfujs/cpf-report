@@ -19,6 +19,7 @@ Imports:
     tibble,
     ggplot2,
     ggtext,
+    ggpattern,
     scales,
     pins,
     arrow,

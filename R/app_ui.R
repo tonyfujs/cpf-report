@@ -257,13 +257,19 @@ app_ui <- function(request) {
           margin-bottom: 0;
         }
         
-        .legend-color {
+        .legend-pattern {
           display: inline-block;
           width: 16px;
           height: 16px;
           border-radius: 3px;
           flex-shrink: 0;
-          border: 1px solid rgba(0, 0, 0, 0.1);
+          border: 1px solid rgba(0, 0, 0, 0.2);
+          background-size: 2px 2px;
+          background-position: 0 0;
+        }
+        
+        .legend-solid {
+          background-image: none !important;
         }
       "
       ))
