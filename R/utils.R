@@ -363,9 +363,13 @@ transform_percentile_by_polarity <- function(percentile_rank, direction) {
 .get_sector_performance_tier <- function(api_data, sector) {
   psm <- tibble::as_tibble(api_data$percentile_rank_sector_mean %||% tibble())
   if (!nrow(psm)) {
+    cat("DEBUG .get_sector_performance_tier: percentile_rank_sector_mean is empty\n")
     return(NA_character_)
   }
 
+  cat("DEBUG .get_sector_performance_tier: psm columns =", names(psm), "\n")
+  cat("DEBUG .get_sector_performance_tier: sector =", sector, "\n")
+  
   sector_key <- .norm_sector(sector)
   row <- psm %>%
     dplyr::mutate(.sector_key = .norm_sector(sector)) %>%
@@ -373,10 +377,13 @@ transform_percentile_by_polarity <- function(percentile_rank, direction) {
     dplyr::slice(1)
 
   if (nrow(row) == 0) {
+    cat("DEBUG .get_sector_performance_tier: no matching row for sector_key =", sector_key, "\n")
     return(NA_character_)
   }
 
-  as.character(row$country_relative_performance[1])
+  perf <- as.character(row$country_relative_performance[1])
+  cat("DEBUG .get_sector_performance_tier: found performance =", perf, "\n")
+  perf
 }
 
 # Return available "mean_pr_*" groups from percentile_rank
