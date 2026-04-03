@@ -496,6 +496,9 @@ prep_bar_input_country_vs_groups <- function(
           list(fill = cpf_palette$country, pattern = "none")
         }
 
+        cat("DEBUG prep_bar_input_country_vs_groups: performance_tier =", performance_tier, 
+            "perf_info$pattern =", perf_info$pattern, "\n")
+
         out <- tibble::tibble(
           name = c(group_names, iso3),
           value = c(unname(vals[group_names]), vals[["COUNTRY"]]),
@@ -503,6 +506,8 @@ prep_bar_input_country_vs_groups <- function(
           fill_color = c(rep(NA_character_, length(group_names)), perf_info$fill),
           pattern = c(rep(NA_character_, length(group_names)), perf_info$pattern)
         )
+        
+        cat("DEBUG prep_bar_input_country_vs_groups: out$pattern =", out$pattern, "\n")
         return(out)
       }
     }
