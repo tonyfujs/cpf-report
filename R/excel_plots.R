@@ -107,6 +107,10 @@ plot_bar_chart_comparison_against_groups <- function(
         NA_character_
       }
     )
+  
+  # Debug: check what we got
+  cat("DEBUG: Columns in data =", names(data), "\n")
+  cat("DEBUG: Unique patterns =", unique(d$pattern), "\n")
 
   # Keep an is_country column if provided; otherwise derive from `country_name`
   if ("is_country" %in% names(data)) {
