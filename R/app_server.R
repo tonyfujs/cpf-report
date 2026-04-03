@@ -244,12 +244,12 @@ app_server <- function(
   output$performance_legend_box <- shiny::renderUI({
     legend_html <- paste0(
       "<ul class='performance-legend-list'>",
-      "<li><span class='legend-color' style='background-color: #C0392Bff;'></span>",
-      "Outperforms both income group and region</li>",
-      "<li><span class='legend-color' style='background-color: #E74C3Cff;'></span>",
-      "Outperforms income group or region</li>",
-      "<li><span class='legend-color' style='background-color: #FADBD8ff;'></span>",
+      "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_none, ";'></span>",
       "Does not outperform income group or region</li>",
+      "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_one, ";'></span>",
+      "Outperforms income group or region</li>",
+      "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_both, ";'></span>",
+      "Outperforms both income group and region</li>",
       "</ul>"
     )
     
