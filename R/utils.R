@@ -90,7 +90,6 @@ fetch_cpf_api_data <- function(
 
   # Build request with safe query assembly and Authorization header
   req <- httr2::request(base_url_norm) |>
-    httr2::req_url_path_append("v2") |>
     httr2::req_url_path_append("get_data") |>
     httr2::req_url_query(country = toupper(country_code)) |>
     httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
@@ -117,6 +116,60 @@ fetch_cpf_api_data <- function(
   httr2::resp_body_json(resp, simplifyVector = TRUE)
 }
 
+#' Fetch the master list of income groups from the CPF API
+#'
+#' @param base_url API root URL (no endpoint path). Defaults to URL determined by
+#'   `CPF_USE_DEV_API` env var.
+#' @param api_key API key (defaults to `CONNECT_API_KEY` env var).
+#' @param auth_scheme `"Key"` (default) or `"Bearer"`.
+#' @param timeout_sec request timeout in seconds.
+#'
+#' @return tibble with one row per income group (columns: `income_group_id`,
+#'   `income_group_name`).
+#'
+#' @examples
+#' \dontrun{
+#' income_groups <- get_income_groups()
+#' }
+#'
+#' @export
+get_income_groups <- function(
+  base_url = get_cpf_base_url(),
+  api_key = Sys.getenv("CONNECT_API_KEY"),
+  auth_scheme = c("Key", "Bearer"),
+  timeout_sec = 20
+) {
+  auth_scheme <- match.arg(auth_scheme)
+
+  if (!nzchar(api_key)) {
+    stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
+  }
+
+  base_url_norm <- sub("/+$", "", base_url)
+
+  req <- httr2::request(base_url_norm) |>
+    httr2::req_url_path_append("income_groups") |>
+    httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
+    httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
+    httr2::req_timeout(timeout_sec) |>
+    httr2::req_retry(max_tries = 2)
+
+  resp <- httr2::req_perform(req)
+  if (httr2::resp_status(resp) >= 400) {
+    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
+      "<no body>"
+    })
+    stop(sprintf(
+      "CPF API error fetching /income_groups: HTTP %s\nURL: %s\nBody: %s",
+      httr2::resp_status(resp),
+      req$url,
+      body_txt
+    ))
+  }
+
+  tibble::as_tibble(httr2::resp_body_json(resp, simplifyVector = TRUE))
+}
+
 #' Fetch the master list of regions from the CPF API
 #'
 #' @param base_url API root URL (no endpoint path). Defaults to URL determined by
@@ -125,8 +178,8 @@ fetch_cpf_api_data <- function(
 #' @param auth_scheme `"Key"` (default) or `"Bearer"`.
 #' @param timeout_sec request timeout in seconds.
 #'
-#' @return tibble with one row per region (columns depend on API response,
-#'   typically `region_code` and `region_name`).
+#' @return tibble with one row per region (columns: `region_id`,
+#'   `region_name`).
 #'
 #' @examples
 #' \dontrun{
@@ -169,6 +222,93 @@ get_regions_master <- function(
   }
 
   tibble::as_tibble(httr2::resp_body_json(resp, simplifyVector = TRUE))
+}
+
+#' Fetch the master list of countries from the CPF API
+#'
+#' @description
+#' Retrieves all countries with their metadata including region and income group
+#' classifications from the CPF API `/countries` endpoint.
+#'
+#' @param base_url API root URL (no endpoint path). Defaults to URL determined by
+#'   `CPF_USE_DEV_API` env var.
+#' @param api_key API key (defaults to `CONNECT_API_KEY` env var).
+#' @param auth_scheme `"Key"` (default) or `"Bearer"`.
+#' @param timeout_sec request timeout in seconds.
+#'
+#' @return tibble with one row per country (columns: `country_code`,
+#'   `country_name`, `region_code`, `region`, `income_group_code`,
+#'   `income_group`).
+#'
+#' @examples
+#' \dontrun{
+#' countries <- read_countries_api()
+#' }
+#'
+#' @export
+read_countries_api <- function(
+  base_url = get_cpf_base_url(),
+  api_key = Sys.getenv("CONNECT_API_KEY"),
+  auth_scheme = c("Key", "Bearer"),
+  timeout_sec = 20
+) {
+  auth_scheme <- match.arg(auth_scheme)
+
+  if (!nzchar(api_key)) {
+    stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
+  }
+
+  base_url_norm <- sub("/+$", "", base_url)
+
+  req <- httr2::request(base_url_norm) |>
+    httr2::req_url_path_append("countries") |>
+    httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
+    httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
+    httr2::req_timeout(timeout_sec) |>
+    httr2::req_retry(max_tries = 2)
+
+  resp <- httr2::req_perform(req)
+  if (httr2::resp_status(resp) >= 400) {
+    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
+      "<no body>"
+    })
+    stop(sprintf(
+      "CPF API error fetching /countries: HTTP %s\nURL: %s\nBody: %s",
+      httr2::resp_status(resp),
+      req$url,
+      body_txt
+    ))
+  }
+
+  tibble::as_tibble(httr2::resp_body_json(resp, simplifyVector = TRUE))
+}
+
+#' Read countries data (deprecated: use read_countries_api instead)
+#'
+#' @description
+#' Deprecated wrapper around `read_countries_api()`. For backward compatibility,
+#' this function maintains the old pin-based interface but now fetches from the
+#' CPF API endpoint instead. New code should use `read_countries_api()` directly.
+#'
+#' @param board Ignored (kept for backward compatibility)
+#' @param pin_name Ignored (kept for backward compatibility)
+#'
+#' @return tibble with country metadata, using renamed columns for compatibility:
+#'   `id` (from `country_code`), `name` (from `country_name`)
+#'
+#' @keywords internal
+read_countries_pin <- function(
+  board = NULL,
+  pin_name = "jwalzergoldfeld/WBG_Countries"
+) {
+  # Fetch from API instead of pin
+  read_countries_api() |>
+    dplyr::rename(
+      id = country_code,
+      name = country_name,
+      region_id = region_code,
+      income_level_id = income_group_code
+    )
 }
 
 #' Fetch the master list of indicators from the CPF API
@@ -228,62 +368,30 @@ get_indicators_master <- function(
 
 # --- Pin helpers for country metadata -----------------------------------------
 
-#' Connect to Posit Connect board via environment variables
-#' @export
-#' @return pins board
-get_board <- function() {
-  pins::board_connect(auth = "envvar")
-}
-
-#' Read the WBG Countries pin (metadata: iso3, income level, region, etc.)
-#' @export
-#' @param board pins board (optional; if NULL, calls get_board())
-#' @param pin_name character
-#' @return tibble with country metadata (excludes regional/income aggregates)
-read_countries_pin <- function(
-  board = NULL,
-  pin_name = "jwalzergoldfeld/WBG_Countries"
-) {
-  if (is.null(board)) {
-    board <- get_board()
-  }
-  df <- pins::pin_read(board, pin_name)
-
-  # Filter to only actual countries: exclude aggregates by checking that
-  # income level ID is not NA and region ID is not NA
-  df %>%
-    tibble::as_tibble() %>%
-    dplyr::filter(
-      !is.na(incomeLevel.id),
-      incomeLevel.id != "NA",
-      !is.na(region.id),
-      region.id != "NA"
-    )
-}
 
 #' Get the income level code for a country
 #'
 #' @param country_code ISO3 code (e.g., "USA", "ETH")
-#' @param countries_df tibble from read_countries_pin() (optional)
+#' @param countries_df tibble from read_countries_api() (optional)
 #' @return character: income level code (e.g., "HIC", "UMC", "LMC", "LIC") or NA
 #' @export
 get_country_income_level <- function(country_code, countries_df = NULL) {
   if (is.null(countries_df)) {
-    countries_df <- read_countries_pin()
+    countries_df <- read_countries_api()
   }
 
   country_code <- toupper(country_code)
 
   row <- countries_df %>%
-    filter(toupper(id) == !!country_code) %>%
-    slice(1)
+    dplyr::filter(toupper(.data$country_code) == !!country_code) %>%
+    dplyr::slice(1)
 
   if (nrow(row) == 0) {
-    warning("Country code '", country_code, "' not found in WBG_Countries pin")
+    warning("Country code '", country_code, "' not found in CPF API countries endpoint")
     return(NA_character_)
   }
 
-  row$incomeLevel.id[[1]]
+  row$income_group_code[[1]]
 }
 
 # --- Helpers ------------------------------------------------------------------
