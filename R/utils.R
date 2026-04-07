@@ -283,33 +283,7 @@ read_countries_api <- function(
   tibble::as_tibble(httr2::resp_body_json(resp, simplifyVector = TRUE))
 }
 
-#' Read countries data (deprecated: use read_countries_api instead)
-#'
-#' @description
-#' Deprecated wrapper around `read_countries_api()`. For backward compatibility,
-#' this function maintains the old pin-based interface but now fetches from the
-#' CPF API endpoint instead. New code should use `read_countries_api()` directly.
-#'
-#' @param board Ignored (kept for backward compatibility)
-#' @param pin_name Ignored (kept for backward compatibility)
-#'
-#' @return tibble with country metadata, using renamed columns for compatibility:
-#'   `id` (from `country_code`), `name` (from `country_name`)
-#'
-#' @keywords internal
-read_countries_pin <- function(
-  board = NULL,
-  pin_name = "jwalzergoldfeld/WBG_Countries"
-) {
-  # Fetch from API instead of pin
-  read_countries_api() |>
-    dplyr::rename(
-      id = country_code,
-      name = country_name,
-      region_id = region_code,
-      income_level_id = income_group_code
-    )
-}
+
 
 #' Fetch the master list of indicators from the CPF API
 #'
@@ -380,10 +354,10 @@ get_country_income_level <- function(country_code, countries_df = NULL) {
     countries_df <- read_countries_api()
   }
 
-  country_code <- toupper(country_code)
+  country_code_upper <- toupper(country_code)
 
   row <- countries_df %>%
-    dplyr::filter(toupper(.data$country_code) == !!country_code) %>%
+    dplyr::filter(toupper(.data$country_code) == !!country_code_upper) %>%
     dplyr::slice(1)
 
   if (nrow(row) == 0) {

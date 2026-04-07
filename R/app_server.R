@@ -25,13 +25,13 @@ app_server <- function(
     library(gridExtra) # for grid.arrange 2×2
   })
 
-  # --- Load countries data once at app startup (pin read happens once) -------
-  countries_data <- read_countries_pin()
+  # --- Load countries data once at app startup (API fetch) -------
+  countries_data <- read_countries_api()
   # Sort countries by name for alphabetical dropdown
-  countries_sorted <- countries_data[order(countries_data$name), ]
+  countries_sorted <- countries_data[order(countries_data$country_name), ]
   country_choices <- setNames(
-    countries_sorted$id, # ISO3 codes as values
-    countries_sorted$name # Country names as labels
+    countries_sorted$country_code, # ISO3 codes as values
+    countries_sorted$country_name # Country names as labels
   )
 
   # --- Render country selector UI (dropdown with country names) ---------------
@@ -91,9 +91,12 @@ app_server <- function(
     sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
     all_groups_ref <- available_groups_from_api(api_data)
-    income_codes <- c("HIC", "UMI", "LMI", "LIC")
-    income_groups <- intersect(income_codes, all_groups_ref)
-    region_groups <- setdiff(all_groups_ref, income_codes)
+    # Fetch income groups from API and filter out INX (Not classified)
+    income_groups_master <- get_income_groups() %>%
+      dplyr::filter(.data$income_group_id != "INX") %>%
+      dplyr::pull(.data$income_group_id)
+    income_groups <- intersect(income_groups_master, all_groups_ref)
+    region_groups <- setdiff(all_groups_ref, income_groups_master)
     include_groups <- c(income_groups, region_groups)
 
     bar_data_list <- lapply(sectors, function(sec) {
