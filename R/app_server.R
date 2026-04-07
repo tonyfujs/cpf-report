@@ -181,7 +181,7 @@ app_server <- function(
 
       # Arrange four plots in 2×2 with enhanced title styling and footnote
       # Get country name from countries data
-      country_name <- countries_data$name[countries_data$id == iso3][1]
+      country_name <- countries_data$country_name[countries_data$country_code == iso3][1]
       if (is.na(country_name)) {
         country_name <- iso3
       }
@@ -224,7 +224,7 @@ app_server <- function(
     country_income_code_mapped <- bdr$income_code %||% NA_character_
     sectors <- c("Agriculture", "Climate change", "Environment", "Water")
 
-    country_name <- countries_data$name[countries_data$id == iso3][1]
+    country_name <- countries_data$country_name[countries_data$country_code == iso3][1]
     if (is.na(country_name)) country_name <- iso3
 
     outperformance <- compute_sector_outperformance(
