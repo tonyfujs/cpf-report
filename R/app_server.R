@@ -90,10 +90,10 @@ app_server <- function(
       sector <- sector_map[[btn_id]]
 
       shiny::observeEvent(input[[btn]], {
-        # Update the subcategory dropdown to select this sector
+        # Update the sector_ind dropdown to select this sector
         shiny::updateSelectInput(
           session,
-          "subcat",
+          "sector_ind",
           selected = sector
         )
 
