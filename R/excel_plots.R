@@ -225,9 +225,9 @@ plot_bar_chart_comparison_against_groups <- function(
               "",
               scales::number(.data$value * 100, accuracy = value_accuracy)
             ),
-            color = dplyr::if_else(.data$value > 0.8, "white", cpf_palette$neutral_dark),
             hjust = dplyr::if_else(.data$value > 0.8, 1, 0)
           ),
+          color = "black",
           size = 3.2,
           fontface = "bold",
           na.rm = TRUE,
