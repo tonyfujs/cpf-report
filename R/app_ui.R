@@ -347,17 +347,43 @@ app_ui <- function(request) {
             value = "tab_2x2",
             shiny::div(
               style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 16px 12px 24px 12px;",
-              # 2x2 plot — scrollable if too narrow
+              # 2x2 plot with clickable overlays — scrollable if too narrow
               shiny::div(
                 style = paste0(
                   "flex: 3; min-width: ",
                   PLOT_MIN_WIDTH_PX,
-                  "px; overflow-x: auto; overflow-y: clip;"
+                  "px; overflow-x: auto; overflow-y: clip; position: relative;"
                 ),
+                # Plot with loader
                 shinycssloaders::withSpinner(
                   shiny::plotOutput("plot_sector_grid", height = "660px"),
                   type = 8,
                   color = "#1E4D8C"
+                ),
+                # Invisible clickable overlays for each sector (2x2 grid)
+                # Top-left (Agriculture)
+                shiny::actionButton(
+                  "click_agriculture",
+                  "",
+                  style = "position: absolute; top: 0; left: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                ),
+                # Top-right (Climate Change)
+                shiny::actionButton(
+                  "click_climate_change",
+                  "",
+                  style = "position: absolute; top: 0; right: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                ),
+                # Bottom-left (Environment)
+                shiny::actionButton(
+                  "click_environment",
+                  "",
+                  style = "position: absolute; bottom: 0; left: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                ),
+                # Bottom-right (Water)
+                shiny::actionButton(
+                  "click_water",
+                  "",
+                  style = "position: absolute; bottom: 0; right: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 )
               ),
               # Summary text panel

@@ -75,6 +75,34 @@ app_server <- function(
     drawer_open(FALSE)
   })
 
+  # --- Handle sector plot clicks: switch tab and select sector ----------------
+  # Map button IDs to sector names
+  sector_map <- list(
+    click_agriculture = "Agriculture",
+    click_climate_change = "Climate change",
+    click_environment = "Environment",
+    click_water = "Water"
+  )
+
+  for (btn_id in names(sector_map)) {
+    local({
+      btn <- btn_id
+      sector <- sector_map[[btn_id]]
+
+      shiny::observeEvent(input[[btn]], {
+        # Update the subcategory dropdown to select this sector
+        shiny::updateSelectInput(
+          session,
+          "subcat",
+          selected = sector
+        )
+
+        # Switch to Indicators tab by clicking the tab element
+        shinyjs::runjs("$('[data-value=\"tab_indicators\"]').click();")
+      })
+    })
+  }
+
   # --- Fetch API response (v2 single call: income group + region combined) -----
   api_data_r <- shiny::reactive({
     fetch_cpf_api_data(
