@@ -219,18 +219,19 @@ plot_bar_chart_comparison_against_groups <- function(
       if (isTRUE(show_values)) {
         ggplot2::geom_text(
           ggplot2::aes(
-            x = .data$value_display + 0.045,
+            x = dplyr::if_else(.data$value > 0.8, .data$value_display - 0.03, .data$value_display + 0.045),
             label = dplyr::if_else(
               is.na(.data$value),
               "",
               scales::number(.data$value * 100, accuracy = value_accuracy)
-            )
+            ),
+            color = dplyr::if_else(.data$value > 0.8, "white", cpf_palette$neutral_dark),
+            hjust = dplyr::if_else(.data$value > 0.8, 1, 0)
           ),
-          hjust = 0,
           size = 3.2,
           fontface = "bold",
-          color = cpf_palette$neutral_dark,
-          na.rm = TRUE
+          na.rm = TRUE,
+          show.legend = FALSE
         )
       } else {
         ggplot2::geom_blank()
@@ -266,7 +267,7 @@ plot_bar_chart_comparison_against_groups <- function(
       plot.title = ggplot2::element_text(
         margin = ggplot2::margin(t = plot_margin_top_pt / 2, b = 10, l = 8, r = 8)
       ),
-      plot.margin = ggplot2::margin(t = plot_margin_top_pt, r = 12, b = plot_margin_bottom_pt, l = 36, unit = "pt"),
+      plot.margin = ggplot2::margin(t = plot_margin_top_pt, r = 12, b = plot_margin_bottom_pt, l = 12, unit = "pt"),
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.major.y = ggplot2::element_blank(),
       axis.text.y = if (isTRUE(show_y_axis)) {
