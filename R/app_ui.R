@@ -371,7 +371,7 @@ app_ui <- function(request) {
                 shiny::actionButton(
                   "click_climate_change",
                   "",
-                  style = "position: absolute; top: 20%; right: 0; width: 50%; height: 20%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                  style = "position: absolute; top: 10%; right: 0; width: 50%; height: 20%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 ),
                 # Bottom-left (Environment)
                 shiny::actionButton(
