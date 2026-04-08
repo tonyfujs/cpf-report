@@ -395,7 +395,7 @@ palette_categorical <- function(n = 4, include_cpf = TRUE) {
 #' Returns a named character vector of colours for the standard WB income
 #' group codes. Useful when mapping income groups to fills in multi-group charts.
 #'
-#' @return Named character vector: `c(HIC=..., UMI=..., LMI=..., LIC=...)`.
+#' @return Named character vector: `c(HIC=..., UMC=..., LMC=..., LIC=...)`.
 #'
 #' @examples
 #' pal <- palette_income_groups()
@@ -405,8 +405,8 @@ palette_categorical <- function(n = 4, include_cpf = TRUE) {
 palette_income_groups <- function() {
   c(
     HIC = "#1A6DAF", # dark blue  — high income
-    UMI = "#5DA5DA", # mid blue   — upper-middle income
-    LMI = "#9DC6E0", # light blue — lower-middle income
+    UMC = "#5DA5DA", # mid blue   — upper-middle income
+    LMC = "#9DC6E0", # light blue — lower-middle income
     LIC = "#D6EAF8" # near-white — low income
   )
 }

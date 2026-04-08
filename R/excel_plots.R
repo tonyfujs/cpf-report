@@ -19,7 +19,7 @@ library(scales)
 #' @param country_name Character or NULL: which row name is the country to highlight (red).
 #'   Ignored if `is_country` column is present.
 #' @param country_income_code Character or NULL: the country's income group code
-#'   (e.g., "HIC", "UMI", "LMI", "LIC"). When provided, a star (★) is added to
+#'   (e.g., "HIC", "UMC", "LMC", "LIC"). When provided, a star (★) is added to
 #'   the matching income group bar label to indicate it is the country's peer income group.
 #' @param regions_master A data frame with at least a `region_code` column listing
 #'   all valid region codes (as returned by `get_regions_master()`). When provided,
@@ -30,7 +30,7 @@ library(scales)
 #' @param show_values Logical: print values above bars (default TRUE).
 #' @param show_y_axis Logical: print y-axis labels (row group names) (default TRUE).
 #' @param value_accuracy Numeric: rounding for value labels (default 0.01).
-#' @param reorder Logical: place income groups (HIC, UMI, LMI, LIC) first, others next,
+#' @param reorder Logical: place income groups (HIC, UMC, LMC, LIC) first, others next,
 #'   and the country last (default TRUE).
 #' @param y_min Numeric or NULL: minimum y-axis limit (default NULL for adaptive).
 #' @param y_max Numeric or NULL: maximum y-axis limit (default NULL for adaptive).
@@ -41,7 +41,7 @@ library(scales)
 #'
 #' @examples
 #' df <- tibble::tibble(
-#'  name  = c("HIC","UMI","LMI","LIC","LCN","MEX"),
+#'  name  = c("HIC","UMC","LMC","LIC","LCN","MEX"),
 #'  value = c(0.62, 0.48, 0.41, 0.33, 0.45, 0.57)
 #' )
 #' plot_bar_chart_comparison_against_groups(
@@ -144,7 +144,7 @@ plot_bar_chart_comparison_against_groups <- function(
 
   # --- Ordering: income groups first, others, country last --------------------
   if (isTRUE(reorder)) {
-    income_order <- c("HIC", "UMI", "LMI", "LIC")
+    income_order <- c("HIC", "UMC", "LMC", "LIC")
     have_income <- income_order[income_order %in% d$name]
     have_country <- d$name[isTRUE(d$is_country)]
     have_other <- setdiff(d$name, c(have_income, have_country))

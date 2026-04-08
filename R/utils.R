@@ -523,14 +523,14 @@ apply_indicator_ordering <- function(data, sector) {
 
 # --- Inputs for your plotting functions ---------------------------------------
 
-# 1) Country vs groups (6 bars): HIC, UMI, LMI, LIC, LCN (if present), <country>
+# 1) Country vs groups (6 bars): HIC, UMC, LMC, LIC, LCN (if present), <country>
 # Prefer sector means when present; fallback to indicator-level averaging
 #' @export
 prep_bar_input_country_vs_groups <- function(
   api_data,
   sector,
   country_code,
-  include_groups = c("HIC", "UMI", "LMI", "LIC", "LCN"),
+  include_groups = c("HIC", "UMC", "LMC", "LIC", "LCN"),
   prefer_sector_means = TRUE,
   performance_tier = NULL
 ) {
@@ -596,7 +596,7 @@ prep_bar_input_country_vs_groups <- function(
 }
 
 # 2) Indicators from percentile_rank array: use percentile ranks
-# Works with both income groups (HIC, UMI, LMI, LIC) and regions (e.g., LCN)
+# Works with both income groups (HIC, UMC, LMC, LIC) and regions (e.g., LCN)
 # Applies polarity transformation: higher_is_better -> 0-1, lower_is_better -> 0 to -1
 # Used for the Indicators tab visualization
 #' @export
@@ -631,7 +631,7 @@ prep_indicator_wide_from_tables <- function(
   } else if (group_label == "region") {
     # The region code is the non-income mean_pr_* column
     all_mean_pr_cols <- grep("^mean_pr_", names(pr), value = TRUE)
-    region_cols <- setdiff(all_mean_pr_cols, paste0("mean_pr_", c("HIC", "UMI", "LMI", "LIC")))
+    region_cols <- setdiff(all_mean_pr_cols, paste0("mean_pr_", c("HIC", "UMC", "LMC", "LIC")))
     if (length(region_cols) == 0) {
       stop(
         "No region column found in percentile_rank. Available: ",
@@ -718,7 +718,7 @@ prep_indicator_wide_merged_three_groups <- function(
 
   # Determine region code: the non-income mean_pr_* column
   all_mean_pr_cols <- grep("^mean_pr_", names(pr), value = TRUE)
-  income_pr_cols <- paste0("mean_pr_", c("HIC", "UMI", "LMI", "LIC"))
+  income_pr_cols <- paste0("mean_pr_", c("HIC", "UMC", "LMC", "LIC"))
   region_pr_cols <- setdiff(all_mean_pr_cols, income_pr_cols)
   region_code <- if (length(region_pr_cols) > 0) {
     sub("^mean_pr_", "", region_pr_cols[1])
