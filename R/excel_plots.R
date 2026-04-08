@@ -266,7 +266,7 @@ plot_bar_chart_comparison_against_groups <- function(
       plot.title = ggplot2::element_text(
         margin = ggplot2::margin(t = plot_margin_top_pt / 2, b = 10, l = 8, r = 8)
       ),
-      plot.margin = ggplot2::margin(t = plot_margin_top_pt, r = 12, b = plot_margin_bottom_pt, l = 12, unit = "pt"),
+      plot.margin = ggplot2::margin(t = plot_margin_top_pt, r = 12, b = plot_margin_bottom_pt, l = 36, unit = "pt"),
       panel.grid.major.x = ggplot2::element_blank(),
       panel.grid.major.y = ggplot2::element_blank(),
       axis.text.y = if (isTRUE(show_y_axis)) {
@@ -370,8 +370,8 @@ plot_indicator_bars_three_groups <- function(
       score = score * 100,
       score_display = dplyr::case_when(
         is.na(score) ~ NA_real_,
-        score == 0 ~ 1.5,  # Show small bar for zero values
-        abs(score) < 1.5 ~ sign(score) * 1.5,
+        score == 0 ~ 1.0,  # Show small bar for zero values
+        abs(score) < 1.0 ~ sign(score) * 1.0,
         TRUE ~ score
       ),
       group_display = dplyr::case_when(
