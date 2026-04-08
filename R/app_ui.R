@@ -377,13 +377,13 @@ app_ui <- function(request) {
                 shiny::actionButton(
                   "click_environment",
                   "",
-                  style = "position: absolute; bottom: 10%; left: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                  style = "position: absolute; bottom: 5%; left: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 ),
                 # Bottom-right (Water)
                 shiny::actionButton(
                   "click_water",
                   "",
-                  style = "position: absolute; bottom: 10%; right: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                  style = "position: absolute; bottom: 5%; right: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 )
               ),
               # Summary text panel
