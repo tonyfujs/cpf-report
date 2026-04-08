@@ -76,32 +76,25 @@ app_server <- function(
   })
 
   # --- Handle sector plot clicks: switch tab and select sector ----------------
-  # Map button IDs to sector names
-  sector_map <- list(
-    click_agriculture = "Agriculture",
-    click_climate_change = "Climate change",
-    click_environment = "Environment",
-    click_water = "Water"
-  )
+  shiny::observeEvent(input$click_agriculture, {
+    shiny::updateSelectInput(session, "sector_ind", selected = "Agriculture")
+    shinyjs::runjs("$('[data-value=\"tab_indicators\"]').click();")
+  })
 
-  for (btn_id in names(sector_map)) {
-    local({
-      btn <- btn_id
-      sector <- sector_map[[btn_id]]
+  shiny::observeEvent(input$click_climate_change, {
+    shiny::updateSelectInput(session, "sector_ind", selected = "Climate change")
+    shinyjs::runjs("$('[data-value=\"tab_indicators\"]').click();")
+  })
 
-      shiny::observeEvent(input[[btn]], {
-        # Update the sector_ind dropdown to select this sector
-        shiny::updateSelectInput(
-          session,
-          "sector_ind",
-          selected = sector
-        )
+  shiny::observeEvent(input$click_environment, {
+    shiny::updateSelectInput(session, "sector_ind", selected = "Environment")
+    shinyjs::runjs("$('[data-value=\"tab_indicators\"]').click();")
+  })
 
-        # Switch to Indicators tab by clicking the tab element
-        shinyjs::runjs("$('[data-value=\"tab_indicators\"]').click();")
-      })
-    })
-  }
+  shiny::observeEvent(input$click_water, {
+    shiny::updateSelectInput(session, "sector_ind", selected = "Water")
+    shinyjs::runjs("$('[data-value=\"tab_indicators\"]').click();")
+  })
 
   # --- Fetch API response (v2 single call: income group + region combined) -----
   api_data_r <- shiny::reactive({
