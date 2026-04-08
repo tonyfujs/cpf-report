@@ -368,9 +368,14 @@ plot_indicator_bars_three_groups <- function(
     dplyr::mutate(
       # Scale values from [-1, 1] to [-100, 100]
       score = score * 100,
+      # For each indicator, determine if it's negative-leaning or positive-leaning
+      # by looking at the median of that indicator across all groups
+      indicator_median = median(score, na.rm = TRUE)
+    ) %>%
+    dplyr::mutate(
       score_display = dplyr::case_when(
         is.na(score) ~ NA_real_,
-        score == 0 ~ 1.0,  # Show small bar for zero values
+        score == 0 ~ sign(.data$indicator_median) * 1.0,  # Offset in direction of indicator's tendency
         abs(score) < 1.0 ~ sign(score) * 1.0,
         TRUE ~ score
       ),
