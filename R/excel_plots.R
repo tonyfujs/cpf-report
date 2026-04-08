@@ -373,6 +373,8 @@ plot_indicator_bars_three_groups <- function(
         abs(score) < 3 & score != 0 ~ sign(score) * 3,
         TRUE ~ score
       ),
+      # Flag for near-zero values: non-null but very close to zero
+      is_near_zero = !is.na(score) & abs(score) <= 0.5,
       group_display = dplyr::case_when(
         group_type == "country" ~ paste0("Country\n(", country_code, ")"),
         group_type == "income_group" ~ paste0(
@@ -528,6 +530,25 @@ plot_indicator_bars_three_groups <- function(
       }
       ref_lines
     } +
+    # Thin line indicator for near-zero values (not null, but abs(value) <= 0.5)
+    ggplot2::geom_segment(
+      data = dplyr::filter(d, is_near_zero),
+      ggplot2::aes(
+        x = as.numeric(indicator_f) - 0.4,
+        xend = as.numeric(indicator_f) + 0.4,
+        y = 0,
+        yend = 0,
+        color = fill_key,
+        group = fill_key
+      ),
+      linewidth = 1.2,
+      inherit.aes = FALSE,
+      show.legend = FALSE
+    ) +
+    ggplot2::scale_color_manual(
+      values = fill_vals,
+      guide = "none"
+    ) +
     ggiraph::geom_col_interactive(
       ggplot2::aes(
         tooltip = tooltip,
