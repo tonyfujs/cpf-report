@@ -92,9 +92,14 @@ app_server <- function(
 
     all_groups_ref <- available_groups_from_api(api_data)
     # Fetch income groups from API and filter out INX (Not classified)
+    # Order: HIC, UMC, LMC, LIC
+    income_order <- c("HIC", "UMC", "LMC", "LIC")
     income_groups_master <- get_income_groups() %>%
       dplyr::filter(.data$income_group_id != "INX") %>%
-      dplyr::pull(.data$income_group_id)
+      dplyr::pull(.data$income_group_id) %>%
+      factor(levels = income_order) %>%
+      forcats::fct_drop() %>%
+      as.character()
     income_groups <- intersect(income_groups_master, all_groups_ref)
     region_groups <- setdiff(all_groups_ref, income_groups_master)
     include_groups <- c(income_groups, region_groups)
