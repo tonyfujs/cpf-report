@@ -365,25 +365,25 @@ app_ui <- function(request) {
                 shiny::actionButton(
                   "click_agriculture",
                   "",
-                  style = "position: absolute; top: 0; left: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                  style = "position: absolute; top: 0; left: 0; width: 50%; height: 12%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 ),
                 # Top-right (Climate Change)
                 shiny::actionButton(
                   "click_climate_change",
                   "",
-                  style = "position: absolute; top: 0; right: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                  style = "position: absolute; top: 0; right: 0; width: 50%; height: 12%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 ),
                 # Bottom-left (Environment)
                 shiny::actionButton(
                   "click_environment",
                   "",
-                  style = "position: absolute; bottom: 0; left: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                  style = "position: absolute; bottom: 0; left: 0; width: 50%; height: 12%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 ),
                 # Bottom-right (Water)
                 shiny::actionButton(
                   "click_water",
                   "",
-                  style = "position: absolute; bottom: 0; right: 0; width: 50%; height: 50%; background: transparent; border: none; cursor: pointer; z-index: 10;"
+                  style = "position: absolute; bottom: 0; right: 0; width: 50%; height: 12%; background: transparent; border: none; cursor: pointer; z-index: 10;"
                 )
               ),
               # Summary text panel
