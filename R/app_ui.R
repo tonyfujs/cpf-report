@@ -271,7 +271,7 @@ app_ui <- function(request) {
     # Enhanced title panel using custom header
     shiny::div(
       class = "page-header",
-      shiny::h1("Planet Diagnostics - World Bank CPF"),
+      shiny::h1("Planet Diagnostics - World Bank"),
     ),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
