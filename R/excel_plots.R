@@ -664,6 +664,9 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
       region_value
     ) %>%
     dplyr::mutate(
+      # Format year as integer (no decimals, no comma separators)
+      country_best_year = as.character(as.integer(.data$country_best_year)),
+      # Format numeric values with comma separators and 2 decimal places
       dplyr::across(
         dplyr::where(is.numeric),
         ~ scales::comma(round(., 2), accuracy = 0.01)
