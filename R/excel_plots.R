@@ -465,6 +465,22 @@ plot_indicator_bars_three_groups <- function(
       sub_category = dplyr::coalesce(sub_category, "Other")
     )
 
+  # Apply subcategory ordering if defined in SUB_CATEGORY_ORDER
+  custom_subcat_order <- SUB_CATEGORY_ORDER[[subcat_clean]]
+  if (!is.null(custom_subcat_order) && length(custom_subcat_order) > 0) {
+    # Get available subcategories in the data
+    available_subcats <- unique(d$sub_category)
+    # Ordered subset: items in custom_subcat_order that appear in data, then unlisted items
+    ordered_subcats <- intersect(custom_subcat_order, available_subcats)
+    unlisted_subcats <- setdiff(available_subcats, custom_subcat_order)
+    final_subcat_order <- c(ordered_subcats, unlisted_subcats)
+    # Convert to factor with proper ordering
+    d <- d %>%
+      dplyr::mutate(
+        sub_category = factor(.data$sub_category, levels = final_subcat_order)
+      )
+  }
+
   # Determine if we should use faceting (only if we have multiple distinct subcategories)
   use_facets <- dplyr::n_distinct(d$sub_category) > 1
 
@@ -664,12 +680,15 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
       region_value
     ) %>%
     dplyr::mutate(
-      # Format year as integer (no decimals, no comma separators)
-      country_best_year = as.character(as.integer(.data$country_best_year)),
-      # Format numeric values with comma separators and 2 decimal places
+      # Format numeric values: decimals if <1000, ones place if >=1000
+      # Note: country_best_year is left as-is (can be numeric or string like ">2010")
       dplyr::across(
-        dplyr::where(is.numeric),
-        ~ scales::comma(round(., 2), accuracy = 0.01)
+        c(country_value, income_group_value, region_value),
+        ~ dplyr::case_when(
+          is.na(.) ~ NA_character_,
+          abs(.) >= 1000 ~ scales::comma(round(., 0), accuracy = 1),
+          TRUE ~ scales::comma(round(., 2), accuracy = 0.01)
+        )
       )
     )
 

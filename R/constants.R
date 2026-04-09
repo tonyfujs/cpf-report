@@ -36,3 +36,14 @@ INDICATOR_ORDER <- list(
   Water = c(), # Empty: use natural order
   `Climate change` = c() # Empty: use natural order
 )
+
+# Subcategory ordering per sector
+# Defines the left-to-right display order for faceted subcategories in indicator plots.
+# If a subcategory is not listed, it appears at the end in natural order.
+# Format: named list where each name is a sector, each value is a character vector of subcategory names.
+SUB_CATEGORY_ORDER <- list(
+  Agriculture = c("Food and Nutrition", "Production", "Jobs"),
+  Environment = c(),    # Empty: use natural order
+  Water = c(),          # Empty: use natural order
+  `Climate change` = c() # Empty: use natural order
+)
