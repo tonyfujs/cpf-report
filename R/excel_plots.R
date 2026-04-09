@@ -465,22 +465,6 @@ plot_indicator_bars_three_groups <- function(
       sub_category = dplyr::coalesce(sub_category, "Other")
     )
 
-  # Apply subcategory ordering if defined in SUB_CATEGORY_ORDER
-  custom_subcat_order <- SUB_CATEGORY_ORDER[[subcat_clean]]
-  if (!is.null(custom_subcat_order) && length(custom_subcat_order) > 0) {
-    # Get available subcategories in the data
-    available_subcats <- unique(d$sub_category)
-    # Ordered subset: items in custom_subcat_order that appear in data, then unlisted items
-    ordered_subcats <- intersect(custom_subcat_order, available_subcats)
-    unlisted_subcats <- setdiff(available_subcats, custom_subcat_order)
-    final_subcat_order <- c(ordered_subcats, unlisted_subcats)
-    # Convert to factor with proper ordering
-    d <- d %>%
-      dplyr::mutate(
-        sub_category = factor(.data$sub_category, levels = final_subcat_order)
-      )
-  }
-
   # Determine if we should use faceting (only if we have multiple distinct subcategories)
   use_facets <- dplyr::n_distinct(d$sub_category) > 1
 
@@ -649,6 +633,7 @@ plot_indicator_bars_three_groups <- function(
 #'
 #' @param data A tibble with columns: indicator_full, country_value, income_group_code,
 #'   income_group_value, region_code, region_value (from extract_data_for_table())
+#'   Expected to already have sub_category as a factor with desired ordering applied.
 #' @param plot_width_px Optional width in pixels for responsive sizing (default: 400)
 #'
 #' @return A DT::datatable object ready for Shiny `renderDT()`

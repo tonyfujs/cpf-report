@@ -521,6 +521,40 @@ apply_indicator_ordering <- function(data, sector) {
     dplyr::arrange(.data$indicator_short)
 }
 
+# Apply subcategory ordering per sector
+# Reorders subcategories as factor levels according to SUB_CATEGORY_ORDER definition.
+# If no custom order exists for the sector, returns data unchanged.
+#' @keywords internal
+apply_subcategory_ordering <- function(data, sector) {
+  # Support data frames that have sub_category column
+  if (!"sub_category" %in% names(data)) {
+    return(data)
+  }
+
+  # Get the custom ordering for this sector (if it exists)
+  custom_order <- SUB_CATEGORY_ORDER[[sector]]
+
+  # If no custom order defined or it's empty, return data unchanged
+  if (is.null(custom_order) || length(custom_order) == 0) {
+    return(data)
+  }
+
+  # Get available subcategories in data
+  available <- unique(data$sub_category)
+  # Ordered subset: items in custom_order that appear in data, then unlisted items
+  ordered_available <- intersect(custom_order, available)
+  unlisted_available <- setdiff(available, custom_order)
+
+  # Combine: ordered first, then unlisted at the end
+  final_order <- c(ordered_available, unlisted_available)
+
+  # Convert to factor with proper ordering
+  data |>
+    dplyr::mutate(
+      sub_category = factor(.data$sub_category, levels = final_order)
+    )
+}
+
 # --- Inputs for your plotting functions ---------------------------------------
 
 # 1) Country vs groups (6 bars): HIC, UMC, LMC, LIC, LCN (if present), <country>
