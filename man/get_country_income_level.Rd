@@ -9,7 +9,7 @@ get_country_income_level(country_code, countries_df = NULL)
 \arguments{
 \item{country_code}{ISO3 code (e.g., "USA", "ETH")}
 
-\item{countries_df}{tibble from read_countries_pin() (optional)}
+\item{countries_df}{tibble from read_countries_api() (optional)}
 }
 \value{
 character: income level code (e.g., "HIC", "UMC", "LMC", "LIC") or NA

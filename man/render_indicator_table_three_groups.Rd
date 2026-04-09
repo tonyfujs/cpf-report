@@ -8,7 +8,8 @@ render_indicator_table_three_groups(data, plot_width_px = 400)
 }
 \arguments{
 \item{data}{A tibble with columns: indicator_full, country_value, income_group_code,
-income_group_value, region_code, region_value (from extract_data_for_table())}
+income_group_value, region_code, region_value (from extract_data_for_table())
+Expected to already have sub_category as a factor with desired ordering applied.}
 
 \item{plot_width_px}{Optional width in pixels for responsive sizing (default: 400)}
 

@@ -39,7 +39,7 @@ Variants like "climate_change" are accepted.}
 Ignored if \code{is_country} column is present.}
 
 \item{country_income_code}{Character or NULL: the country's income group code
-(e.g., "HIC", "UMI", "LMI", "LIC"). When provided, a star (★) is added to
+(e.g., "HIC", "UMC", "LMC", "LIC"). When provided, a star (★) is added to
 the matching income group bar label to indicate it is the country's peer income group.}
 
 \item{regions_master}{A data frame with at least a \code{region_code} column listing
@@ -57,7 +57,7 @@ any bar whose \code{name} matches a value in \code{region_code} is coloured with
 
 \item{value_accuracy}{Numeric: rounding for value labels (default 0.01).}
 
-\item{reorder}{Logical: place income groups (HIC, UMI, LMI, LIC) first, others next,
+\item{reorder}{Logical: place income groups (HIC, UMC, LMC, LIC) first, others next,
 and the country last (default TRUE).}
 
 \item{y_min}{Numeric or NULL: minimum y-axis limit (default NULL for adaptive).}
@@ -76,7 +76,7 @@ Bar chart comparing country vs groups (income/region/others)
 }
 \examples{
 df <- tibble::tibble(
- name  = c("HIC","UMI","LMI","LIC","LCN","MEX"),
+ name  = c("HIC","UMC","LMC","LIC","LCN","MEX"),
  value = c(0.62, 0.48, 0.41, 0.33, 0.45, 0.57)
 )
 plot_bar_chart_comparison_against_groups(

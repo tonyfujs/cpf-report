@@ -7,7 +7,7 @@
 palette_income_groups()
 }
 \value{
-Named character vector: \code{c(HIC=..., UMI=..., LMI=..., LIC=...)}.
+Named character vector: \code{c(HIC=..., UMC=..., LMC=..., LIC=...)}.
 }
 \description{
 Returns a named character vector of colours for the standard WB income

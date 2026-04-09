@@ -22,8 +22,8 @@ get_regions_master(
 \item{timeout_sec}{request timeout in seconds.}
 }
 \value{
-tibble with one row per region (columns depend on API response,
-typically \code{region_code} and \code{region_name}).
+tibble with one row per region (columns: \code{region_id},
+\code{region_name}).
 }
 \description{
 Fetch the master list of regions from the CPF API
