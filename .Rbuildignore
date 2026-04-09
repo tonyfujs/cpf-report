@@ -1,0 +1,5 @@
+^requirements\.txt$
+^renv$
+^renv\.lock$
+^cpf-report\.Rproj$
+^\.Rproj\.user$

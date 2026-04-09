@@ -5,6 +5,7 @@
 .DS_Store
 .quarto
 docs/
+inputs/
 cpf-slides_files/
 cpf-charts-prep_files/
 *.html
@@ -16,9 +17,15 @@ plots/
 
 renv/
 .Rprofile
+R/TMP.R
+
 
 ## local testing
 Circular_Bar.R
 Percentile_Ranking.R
 original csv
 *.arrow
+
+old_files
+
+.env
