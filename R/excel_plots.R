@@ -376,8 +376,7 @@ plot_indicator_bars_three_groups <- function(
     dplyr::mutate(
       score_display = dplyr::case_when(
         is.na(score) ~ NA_real_,
-        score == 0 ~ sign(.data$indicator_median) * 1.0,  # Offset in direction of indicator's tendency
-        abs(score) < 1.0 ~ sign(score) * 1.0,
+        abs(score) < 1.0 ~ sign(score) * 1.0,  # Use actual score's sign for direction
         TRUE ~ score
       ),
       group_display = dplyr::case_when(
@@ -462,7 +461,8 @@ plot_indicator_bars_three_groups <- function(
         levels = indicator_display_levels
       ),
       fill_key = group_type,
-      sub_category = dplyr::coalesce(sub_category, "Other")
+      # Preserve factor levels when replacing NA values with "Other"
+      sub_category = forcats::fct_explicit_na(sub_category, na_level = "Other")
     )
 
   # Determine if we should use faceting (only if we have multiple distinct subcategories)

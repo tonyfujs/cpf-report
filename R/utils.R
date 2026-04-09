@@ -830,6 +830,7 @@ prep_indicator_wide_merged_three_groups <- function(
       indicator_label,
       indicator_short,
       sub_category,
+      direction,
       country_value_pct,
       income_group_code,
       income_group_value_pct,
@@ -864,6 +865,7 @@ prep_indicator_wide_merged_three_groups <- function(
       region_value_raw,
       region_value_pct,
       sub_category,
+      direction,
       country_best_year
     )
 
@@ -879,6 +881,7 @@ extract_data_for_plot <- function(df_unified) {
     select(
       indicator = indicator_label,
       indicator_short,
+      direction,
       country = country_value_pct,
       income_group = income_group_value_pct,
       income_group_code,
