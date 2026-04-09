@@ -376,7 +376,11 @@ plot_indicator_bars_three_groups <- function(
     dplyr::mutate(
       score_display = dplyr::case_when(
         is.na(score) ~ NA_real_,
-        abs(score) < 1.0 ~ sign(score) * 1.0,  # Use actual score's sign for direction
+        abs(score) < 1.0 ~ dplyr::if_else(
+          direction == "higher_is_better",
+          1.0,  # positive direction for higher_is_better
+          -1.0  # negative direction for lower_is_better
+        ),
         TRUE ~ score
       ),
       group_display = dplyr::case_when(
