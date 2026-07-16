@@ -53,7 +53,7 @@ iso3_to_tables_api_code <- function(iso3_code) {
 #'
 #' @return character: the root base URL for the CPF API (no endpoint path appended)
 #' @export
-get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE")) {
+get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "FALSE")) {
   use_dev_bool <- tolower(as.character(use_dev)) %in% c("true", "1", "yes")
 
   if (use_dev_bool) {
