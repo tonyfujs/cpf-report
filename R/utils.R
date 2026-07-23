@@ -53,14 +53,17 @@ iso3_to_tables_api_code <- function(iso3_code) {
 #'
 #' @return character: the root base URL for the CPF API (no endpoint path appended)
 #' @export
-get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE")) {
+get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "FALSE")) {
   use_dev_bool <- tolower(as.character(use_dev)) %in% c("true", "1", "yes")
 
   if (use_dev_bool) {
-    "https://datanalytics-int.worldbank.org/dev-cpf-api"
+    url <- "https://datanalytics-int.worldbank.org/dev-cpf-api"
+    message("[CPF API] Using DEV endpoint: ", url)
   } else {
-    "https://datanalytics-int.worldbank.org/cpf-api"
+    url <- "https://datanalytics-int.worldbank.org/cpf-api"
+    message("[CPF API] Using PROD endpoint: ", url)
   }
+  url
 }
 
 #' Fetch CPF API v2 data with httr2 and an Authorization header
@@ -99,7 +102,7 @@ fetch_cpf_api_data <- function(
   # Optional: simple retry for transient errors (timeouts, 5xx)
   req <- httr2::req_retry(req, max_tries = 2)
 
-  # Perform and parse JSON
+  message("[CPF API] Fetching /get_data for country: ", toupper(country_code), " -> ", req$url)
   resp <- httr2::req_perform(req)
   if (httr2::resp_status(resp) >= 400) {
     body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
@@ -154,6 +157,7 @@ get_income_groups <- function(
     httr2::req_timeout(timeout_sec) |>
     httr2::req_retry(max_tries = 2)
 
+  message("[CPF API] Fetching /income_groups -> ", req$url)
   resp <- httr2::req_perform(req)
   if (httr2::resp_status(resp) >= 400) {
     body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
@@ -208,6 +212,7 @@ get_regions_master <- function(
     httr2::req_timeout(timeout_sec) |>
     httr2::req_retry(max_tries = 2)
 
+  message("[CPF API] Fetching /regions -> ", req$url)
   resp <- httr2::req_perform(req)
   if (httr2::resp_status(resp) >= 400) {
     body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
@@ -267,6 +272,7 @@ read_countries_api <- function(
     httr2::req_timeout(timeout_sec) |>
     httr2::req_retry(max_tries = 2)
 
+  message("[CPF API] Fetching /countries -> ", req$url)
   resp <- httr2::req_perform(req)
   if (httr2::resp_status(resp) >= 400) {
     body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
@@ -324,6 +330,7 @@ get_indicators_master <- function(
     httr2::req_timeout(timeout_sec) |>
     httr2::req_retry(max_tries = 2)
 
+  message("[CPF API] Fetching /indicators -> ", req$url)
   resp <- httr2::req_perform(req)
   if (httr2::resp_status(resp) >= 400) {
     body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
