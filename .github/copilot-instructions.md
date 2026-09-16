@@ -178,3 +178,5 @@ my_plot + cpf_scale_fill_sectors()
 - `setwd()` anywhere in the codebase.
 - A new file under `R/` without a corresponding `source()` line in `app.R` (see *Loading model*).
 - Code inside `R/_disable_autoload.R` — it is a marker file, not a module.
+- Bare `rsconnect::writeManifest()` — this project needs `writeManifest(dependencyResolution = "library")`, because `renv.lock` has drifted from the installed library and plain `writeManifest()` aborts.
+- Adding secrets-bearing files (`.Renviron`, `.env`) to the deployment bundle. `rsconnect` reads `.rscignore`, **not** `.gitignore`; both are already listed in `.rscignore` and must stay there.

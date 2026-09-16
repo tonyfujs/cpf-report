@@ -1,6 +1,6 @@
 Package: PlanetDiagnosticsApp
 Title: Planet Diagnostics Shiny App
-Version: 0.0.1
+Version: 0.0.2
 Authors@R: 
     person(given="Jules", family="W-G", email="jwalzergoldfeld@worldbank.org", role = c("aut", "cre"))
 Description: A minimal Shiny app that visualizes Planet indicators using pins, with plots built from utils and plots modules.
@@ -21,7 +21,6 @@ Imports:
     ggtext,
     scales,
     pins,
-    arrow,
     forcats,
     ggiraph,
     DT

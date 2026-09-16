@@ -1,0 +1,20 @@
+# rsconnect bundle exclusions. NOTE: rsconnect does NOT read .gitignore,
+# so secrets must be listed here explicitly. Top-level entries only --
+# nested paths (e.g. R/TMP.R) are not matched.
+
+# Credentials -- never deploy these
+.Renviron
+.env
+
+# Local working directories (gitignored, not part of the app)
+docs
+inputs
+plots
+.venv
+
+# Editor / tooling state
+.Rproj.user
+.posit
+.claude
+.git
+cpf-report.Rproj

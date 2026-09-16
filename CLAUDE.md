@@ -46,6 +46,7 @@ cpf-report/
 │   ├── _disable_autoload.R # Stops Shiny auto-sourcing R/ — see "Loading model" below
 │   └── TMP.R              # gitignored scratchpad — never loaded; source it by hand
 ├── app.R                  # Entry point: sources each R/ file explicitly, no package install
+├── .rscignore             # rsconnect bundle exclusions — keeps .Renviron/.env out
 ├── .github/
 │   └── copilot-instructions.md   # Parallel style guide for Copilot — keep in sync
 ├── DESCRIPTION            # Package metadata and declared imports
@@ -251,13 +252,21 @@ Read locally from `.Renviron` / `.env`.
 - **The 2×2 grid's clickable sectors** are absolute-positioned invisible `actionButton`s in `app_ui.R`, hand-tuned to the plot's rendered geometry (`top: 10%`, `height: 40%`, …). Changing the grid's height, margins or panel layout silently misaligns them.
 - **`income_group_code` / `region_code` columns** must be present before calling `plot_indicator_bars_three_groups()` — it builds legend labels from them. `prep_indicator_wide_merged_three_groups()` → `extract_data_for_plot()` supplies them.
 - **`regions_master` is matched on `region_id`**, not `region_code` — the roxygen `@param` in `excel_plots.R` says `region_code` and is wrong. A data frame lacking `region_id` silently disables region colouring instead of erroring.
-- **`DESCRIPTION` Imports drift**: `httr2`, `jsonlite`, `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins`, `arrow` and `purrr` are declared but unused. Reconcile before treating `DESCRIPTION` as the dependency truth.
+- **`DESCRIPTION` Imports drift**: `httr2`, `jsonlite`, `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins` and `purrr` are declared but unused. (`arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.
 - **`library()` calls survive in `R/utils.R`, `R/excel_plots.R` and `R/app_server.R`**, against the package convention. This works only because `app.R` sources the files rather than installing the package. Don't add more — use `pkg::fn()`.
 - **A new file in `R/` is invisible until `app.R` sources it.** `R/_disable_autoload.R` stops Shiny auto-sourcing `R/`, so nothing in that directory loads implicitly any more. The failure is silent: an undefined object at first use, not a load error.
 - **`.Renviron` holds `CONNECT_API_KEY` and is not gitignored** — never `git add` it.
 - **`renv.lock` drift**: after installing new packages, run `renv::snapshot()` and commit the updated lock file.
 - **`NAMESPACE` and `man/` are auto-generated** — never edit by hand; always use `devtools::document()`.
-- **`manifest.json`** must be regenerated with `rsconnect::writeManifest()` before each Posit Connect deployment.
+- **`manifest.json`** must be regenerated before each Posit Connect deployment, and **plain `rsconnect::writeManifest()` currently fails**:
+
+  ```r
+  rsconnect::writeManifest(dependencyResolution = "library")
+  ```
+
+  `renv` is not activated in this project (no `renv/`, no `.Rprofile`), so `renv.lock` has drifted from the installed library — 38 packages at different versions. Plain `writeManifest()` reads the lock, tries to describe packages that are not installed, and dies with `subscript out of bounds`, masking rsconnect's real message, *"Library and lockfile are out of sync"*. `dependencyResolution = "library"` ignores the lock and resolves from the local library instead. The trade-off: **`renv.lock` is decorative** — what Connect installs is whatever is in the local library at generation time.
+- **`rsconnect` does not read `.gitignore`** — it reads `.rscignore`. `.Renviron` and `.env` are gitignored but would otherwise be **bundled and deployed with your `CONNECT_API_KEY` in them**. `.rscignore` lists them, plus `docs/`, `inputs/`, `plots/` and `.venv/`. Only top-level entries match: nested paths such as `R/TMP.R` cannot be excluded this way (harmless — it is never sourced).
+- **The manifest pins an R version** (`platform`). It is whatever R generated it; Connect must offer a matching one.
 - **`.github/copilot-instructions.md`** restates many of these conventions — update both when one changes.
 
 # Behavioral rules
