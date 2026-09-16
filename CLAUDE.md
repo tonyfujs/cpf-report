@@ -43,8 +43,9 @@ cpf-report/
 │   ├── app_ui.R           # Shiny UI: inline CSS, sidebar, two tabs, slide-out data drawer
 │   ├── app_server.R       # Shiny server + reactive data pipeline
 │   ├── run_app.R          # run_app() helper
-│   └── TMP.R              # gitignored scratchpad — app.R does not source it
-├── app.R                  # Entry point: sources R/ directly, no package install needed
+│   ├── _disable_autoload.R # Stops Shiny auto-sourcing R/ — see "Loading model" below
+│   └── TMP.R              # gitignored scratchpad — never loaded; source it by hand
+├── app.R                  # Entry point: sources each R/ file explicitly, no package install
 ├── .github/
 │   └── copilot-instructions.md   # Parallel style guide for Copilot — keep in sync
 ├── DESCRIPTION            # Package metadata and declared imports
@@ -197,6 +198,22 @@ Rscript -e "shiny::runApp('app.R')"
 
 `app.R` is what Posit Connect runs and the path to test against. `run_app()` is the package-install path, but it starts the server **without** `regions_master` / `indicators_master`, so region bars lose their distinct colour.
 
+### Loading model
+
+`R/_disable_autoload.R` turns off Shiny's `loadSupport()`, which otherwise sources **every**
+`.R` file in `R/` before `app.R` runs — including the gitignored `R/TMP.R` scratchpad, whose
+stale calls crashed startup.
+
+**`app.R`'s `source()` list is therefore the single source of truth. Add a `source()` line for
+every new `R/` file, or it will be silently missing at runtime.** It currently loads, in order:
+`constants.R`, `viz_design.R`, `utils.R`, `excel_plots.R`, `app_ui.R`, `app_server.R`.
+`run_app.R` is deliberately excluded (`app.R` calls `shiny::shinyApp()` directly), as is
+`TMP.R`.
+
+Shiny still attaches itself — `loadSupport()` runs `require(shiny)` *before* it checks for the
+guard file — so the bare `tags` / `HTML` calls in `app_ui.R` keep resolving. Don't rely on that
+for anything new; namespace it as `shiny::`.
+
 ### Environment variables
 
 | Variable | Required | Purpose |
@@ -215,7 +232,7 @@ Read locally from `.Renviron` / `.env`.
 - **Roxygen2 docs** on every exported function: `@param`, `@return`, `@examples`, `@export`.
 - **`@examples` must be runnable** without a live API — use `tibble::tibble(...)` mock data, or wrap API calls in `\dontrun{}`.
 - After adding or changing a function signature, run `devtools::document()`.
-- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.0.1`).
+- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.0.2`).
 
 ---
 
@@ -236,6 +253,7 @@ Read locally from `.Renviron` / `.env`.
 - **`regions_master` is matched on `region_id`**, not `region_code` — the roxygen `@param` in `excel_plots.R` says `region_code` and is wrong. A data frame lacking `region_id` silently disables region colouring instead of erroring.
 - **`DESCRIPTION` Imports drift**: `httr2`, `jsonlite`, `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins`, `arrow` and `purrr` are declared but unused. Reconcile before treating `DESCRIPTION` as the dependency truth.
 - **`library()` calls survive in `R/utils.R`, `R/excel_plots.R` and `R/app_server.R`**, against the package convention. This works only because `app.R` sources the files rather than installing the package. Don't add more — use `pkg::fn()`.
+- **A new file in `R/` is invisible until `app.R` sources it.** `R/_disable_autoload.R` stops Shiny auto-sourcing `R/`, so nothing in that directory loads implicitly any more. The failure is silent: an undefined object at first use, not a load error.
 - **`.Renviron` holds `CONNECT_API_KEY` and is not gitignored** — never `git add` it.
 - **`renv.lock` drift**: after installing new packages, run `renv::snapshot()` and commit the updated lock file.
 - **`NAMESPACE` and `man/` are auto-generated** — never edit by hand; always use `devtools::document()`.

@@ -2,6 +2,7 @@
 # ---- Minimal Shiny entrypoint (no package install needed) ----
 
 # Source app components directly
+source(file.path("R", "constants.R"),   chdir = TRUE)
 source(file.path("R", "viz_design.R"),  chdir = TRUE)
 source(file.path("R", "utils.R"),       chdir = TRUE)
 source(file.path("R", "excel_plots.R"), chdir = TRUE)
