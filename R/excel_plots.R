@@ -117,8 +117,13 @@ plot_bar_chart_comparison_against_groups <- function(
   # Mark which bar is the country's income group
   d <- d %>%
     dplyr::mutate(
-      is_country_income_group = !is.null(country_income_code) &
-        .data$name == country_income_code
+      is_country_income_group = if (
+        length(country_income_code) == 1 && !is.na(country_income_code)
+      ) {
+        dplyr::coalesce(.data$name == country_income_code, FALSE)
+      } else {
+        FALSE
+      }
     )
 
   # --- Minimum bar height for visibility ----------------------------------------
