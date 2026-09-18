@@ -69,7 +69,7 @@ Every request is an `httr2` call carrying `Authorization: Key <CONNECT_API_KEY>`
 | Call | Endpoint | Used for |
 |------|----------|----------|
 | `get_regions_master()` | `/regions` | Telling region bars apart from income-group bars (colouring) |
-| `get_indicators_master()` | `/indicators` | Passed into `app_server()`; reserved |
+| `get_indicators_master()` | `/indicators` | Building the `short_name` → `indicator_id` lookup that hyperlinks indicator names to their Data360 pages |
 | `read_countries_api()` | `/countries` | Populating the country dropdown |
 | `get_income_groups()` | `/income_groups` | Ordering income bars HIC → UMC → LMC → LIC, dropping `INX` |
 
@@ -117,7 +117,7 @@ All share the arguments `base_url = get_cpf_base_url()`, `api_key = Sys.getenv("
 | `read_countries_api()` | `/countries` | `country_code`, `country_name` |
 | `get_regions_master()` | `/regions` | `region_id`, `region_name` |
 | `get_income_groups()` | `/income_groups` | `income_group_id`, `income_group_name` |
-| `get_indicators_master()` | `/indicators` | indicator master list |
+| `get_indicators_master()` | `/indicators` | `short_name`, `indicator_id`, `full_name`, `sector`, `direction`, `sub_category`, `label` |
 | `get_cpf_base_url(use_dev)` | — | base URL; reads `CPF_USE_DEV_API`, defaults to **prod** |
 
 ### `R/utils.R` — data prep and transform
@@ -197,7 +197,7 @@ Rscript -e "devtools::document()"
 Rscript -e "shiny::runApp('app.R')"
 ```
 
-`app.R` is what Posit Connect runs and the path to test against. `run_app()` is the package-install path, but it starts the server **without** `regions_master` / `indicators_master`, so region bars lose their distinct colour.
+`app.R` is what Posit Connect runs and the path to test against. `run_app()` is the package-install path, but it starts the server **without** `regions_master` / `indicators_master`, so region bars lose their distinct colour **and indicator names in the data drawer render as plain text instead of Data360 links**.
 
 ### Loading model
 

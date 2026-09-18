@@ -364,12 +364,6 @@ app_server <- function(
       }
 
       render_indicator_table_three_groups(df_ind_table, plot_width_px = 400)
-    },
-    options = list(
-      searching = TRUE,
-      paging = FALSE,
-      info = FALSE,
-      lengthChange = FALSE
-    )
+    }
   )
 }
