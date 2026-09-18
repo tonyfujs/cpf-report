@@ -23,8 +23,9 @@ get_indicators_master(
 }
 \value{
 tibble with one row per indicator (columns depend on API response,
-typically including \code{indicator_short}, \code{indicator_full}, \code{sector},
-and \code{direction}).
+typically including \code{short_name}, \code{full_name}, \code{sector}, \code{sub_category},
+\code{direction} and \code{label}, plus \code{indicator_id} (the Data360 indicator id used
+to build indicator page links) where the API provides it).
 }
 \description{
 Fetch the master list of indicators from the CPF API

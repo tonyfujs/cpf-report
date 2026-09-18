@@ -26,10 +26,12 @@ plot_bar_chart_comparison_against_groups(
 \arguments{
 \item{data}{A data frame with one row per bar.
 Required columns (flexible):
-- name-like: one of c("name","group_code","group","Group","code","id","label")
-- value-like: one of c("value","agg_value","score","y","val")
+\itemize{
+\item name-like: one of c("name","group_code","group","Group","code","id","label")
+\item value-like: one of c("value","agg_value","score","y","val")
 Optional:
-- is_country: logical; if absent, set via \code{country_name}.}
+\item is_country: logical; if absent, set via \code{country_name}.
+}}
 
 \item{subcategory}{Character: sub-category to color non-country bars, e.g.,
 "Agriculture", "Water", "Environment", "Climate change".

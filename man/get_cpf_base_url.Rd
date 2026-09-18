@@ -4,7 +4,7 @@
 \alias{get_cpf_base_url}
 \title{Determine CPF API base URL based on environment variable}
 \usage{
-get_cpf_base_url(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE"))
+get_cpf_base_url(use_dev = Sys.getenv("CPF_USE_DEV_API", "FALSE"))
 }
 \arguments{
 \item{use_dev}{character or logical. If not provided, reads from \code{CPF_USE_DEV_API} env var.
