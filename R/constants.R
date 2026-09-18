@@ -4,6 +4,10 @@
 # Minimum plot width in pixels to ensure readable labels and proper spacing
 PLOT_MIN_WIDTH_PX <- 750
 
+# Base URL for Data360 indicator pages. The indicator page for a given Data360
+# indicator id is this base plus the id, e.g. .../indicator/FAO_CP_23014
+DATA360_INDICATOR_URL_BASE <- "https://data360.worldbank.org/en/int/indicator/"
+
 # Country code mapping dictionary — standard ISO3 to tables API codes
 # Maps standard ISO3 codes (what users select in the dropdown) to the
 # codes used in the tables API response, to reconcile API inconsistencies.

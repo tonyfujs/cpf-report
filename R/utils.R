@@ -300,8 +300,9 @@ read_countries_api <- function(
 #' @param timeout_sec request timeout in seconds.
 #'
 #' @return tibble with one row per indicator (columns depend on API response,
-#'   typically including `indicator_short`, `indicator_full`, `sector`,
-#'   and `direction`).
+#'   typically including `short_name`, `full_name`, `sector`, `sub_category`,
+#'   `direction` and `label`, plus `indicator_id` (the Data360 indicator id used
+#'   to build indicator page links) where the API provides it).
 #'
 #' @examples
 #' \dontrun{
@@ -955,8 +956,32 @@ extract_data_for_table <- function(df_unified) {
     levels = unique(indicator_full_in_order)
   )
 
-  result %>%
-    dplyr::select(-indicator_short)
+  # indicator_short is retained so callers can join the Data360 indicator id
+  # onto each row; render_indicator_table_three_groups() selects its display
+  # columns explicitly, so the extra column is inert for display.
+  result
+}
+
+# 8b) Build an HTML anchor linking an indicator label to its Data360 page.
+# Vectorised and NA-safe: rows without an id fall back to the plain label.
+# The label is HTML-escaped because the table renders with escape = FALSE.
+#' @keywords internal
+data360_indicator_link <- function(label, indicator_id) {
+  label_safe <- htmltools::htmlEscape(label)
+  indicator_id <- as.character(indicator_id)
+
+  ifelse(
+    is.na(indicator_id) | !nzchar(indicator_id),
+    label_safe,
+    paste0(
+      '<a href="',
+      DATA360_INDICATOR_URL_BASE,
+      indicator_id,
+      '" target="_blank" rel="noopener noreferrer">',
+      label_safe,
+      "</a>"
+    )
+  )
 }
 
 # 9) Compute which sectors a country outperforms its income group and region

@@ -85,6 +85,15 @@ app_ui <- function(request) {
           right: 0;
         }
         
+        /* Indicator names in the drawer table link to their Data360 page */
+        .data-drawer table a {
+          text-decoration: none;
+        }
+        
+        .data-drawer table a:hover {
+          text-decoration: underline;
+        }
+        
         .drawer-header {
           display: flex;
           justify-content: space-between;

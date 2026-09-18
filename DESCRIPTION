@@ -1,6 +1,6 @@
 Package: PlanetDiagnosticsApp
 Title: Planet Diagnostics Shiny App
-Version: 0.0.2
+Version: 0.0.3
 Authors@R: 
     person(given="Jules", family="W-G", email="jwalzergoldfeld@worldbank.org", role = c("aut", "cre"))
 Description: A minimal Shiny app that visualizes Planet indicators using pins, with plots built from utils and plots modules.
@@ -28,4 +28,4 @@ Suggests:
     roxygen2,
     devtools
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.0

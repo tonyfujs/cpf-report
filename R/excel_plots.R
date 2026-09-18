@@ -643,6 +643,9 @@ plot_indicator_bars_three_groups <- function(
 #' @param data A tibble with columns: indicator_full, country_value, income_group_code,
 #'   income_group_value, region_code, region_value (from extract_data_for_table())
 #'   Expected to already have sub_category as a factor with desired ordering applied.
+#'   An optional `indicator_id` column (the Data360 indicator id) turns each
+#'   indicator name into a link to its Data360 page; rows with a missing id, and
+#'   data without the column at all, render as plain text.
 #' @param plot_width_px Optional width in pixels for responsive sizing (default: 400)
 #'
 #' @return A DT::datatable object ready for Shiny `renderDT()`
@@ -664,8 +667,23 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
 
   # Prepare display columns (raw values, no formatting)
   # Sort by sub_category then indicator_full to match the plot's facet grouping order.
+  # Sort first, then link: the arrange relies on indicator_full still being the
+  # ordered factor set up by extract_data_for_table(), so overwriting it with
+  # anchor HTML any earlier would silently change row order.
   display_data <- data %>%
-    dplyr::arrange(.data$sub_category, .data$indicator_full) %>%
+    dplyr::arrange(.data$sub_category, .data$indicator_full)
+
+  if ("indicator_id" %in% names(display_data)) {
+    display_data <- display_data %>%
+      dplyr::mutate(
+        indicator_full = data360_indicator_link(
+          as.character(.data$indicator_full),
+          .data$indicator_id
+        )
+      )
+  }
+
+  display_data <- display_data %>%
     dplyr::select(
       indicator_full,
       country_best_year,
@@ -709,8 +727,12 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
         list(
           targets = 0,
           width = "45%",
+          # Only wrap for display. For sort/filter/type, strip the anchor markup
+          # so DataTables searches and sorts on the visible indicator name rather
+          # than on the Data360 URL.
           render = DT::JS(
             "function(data, type, row, meta) {",
+            "  if (type !== 'display') { return String(data).replace(/<[^>]*>/g, ''); }",
             "  return '<div style=\"word-wrap: break-word; white-space: normal;\">' + data + '</div>';",
             "}"
           )

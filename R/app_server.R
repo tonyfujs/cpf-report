@@ -25,6 +25,24 @@ app_server <- function(
     library(gridExtra) # for grid.arrange 2×2
   })
 
+  # --- Data360 indicator id lookup (built once) ------------------
+  # The indicators master carries `indicator_id`, the Data360 indicator id, which
+  # the data drawer uses to link each indicator name to its Data360 page. The API
+  # does not project this field yet, so guard on it: when it (or the master) is
+  # missing the lookup is NULL and indicator names render as plain text.
+  indicator_code_lookup <- if (
+    !is.null(indicators_master) &&
+      all(c("short_name", "indicator_id") %in% names(indicators_master))
+  ) {
+    indicators_master |>
+      dplyr::transmute(
+        indicator_short = as.character(.data$short_name),
+        indicator_id = as.character(.data$indicator_id)
+      )
+  } else {
+    NULL
+  }
+
   # --- Load countries data once at app startup (API fetch) -------
   countries_data <- read_countries_api()
   # Sort countries by name for alphabetical dropdown
@@ -335,6 +353,16 @@ app_server <- function(
     {
       # Extract and format raw values for table display
       df_ind_table <- extract_data_for_table(df_ind_unified())
+
+      # Attach the Data360 indicator id so the renderer can link each name
+      if (!is.null(indicator_code_lookup)) {
+        df_ind_table <- df_ind_table |>
+          dplyr::mutate(
+            indicator_short = as.character(.data$indicator_short)
+          ) |>
+          dplyr::left_join(indicator_code_lookup, by = "indicator_short")
+      }
+
       render_indicator_table_three_groups(df_ind_table, plot_width_px = 400)
     },
     options = list(
