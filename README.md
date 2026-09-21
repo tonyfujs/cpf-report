@@ -1,1 +1,324 @@
 # cpf-report
+
+The user-facing **Shiny app** for the World Bank's CPF Planet diagnostics. For a selected
+country it renders Planet-pillar indicators against income-group and regional peer
+benchmarks: a 2×2 sector grid, an interactive per-indicator chart, and a slide-out drawer
+holding the underlying values.
+
+This repo holds **no data of its own**. Everything it draws comes from the `cpf-api`
+service, which is itself the last link in a four-repository chain. If you are here to work
+out how an indicator gets from a YAML file onto a chart, jump to
+[System architecture](#system-architecture).
+
+---
+
+## Quick start
+
+```bash
+# 1. Restore dependencies
+Rscript -e "renv::restore()"
+
+# 2. Provide an API key (read from .Renviron or .env — never commit either)
+echo 'CONNECT_API_KEY=<your Posit Connect key>' >> .Renviron
+
+# 3. Run the app
+Rscript -e "shiny::runApp('app.R')"
+```
+
+Set `CPF_USE_DEV_API=true` to point the app at the dev API instead of prod.
+
+`app.R` is the entry point Posit Connect runs and the path to test against. It `source()`s
+each `R/` file explicitly — `R/_disable_autoload.R` turns off Shiny's `loadSupport()`, so
+**a new file in `R/` is invisible until you add a `source()` line to `app.R`**. The failure
+is silent: an undefined object at first use, not a load error.
+
+See [`CLAUDE.md`](CLAUDE.md) for coding conventions, the colour system, and the full list of
+in-repo pitfalls.
+
+---
+
+## System architecture
+
+### The four repositories
+
+| Repository | Role | Stack | Deployed as |
+|---|---|---|---|
+| [`cpf-indicator-selection`](https://github.com/WB-DECIS/cpf-indicator-selection) | Declares **which** indicators exist and their metadata | one YAML file | nothing — read straight from `main` over HTTPS |
+| [`cpf-data360-sync`](https://github.com/WB-DECIS/cpf-data360-sync) | Fetches the observations and publishes them as pins | Python + Quarto | scheduled Quarto job on Posit Connect |
+| [`cpf-api`](https://github.com/WB-DECIS/cpf-api) | Benchmarking maths over the pinned data | Python / FastAPI | FastAPI service on Posit Connect |
+| **`cpf-report`** (this repo) | The app people actually look at | R / Shiny | Shiny app on Posit Connect |
+
+They share **no code at runtime**. Each seam is a data contract, and nothing in CI checks
+that the two sides of a seam still agree — which is why they are written down below.
+
+### The chain at a glance
+
+<!-- Canonical copy of this diagram: cpf-report/README.md. Mirrored in the other three
+     repositories' "Where this fits" sections — update all four together. -->
+
+```mermaid
+flowchart LR
+    subgraph ext["External sources"]
+        direction TB
+        d360[("Data360 API")]
+        fmr[("WB SDMX FMR")]
+    end
+
+    sel["cpf-indicator-selection<br/>indicator-selection.yaml"]
+    sync["cpf-data360-sync<br/>scheduled Quarto job"]
+    pins[("Connect pins board<br/>3 pins")]
+    api["cpf-api<br/>FastAPI"]
+    rep["cpf-report<br/>R / Shiny app"]
+    user(["Browser"])
+
+    sel -->|"raw.githubusercontent, main branch"| sync
+    d360 -->|"observations"| sync
+    fmr -->|"country reference"| sync
+    sync -->|"writes on every render"| pins
+    pins -->|"read ONCE at API startup"| api
+    api -->|"HTTPS + Authorization: Key"| rep
+    rep --> user
+
+    classDef repo fill:#5DA5DA,stroke:#2d6a9f,color:#fff
+    classDef store fill:#BFBD3B,stroke:#8a881f,color:#000
+    classDef extsrc fill:#eeeeee,stroke:#999999,color:#000
+    class sel,sync,api,rep repo
+    class pins store
+    class d360,fmr extsrc
+```
+
+Concretely, the four external addresses in that picture are:
+
+| What | Where | Defined in |
+|---|---|---|
+| Indicator selection | `https://raw.githubusercontent.com/WB-DECIS/cpf-indicator-selection/main/indicator-selection.yaml` | `cpf-data360-sync/cpf_sync/indicator_yaml.py:34-35` |
+| Observations | `https://data360api.worldbank.org/data360/data` | `cpf-data360-sync/cpf_sync/data360_client.py:28` |
+| Country reference | `https://fmr.worldbank.org/FMR/ws/public/sdmxapi/rest` | `cpf-data360-sync/cpf_sync/reference_client.py:17` |
+| CPF API (prod / dev) | `https://datanalytics-int.worldbank.org/cpf-api` / `…/dev-cpf-api` | `R/utils.R:56-63` |
+
+### Runtime request path
+
+The important thing this diagram shows is **where the data stops moving**: the API loads the
+pins once, into memory, and never looks at them again for the life of the process.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Analyst
+    participant App as cpf-report Shiny app
+    participant API as cpf-api
+    participant Pins as Connect pins board
+
+    Note over API,Pins: once, at API process start
+    API->>Pins: read cpf_observations, cpf_country_reference, cpf_metadata
+    Pins-->>API: snapshot held in memory for the life of the process
+
+    Note over U,App: once, at app start
+    App->>API: GET /countries, /regions, /income_groups, /indicators
+    API-->>App: master lists
+
+    U->>App: pick a country
+    App->>API: GET /get_data?country=ISO3
+    API-->>App: values, percentile_rank, percentile_rank_sector_mean, distance
+    App-->>U: sector grid, indicator chart, data drawer
+```
+
+### Contracts between the repositories
+
+| Seam | The contract | Owned on each side by |
+|---|---|---|
+| selection → sync | YAML schema: 7 fields per indicator | `indicator-selection.yaml` / `cpf_sync/indicator_yaml.py` |
+| sync → api | three pins and their columns | `cpf_sync/pin_store.py` / `cpf-api/src/pin_store.py` |
+| api → report | five HTTP endpoints | `cpf-api/main.py` / `cpf-report/R/utils.R` |
+
+**1. The indicator YAML.** One pillar (`planet:`), four sector keys (`agriculture`,
+`climate_change`, `environment`, `water`), 26 indicators across 10 `group` values
+(sub-categories). Every indicator carries:
+
+| Field | Meaning |
+|---|---|
+| `short_name` | the stable public identifier — **never change it for an existing indicator** |
+| `dataset_id` | Data360 `DATABASE_ID`. Resolve it from the Data360 metadata endpoint; it is *not* the code prefix (`AG_SH_OFFFR` lives in `WB_AFS`) |
+| `indicator_id` | Data360 indicator code, e.g. `WB_WDI_AG_YLD_CREL_KG` |
+| `full_name` | long label |
+| `group` | becomes `sub_category` downstream |
+| `direction` | `higher_is_better` or `lower_is_better`; flips the percentile rank |
+| `label` | short label used in charts |
+
+**2. The three pins.** Authoritative column lists live in
+[`cpf-data360-sync/README.md` → "The pin contract"](https://github.com/WB-DECIS/cpf-data360-sync#the-pin-contract-keep-in-sync-with-cpf-api).
+In summary: `cpf_observations` (parquet, tidy observations), `cpf_country_reference`
+(parquet, country classification), `cpf_metadata` (json, `indicator_metadata` + `selection` +
+`records` + `fetch_report` + provenance).
+
+**3. The API surface.** `cpf-report` consumes **all five** endpoints, each with an
+`Authorization: Key $CONNECT_API_KEY` header:
+
+| Endpoint | Called from | Used for |
+|---|---|---|
+| `GET /get_data?country=<ISO3>` | `R/utils.R:96` | everything on screen; returns `values`, `percentile_rank`, `percentile_rank_sector_mean`, `distance` |
+| `GET /countries` | `R/utils.R:269` | the country dropdown |
+| `GET /regions` | `R/utils.R:209` | telling region bars from income-group bars (colouring) |
+| `GET /income_groups` | `R/utils.R:154` | ordering income bars HIC → UMC → LMC → LIC |
+| `GET /indicators` | `R/utils.R:328` | indicator master list |
+
+### Change propagation — what to re-run when
+
+```mermaid
+flowchart TD
+    A["Edit indicator-selection.yaml on main"] --> B["Next scheduled render of cpf-data360-sync<br/>(or Render now in the Connect dashboard)"]
+    B --> C["Job re-fetches Data360 + FMR<br/>and republishes the three pins"]
+    C --> D["Restart the cpf-api content on Connect"]
+    D --> E["API serves the new indicator"]
+    E --> F{"New sector, or needs a specific position?"}
+    F -->|no| G["App picks it up on the next page load<br/>— new indicator renders last in its sector"]
+    F -->|yes| H["Update INDICATOR_ORDER / SUB_CATEGORY_ORDER<br/>in R/constants.R, redeploy the app"]
+
+    classDef manual fill:#ea4c46,stroke:#a32c1f,color:#fff
+    class D,H manual
+```
+
+Red boxes are **manual** — nothing triggers them for you.
+
+| Change | Repos touched | What must re-run | Automatic? |
+|---|---|---|---|
+| Add / remove an indicator | `cpf-indicator-selection` (+ `cpf-report` for ordering) | sync render → **API restart** → app reload | only the sync render, on its cadence |
+| Change a `direction` or `label` | `cpf-indicator-selection` | sync render → **API restart** | same |
+| Change a benchmarking formula | `cpf-api` | redeploy the API | no |
+| Change a colour, plot or layout | `cpf-report` | redeploy the app | no |
+| Change a pin column | `cpf-data360-sync` **and** `cpf-api` together | both redeployed | no — this seam has no test across repos |
+
+### Environment variables, by repository
+
+`cpf-indicator-selection` has none. Note that **`CONNECT_API_KEY` means two different
+things**: pins authentication in `cpf-api` and `cpf-data360-sync`, HTTP authentication in
+`cpf-report`.
+
+**`cpf-data360-sync`** (full reference in that repo's README):
+
+| Var | Default | Purpose |
+|---|---|---|
+| `CPF_INDICATOR_YAML` | *unset → GitHub* | local YAML path instead of fetching `main` |
+| `CPF_PILLAR` | `planet` | pillar to refresh |
+| `CPF_TIME_FROM` | `2000` | earliest observation year |
+| `CPF_MAX_INDICATORS` | *unset → all* | cap for local testing; publishes a **partial** pin set |
+| `CPF_ALLOW_PARTIAL_PUBLISH` | *unset* | `1` lets a capped run publish to the `connect` board |
+| `CPF_FETCH_PROGRESS_LOG` | *unset* | file to append per-indicator fetch progress to |
+| `CPF_PINS_BOARD` | `folder` | `folder` (local) or `connect` |
+| `CPF_PINS_FOLDER` | `data/pins` | local board directory |
+| `CPF_PIN_OBSERVATIONS` / `_REFERENCE` / `_METADATA` | `cpf_observations`, `cpf_country_reference`, `cpf_metadata` | pin names to **write** |
+| `CONNECT_SERVER` / `CONNECT_API_KEY` | *auto-injected on Connect* | read by `pins.board_connect()` |
+
+**`cpf-api`**:
+
+| Var | Default | Purpose |
+|---|---|---|
+| `CPF_PINS_BOARD` | `folder` | `folder` (local) or `connect` |
+| `CPF_PINS_FOLDER` | `data/pins` | local board directory |
+| `CPF_PIN_OBSERVATIONS` / `_REFERENCE` / `_METADATA` | `tfujs/cpf_observations`, `tfujs/cpf_country_reference`, `tfujs/cpf_metadata` | pin names to **read** — note the owner prefix |
+| `CONNECT_SERVER` / `CONNECT_API_KEY` | *auto-injected on Connect* | read by `pins.board_connect()` |
+
+**`cpf-report`** (this repo):
+
+| Var | Default | Purpose |
+|---|---|---|
+| `CONNECT_API_KEY` | *required* | sent as `Authorization: Key <…>` on every API call |
+| `CPF_USE_DEV_API` | `FALSE` | `true` / `1` / `yes` → dev endpoint; anything else → prod |
+
+### Known sharp edges
+
+Things that have surprised people, in rough order of how much time they cost.
+
+1. **The API reads the pins once, at process start.** `cpf-api/main.py:43` runs
+   `_snapshot = read_snapshot(get_board())` at module level, and none of the five endpoints
+   reloads it. **A successful sync render does not reach a running API** — the Connect
+   content has to be restarted before new data appears. If the sync job is green and the app
+   still shows yesterday's numbers, this is why.
+
+2. **The pin names are deliberately asymmetric.** The writer defaults to unprefixed
+   `cpf_observations` (`cpf-data360-sync/cpf_sync/pin_store.py:36-38`); the reader defaults
+   to the Connect owner-qualified `tfujs/cpf_observations`
+   (`cpf-api/src/pin_store.py:32-34`). Both are right for their side, because a Connect board
+   qualifies a pin by its publishing account. Reading a **local folder board** written by the
+   sync job therefore needs the `CPF_PIN_*` overrides — see
+   [Verifying the chain locally](#verifying-the-chain-locally).
+
+3. **The indicator YAML is pinned to `main`, not to a tag or release.** A merge in
+   `cpf-indicator-selection` goes live on the next scheduled render, with no gate between the
+   two repositories.
+
+4. **`cpf_sync/` is a vendored copy.** `data360_client.py`, `reference_client.py` and
+   `indicator_yaml.py` were lifted verbatim from `cpf-api/src`. Nothing keeps them in sync
+   with their origin.
+
+5. **A new indicator is not dropped, it just lands last.**
+   `apply_indicator_ordering()` (`R/utils.R:501-523`) appends indicators missing from
+   `INDICATOR_ORDER` (`R/constants.R:28`) to the end of their sector rather than filtering
+   them out. Easy to miss in review; the chart still renders.
+
+6. **Three separate Connect deployments**, each with its own schedule and restart: the sync
+   job, the API, and this app. `cpf-api` additionally has internal and external Connect
+   targets, and this app has a dev/prod API switch. "Deployed" is never one action.
+
+### Verifying the chain locally
+
+End to end, without Connect, using the contract check documented in `cpf-data360-sync`:
+
+```bash
+# 1. in cpf-data360-sync — write a small local pins board
+CPF_PINS_BOARD=folder CPF_PINS_FOLDER=./data/pins CPF_MAX_INDICATORS=5 \
+  python -m cpf_sync.pipeline
+
+# 2. in cpf-api — read that board.
+#    The CPF_PIN_* overrides are sharp edge #2 in action: the sync job writes
+#    unprefixed names, the API defaults to owner-qualified ones.
+CPF_PINS_BOARD=folder CPF_PINS_FOLDER=../cpf-data360-sync/data/pins \
+  CPF_PIN_OBSERVATIONS=cpf_observations \
+  CPF_PIN_REFERENCE=cpf_country_reference \
+  CPF_PIN_METADATA=cpf_metadata \
+  uvicorn main:app
+
+# 3. expect 200
+curl 'http://127.0.0.1:8000/get_data?country=JOR'
+
+# 4. in cpf-report — point the app at the local API and run it
+```
+
+---
+
+## Repository layout
+
+```
+cpf-report/
+├── R/
+│   ├── constants.R          # plot sizing, ISO3 remaps, indicator/subcategory ordering
+│   ├── utils.R              # API clients, data prep/transform, summary helpers
+│   ├── excel_plots.R        # plot and table renderers
+│   ├── viz_design.R         # design system: palettes, theme, colour helpers
+│   ├── app_ui.R             # Shiny UI: inline CSS, sidebar, two tabs, data drawer
+│   ├── app_server.R         # Shiny server + reactive data pipeline
+│   ├── run_app.R            # run_app() helper (package-install path)
+│   └── _disable_autoload.R  # stops Shiny auto-sourcing R/
+├── app.R                    # entry point — sources each R/ file explicitly
+├── .rscignore               # rsconnect bundle exclusions (NOT .gitignore)
+├── DESCRIPTION / NAMESPACE / man/
+├── renv.lock
+└── manifest.json            # Posit Connect deployment manifest
+```
+
+## Deployment
+
+Deployed to Posit Connect. Regenerate the manifest before each deployment — and note that
+plain `writeManifest()` currently fails, because `renv` is not activated here and
+`renv.lock` has drifted from the installed library:
+
+```r
+rsconnect::writeManifest(dependencyResolution = "library")
+```
+
+The trade-off is that `renv.lock` is decorative: Connect installs whatever is in the local
+library at generation time.
+
+`rsconnect` reads `.rscignore`, **not** `.gitignore`. `.Renviron` and `.env` are gitignored
+but would otherwise be bundled and deployed with your `CONNECT_API_KEY` inside them —
+`.rscignore` is what keeps them out. Only top-level entries match.
