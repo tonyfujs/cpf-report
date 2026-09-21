@@ -2,6 +2,11 @@
 
 This file gives Claude Code the context it needs to work effectively in this repository.
 
+For how this repo relates to `cpf-api`, `cpf-data360-sync` and `cpf-indicator-selection` —
+the cross-repo contracts, diagrams and change-propagation rules — see
+[README.md → System architecture](README.md#system-architecture), which is the source of
+truth for anything spanning more than one repository.
+
 ---
 
 ## Project Overview

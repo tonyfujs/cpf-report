@@ -2,6 +2,9 @@
 
 This file configures Copilot's suggestions for the `cpf-report` repository.
 
+Cross-repo architecture (the `cpf-indicator-selection` → `cpf-data360-sync` → `cpf-api` →
+`cpf-report` chain) is documented in [README.md → System architecture](../README.md#system-architecture).
+
 ---
 
 ## Project Context
