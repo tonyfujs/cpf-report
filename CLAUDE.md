@@ -45,11 +45,16 @@ cpf-report/
 │   ├── utils.R            # API clients, data prep/transform, summary helpers (largest file)
 │   ├── excel_plots.R      # Plot and table renderers
 │   ├── viz_design.R       # Design system: palettes, theme, colour helpers
+│   ├── methodology.R      # Contextual-help bundle: fetch, cache, fallback, UI helpers
+│   ├── methodology_assets.R # CSS + JS for the tooltip/popover layer
 │   ├── app_ui.R           # Shiny UI: inline CSS, sidebar, two tabs, slide-out data drawer
 │   ├── app_server.R       # Shiny server + reactive data pipeline
 │   ├── run_app.R          # run_app() helper
 │   ├── _disable_autoload.R # Stops Shiny auto-sourcing R/ — see "Loading model" below
 │   └── TMP.R              # gitignored scratchpad — never loaded; source it by hand
+├── inst/
+│   └── methodology-context.json  # Committed fallback snapshot of the context bundle
+├── methodology-source/    # Seed for the separate cpf-methodology repo — see its README
 ├── app.R                  # Entry point: sources each R/ file explicitly, no package install
 ├── .rscignore             # rsconnect bundle exclusions — keeps .Renviron/.env out
 ├── .github/
@@ -77,6 +82,7 @@ Every request is an `httr2` call carrying `Authorization: Key <CONNECT_API_KEY>`
 | `get_indicators_master()` | `/indicators` | Passed into `app_server()`; reserved |
 | `read_countries_api()` | `/countries` | Populating the country dropdown |
 | `get_income_groups()` | `/income_groups` | Ordering income bars HIC → UMC → LMC → LIC, dropping `INX` |
+| `load_methodology_context()` | `${CPF_METHODOLOGY_URL}/index.html` | Contextual help, embedded in the page; falls back to `inst/methodology-context.json` |
 
 **Per country selection** — one `/get_data?country=<ISO3>` call supplies *both* income-group and region benchmarks:
 
@@ -107,6 +113,45 @@ The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `ge
 - **Tab "Sectors"** (`tab_2x2`): the 2×2 sector grid, plus a narrative summary and a legend panel, both `renderUI`.
 - **Tab "Indicators"** (`tab_indicators`): the interactive `girafe` chart for one selected sector.
 - **Data drawer**: a slide-out panel holding the raw-values `DT` table, toggled via `shinyjs::addClass` / `removeClass`.
+
+### Contextual help
+
+Methodology prose lives in a **separate repository** (`cpf-methodology`, seeded from
+`methodology-source/`). Rendering it produces the standalone document with a bundle of
+`{key, title, anchor, short, html}` entries embedded in the page itself — Connect does not serve
+sidecar files beside a deployed Quarto document, so a standalone `context.json` is unreachable.
+`load_methodology_context()` fetches that bundle once at startup and caches it in a process-level
+environment; `methodology_context_tags()` injects it into the page as inert JSON plus a small
+vanilla-JS layer.
+
+**The app never parses prose.** Its contract is the set of `key` values listed in
+`CPF_CONTEXT_KEYS` and mirrored in that repository's `scripts/validate_context.py`. Rewriting a
+paragraph cannot break the app; renaming or deleting a key can, and fails that repository's CI.
+A fetched bundle is accepted only when it is well formed and carries every key in
+`CPF_CONTEXT_KEYS`; otherwise the app keeps the committed snapshot, so a stale or partial
+methodology deployment degrades to older prose rather than removing markers.
+
+Three tiers of disclosure:
+
+| Tier | Trigger | Shows |
+|------|---------|-------|
+| 1 | Hover or keyboard focus on a `ctx-info` marker (or a `ctx-annotation` span) | The entry's one-sentence `short` |
+| 2 | Click, Enter or Space on a `ctx-info` marker | The full rendered `html`, plus a deep link to the document's section anchor |
+| 3 | "Read the full methodology" link | The standalone document on Posit Connect |
+
+Place markers with `ctx_info(key, label)`, index them per view with `ctx_term_list(keys, labels)`,
+and annotate a value inside a `DT` cell with `ctx_annotation(key, text)`, which returns an
+HTML string. All three render only the label or text when a key is absent, so a retired key
+degrades to a missing marker.
+
+**Do not put methodology text in the `girafe` bar tooltips.** Those are reserved for the plotted
+value, which is what hovering a bar is for. The contextual layer attaches only to explicit
+affordances.
+
+Popover bodies are rebuilt client-side from an allowlist (`SAFE_TAGS` in
+`R/methodology_assets.R`: paragraphs, emphasis, inline code, links, lists) before they are
+shown; the methodology repo's `validate_context.py` enforces the same list at build time. Keep
+the two identical.
 
 ---
 
@@ -226,6 +271,7 @@ for anything new; namespace it as `shiny::`.
 |----------|----------|---------|
 | `CONNECT_API_KEY` | yes | Sent as `Authorization: Key <…>` on every API call |
 | `CPF_USE_DEV_API` | no | `"true"` / `"1"` / `"yes"` → dev endpoint; anything else (the default) → prod |
+| `CPF_METHODOLOGY_URL` | no | Base URL of the published methodology; defaults to the Connect vanity URL |
 
 Read locally from `.Renviron` / `.env`.
 
@@ -257,10 +303,13 @@ Read locally from `.Renviron` / `.env`.
 - **The 2×2 grid's clickable sectors** are absolute-positioned invisible `actionButton`s in `app_ui.R`, hand-tuned to the plot's rendered geometry (`top: 10%`, `height: 40%`, …). Changing the grid's height, margins or panel layout silently misaligns them.
 - **`income_group_code` / `region_code` columns** must be present before calling `plot_indicator_bars_three_groups()` — it builds legend labels from them. `prep_indicator_wide_merged_three_groups()` → `extract_data_for_plot()` supplies them.
 - **`regions_master` is matched on `region_id`**, not `region_code` — the roxygen `@param` in `excel_plots.R` says `region_code` and is wrong. A data frame lacking `region_id` silently disables region colouring instead of erroring.
-- **`DESCRIPTION` Imports drift**: `httr2`, `jsonlite`, `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins` and `purrr` are declared but unused. (`arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.
+- **`DESCRIPTION` Imports drift**: `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins` and `purrr` are declared but unused. (`httr2`, `jsonlite` and `htmltools` were declared in 0.1.0. `arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.
 - **`library()` calls survive in `R/utils.R`, `R/excel_plots.R` and `R/app_server.R`**, against the package convention. This works only because `app.R` sources the files rather than installing the package. Don't add more — use `pkg::fn()`.
 - **A new file in `R/` is invisible until `app.R` sources it.** `R/_disable_autoload.R` stops Shiny auto-sourcing `R/`, so nothing in that directory loads implicitly any more. The failure is silent: an undefined object at first use, not a load error.
 - **`.Renviron` holds `CONNECT_API_KEY` and is not gitignored** — never `git add` it.
+- **`inst/methodology-context.json` is a fallback, not the source.** It is a snapshot of the
+  published bundle, refreshed with `refresh_methodology_snapshot()` and committed. Editing it by
+  hand puts it out of step with the published document. Edit the methodology repo instead.
 - **`renv.lock` drift**: after installing new packages, run `renv::snapshot()` and commit the updated lock file.
 - **`NAMESPACE` and `man/` are auto-generated** — never edit by hand; always use `devtools::document()`.
 - **`manifest.json`** must be regenerated before each Posit Connect deployment, and **plain `rsconnect::writeManifest()` currently fails**:

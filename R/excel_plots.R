@@ -692,8 +692,17 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
       region_value
     ) %>%
     dplyr::mutate(
+      # ">2010" marks a row whose reference year failed the coverage test and
+      # was replaced by a post-2010 average. Tag it so the contextual-help layer
+      # can explain that in place — it is the table's least self-evident value.
+      # The plain year needs no annotation, but the table renders with
+      # escape = FALSE, so it is escaped here like every other cell.
+      country_best_year = dplyr::if_else(
+        trimws(as.character(.data$country_best_year)) == ">2010",
+        ctx_annotation("coverage-window", ">2010"),
+        htmltools::htmlEscape(as.character(.data$country_best_year))
+      ),
       # Format numeric values: decimals if <1000, ones place if >=1000
-      # Note: country_best_year is left as-is (can be numeric or string like ">2010")
       dplyr::across(
         c(country_value, income_group_value, region_value),
         ~ dplyr::case_when(
@@ -737,8 +746,23 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
             "}"
           )
         ),
-        # Year column: centered
-        list(targets = 1, className = "dt-center"),
+        # Year column: centered. As with the indicator column, sort and filter
+        # on the bare year rather than on the annotation markup.
+        list(
+          targets = 1,
+          className = "dt-center",
+          render = DT::JS(
+            "function(data, type, row, meta) {",
+            "  if (type !== 'display') {",
+            "    // Strip the annotation markup, then decode the entities it carries",
+            "    // (&amp; last, so &amp;gt; is not decoded twice).",
+            "    return String(data).replace(/<[^>]*>/g, '')",
+            "      .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');",
+            "  }",
+            "  return data;",
+            "}"
+          )
+        ),
         # Numeric columns: right-aligned
         list(targets = 2L:4L, className = "dt-right")
       )

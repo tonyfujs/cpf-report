@@ -12,6 +12,10 @@ inputs
 plots
 .venv
 
+# Seed for the cpf-methodology repository -- authored here, deployed elsewhere.
+# The app reads the published context.json at runtime; it needs none of this.
+methodology-source
+
 # Editor / tooling state
 .Rproj.user
 .posit

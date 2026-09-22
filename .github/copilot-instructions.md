@@ -101,6 +101,8 @@ Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the nu
 | `R/utils.R` | API calls, pin reads, data preparation/transformation |
 | `R/excel_plots.R` | Exported ggplot2 plotting functions |
 | `R/viz_design.R` | Themes, palettes, colour helpers — **no data logic** |
+| `R/methodology.R` | Contextual-help bundle: fetch, cache, fallback, `ctx_*()` UI helpers |
+| `R/methodology_assets.R` | `CTX_CSS` / `CTX_JS` string constants only — no R logic |
 | `R/app_ui.R` | Shiny UI only — no business logic |
 | `R/app_server.R` | Reactive pipeline, `renderPlot` calls — no plotting logic |
 | `R/_disable_autoload.R` | Guard file only — turns off Shiny's auto-sourcing of `R/`. Never put code here. |
@@ -112,8 +114,8 @@ Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the nu
 
 **When suggesting a new file under `R/`, always also add a matching `source()` line to
 `app.R`.** Omitting it fails silently — an undefined object at first use, not a load error.
-`app.R` currently sources, in order: `constants.R`, `viz_design.R`, `utils.R`, `excel_plots.R`,
-`app_ui.R`, `app_server.R`.
+`app.R` currently sources, in order: `constants.R`, `viz_design.R`, `utils.R`,
+`methodology_assets.R`, `methodology.R`, `excel_plots.R`, `app_ui.R`, `app_server.R`.
 
 `R/TMP.R` is a gitignored scratchpad that is never loaded — never suggest wiring it in.
 

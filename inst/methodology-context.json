@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-09-22T09:38:49Z",
+  "source_commit": "bootstrap",
+  "doc_url": "https://datanalytics-int.worldbank.org/cpf-methodology",
+  "entries": [
+    {
+      "key": "overview",
+      "title": "Overview",
+      "anchor": "sec-overview",
+      "short": "Scores place a country against every other country with data for the same indicator, on a common scale where a longer bar always means better performance.",
+      "html": "<p>The benchmarking framework measures each country's relative performance on an indicator and provides comparable benchmarks across countries, regions and income groups. It is designed to make indicators with different units and scales comparable, and to ensure that better performance is always represented the same way regardless of what the indicator measures.</p>\n<p>Every figure in the dashboard is a <strong>relative position</strong>, not an absolute level. A country can score well on an indicator while still being far from any policy target, if its peers are further away still.</p>\n"
+    },
+    {
+      "key": "direction",
+      "title": "1. Direction of the indicator",
+      "anchor": "sec-direction",
+      "short": "Some indicators are better when high, others when low. Bar length always means performance; bars for lower-is-better indicators are drawn downwards.",
+      "html": "<p>Indicators differ in whether a higher or a lower value represents better performance. Forest cover is better when high; greenhouse gas emissions per capita are better when low.</p>\n<p>The framework handles this by ranking directly for indicators where higher values are better, and by reversing the ranking for indicators where lower values are better. After this step, a larger score always means better performance, whatever the indicator measures.</p>\n<p><strong>How this appears on the indicator chart.</strong> Bars for <em>higher-is-better</em> indicators are drawn upwards and bars for <em>lower-is-better</em> indicators are drawn downwards, so that the two kinds can be told apart at a glance. The direction of a bar is not a judgement — it only says which kind of indicator it is. In both cases the <strong>length</strong> of the bar is the score, so a long bar is good whether it points up or down, and a short bar is weak whether it points up or down.</p>\n"
+    },
+    {
+      "key": "score",
+      "title": "2. World percentile rank",
+      "anchor": "sec-percentile-rank",
+      "short": "A country's position in the worldwide distribution of countries that have data for the indicator, from 0 (weakest) to 100 (strongest).",
+      "html": "<p>For each indicator, the country's value is placed within the distribution of all countries with available data. For indicators where higher values indicate better performance the percentile rank is taken directly; for indicators where lower values indicate better performance it is taken as one minus the percentile rank. After this step a larger score always means better performance, whatever the indicator measures.</p>\n<p>The score runs from 0 to 1, shown on the indicator chart as 0 to 100. A score near 100 means the country sits near the top of the world distribution for that indicator; a score near 0 means it sits near the bottom; around 50 means around the middle. On that chart the score is the <strong>length</strong> of the bar: bars for indicators where a lower value is better carry a minus sign and point downwards, which marks the kind of indicator rather than a poor result.</p>\n<p>Because the score is percentile-based it should be read as a measure of relative position rather than of absolute performance. A high score does not by itself mean a country has reached a policy target or an objectively good outcome — only that most other countries with data are further from it.</p>\n"
+    },
+    {
+      "key": "income-group-benchmark",
+      "title": "3. Regional and income-group averages",
+      "anchor": "sec-peer-averages",
+      "short": "The average score of every country in the same World Bank income group that has data for this indicator.",
+      "html": "<p>The income-group benchmark is the arithmetic mean of the percentile ranks of all countries in the same World Bank income group with data for the indicator. It answers the question: how do countries with comparable resources tend to perform here?</p>\n<p>It is an average, not a target and not a best-in-class figure. Roughly half the countries in the group sit below it by construction.</p>\n"
+    },
+    {
+      "key": "region-benchmark",
+      "title": "3. Regional and income-group averages",
+      "anchor": "sec-peer-averages",
+      "short": "The average score of every country in the same World Bank region that has data for this indicator.",
+      "html": "<p>The regional benchmark is the arithmetic mean of the percentile ranks of all countries in the same World Bank region with data for the indicator. It answers a different question from the income-group benchmark: how do geographic neighbours, who often share climate, ecosystems and shared resources, tend to perform here?</p>\n<p>It is an average, not a target and not a best-in-class figure. Roughly half the countries in the region sit below it by construction.</p>\n"
+    },
+    {
+      "key": "peer-comparison",
+      "title": "4. Reading a country against its peers",
+      "anchor": "sec-interpretation",
+      "short": "Two independent comparisons: against geographic neighbours, and against countries of similar income. A country can beat one and not the other.",
+      "html": "<p>The regional and income-group averages are <strong>descriptive peer benchmarks</strong>. They give context for a country's rank. They are not performance targets, and they do not represent the performance of the best country in the peer group.</p>\n<p>For example, a country scoring 70 where the regional average is 55 performs above the average relative position of countries in its region. If the income-group average is 60, it also performs above the average relative position of countries at a similar income level.</p>\n<p>The two comparisons are independent and can disagree — a country may sit above its region and below its income group, or the reverse. Where the dashboard colours a country bar by how many of the two benchmarks it beats, that colour is summarising exactly these two comparisons and nothing else.</p>\n"
+    },
+    {
+      "key": "sector-average",
+      "title": "5. The benchmarking score",
+      "anchor": "sec-benchmarking-score",
+      "short": "A sector bar is the average of the scores of the indicators in that sector, so it moves with indicator coverage as well as with performance.",
+      "html": "<p>A sector bar summarises a whole group of indicators: it is the mean of the benchmarking scores of the indicators that make up that sector, for the country or peer group in question.</p>\n<p>Two consequences are worth keeping in mind when reading the sector view. First, a sector average is only as complete as the indicators behind it, so a sector where the country reports few indicators rests on a narrower base than one where it reports many. Second, every indicator carries equal weight — the average is unweighted, and does not attempt to rank some indicators as more consequential than others.</p>\n<p>Open a sector to see the individual indicator scores it is built from.</p>\n"
+    },
+    {
+      "key": "data-availability",
+      "title": "6. Data availability and limitations",
+      "anchor": "sec-data-availability",
+      "short": "Only countries with a reported value are ranked. A missing indicator means the country has no observation for it, not a score of zero.",
+      "html": "<p>Every calculation is based on the countries for which data are available for that indicator. The number of countries behind the global, regional and income-group figures therefore differs from one indicator to another, and from one year to another.</p>\n<p>An indicator that is absent from a country's results is one for which that country has <strong>no observation at all</strong> — it is not a zero and not a poor score. Likewise a peer average is computed only over the peers that reported, so an average can rest on a small number of countries when coverage in that region or income group is thin.</p>\n<p>Percentile ranks and peer averages can move as new observations arrive or as the underlying data are revised, even when a country's own value has not changed. Scores should be read together with the indicator's coverage, year and data availability.</p>\n"
+    },
+    {
+      "key": "reference-year",
+      "title": "7. Reference year",
+      "anchor": "sec-reference-year",
+      "short": "Each indicator is compared in a single year: the country's most recent observation, provided enough other countries reported that same year.",
+      "html": "<p>Every indicator is benchmarked on one common year, chosen per country and per indicator.</p>\n<p>The starting point is the set of years in which the country itself reports a value for the indicator. If that set is empty the country has no observation for the indicator at any year, no reference year can be established, and the indicator is left out of that country's results. Otherwise the most recent year in the set becomes the candidate reference year, and is then put through the coverage test below.</p>\n"
+    },
+    {
+      "key": "coverage-window",
+      "title": "Coverage test",
+      "anchor": "sec-coverage-test",
+      "short": "A year marked >2010 was too thinly reported worldwide to compare, so that row averages every observation after 2010 instead.",
+      "html": "<p>The candidate reference year is accepted only if <strong>more than 80 countries</strong> report a non-missing value for the same indicator in that same year. The rationale is that a country's latest observation is of little use for comparison if too few peers were measured alongside it.</p>\n<p>Where coverage is sufficient, the candidate becomes the reference year and all figures for that indicator are drawn from a single-year cross-section.</p>\n<p>Where coverage is insufficient, the single-year cross-section is replaced by a <strong>post-2010 window</strong>, shown in the data table as the year <code>&gt;2010</code>. Under that window the selected country and every comparator are each represented by the average of all their observations recorded after 2010. This recovers a comparable cross-section at the cost of temporal precision: the figures on that row are multi-year averages rather than a reading from one year.</p>\n<p>Because the test is applied per country and per indicator, <code>&gt;2010</code> appears on some rows and not others within the same table.</p>\n"
+    }
+  ]
+}

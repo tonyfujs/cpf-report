@@ -282,7 +282,10 @@ app_server <- function(
 
     shiny::div(
       class = "sector-summary-box",
-      shiny::tags$h5("Performance summary", class = "sector-summary-title"),
+      shiny::tags$h5(
+        class = "sector-summary-title",
+        ctx_info("sector-average", label = "Performance summary")
+      ),
       shiny::HTML(paste0("<p>", summary_html, "</p>"))
     )
   })
@@ -302,6 +305,12 @@ app_server <- function(
     
     shiny::div(
       class = "performance-legend-box",
+      # Titled so the info marker has somewhere to sit: this legend is where
+      # "why is the country bar that colour?" actually gets asked.
+      shiny::tags$h5(
+        class = "sector-summary-title",
+        ctx_info("peer-comparison", label = "Country bar colour")
+      ),
       shiny::HTML(legend_html)
     )
   })
