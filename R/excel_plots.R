@@ -695,14 +695,12 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
       # ">2010" marks a row whose reference year failed the coverage test and
       # was replaced by a post-2010 average. Tag it so the contextual-help layer
       # can explain that in place — it is the table's least self-evident value.
-      # The plain year needs no annotation and is left as-is.
+      # The plain year needs no annotation, but the table renders with
+      # escape = FALSE, so it is escaped here like every other cell.
       country_best_year = dplyr::if_else(
         trimws(as.character(.data$country_best_year)) == ">2010",
-        paste0(
-          "<span class='ctx-annotation' data-ctx-key='coverage-window'>",
-          "&gt;2010</span>"
-        ),
-        as.character(.data$country_best_year)
+        ctx_annotation("coverage-window", ">2010"),
+        htmltools::htmlEscape(as.character(.data$country_best_year))
       ),
       # Format numeric values: decimals if <1000, ones place if >=1000
       dplyr::across(
@@ -755,7 +753,12 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
           className = "dt-center",
           render = DT::JS(
             "function(data, type, row, meta) {",
-            "  if (type !== 'display') { return String(data).replace(/<[^>]*>/g, ''); }",
+            "  if (type !== 'display') {",
+            "    // Strip the annotation markup, then decode the entities it carries",
+            "    // (&amp; last, so &amp;gt; is not decoded twice).",
+            "    return String(data).replace(/<[^>]*>/g, '')",
+            "      .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');",
+            "  }",
             "  return data;",
             "}"
           )

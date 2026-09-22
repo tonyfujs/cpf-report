@@ -136,8 +136,10 @@ Three tiers of disclosure:
 | 2 | Click, Enter or Space on a `ctx-info` marker | The full rendered `html`, plus a deep link to the document's section anchor |
 | 3 | "Read the full methodology" link | The standalone document on Posit Connect |
 
-Place markers with `ctx_info(key, label)`, index them per view with `ctx_term_list(keys, labels)`.
-Both render nothing when a key is absent, so a retired key degrades to a missing marker.
+Place markers with `ctx_info(key, label)`, index them per view with `ctx_term_list(keys, labels)`,
+and annotate a value inside a `DT` cell with `ctx_annotation(key, text)`, which returns an
+HTML string. All three render only the label or text when a key is absent, so a retired key
+degrades to a missing marker.
 
 **Do not put methodology text in the `girafe` bar tooltips.** Those are reserved for the plotted
 value, which is what hovering a bar is for. The contextual layer attaches only to explicit
@@ -293,7 +295,7 @@ Read locally from `.Renviron` / `.env`.
 - **The 2×2 grid's clickable sectors** are absolute-positioned invisible `actionButton`s in `app_ui.R`, hand-tuned to the plot's rendered geometry (`top: 10%`, `height: 40%`, …). Changing the grid's height, margins or panel layout silently misaligns them.
 - **`income_group_code` / `region_code` columns** must be present before calling `plot_indicator_bars_three_groups()` — it builds legend labels from them. `prep_indicator_wide_merged_three_groups()` → `extract_data_for_plot()` supplies them.
 - **`regions_master` is matched on `region_id`**, not `region_code` — the roxygen `@param` in `excel_plots.R` says `region_code` and is wrong. A data frame lacking `region_id` silently disables region colouring instead of erroring.
-- **`DESCRIPTION` Imports drift**: `httr2`, `jsonlite`, `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins` and `purrr` are declared but unused. (`arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.
+- **`DESCRIPTION` Imports drift**: `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins` and `purrr` are declared but unused. (`httr2`, `jsonlite` and `htmltools` were declared in 0.1.0. `arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.
 - **`library()` calls survive in `R/utils.R`, `R/excel_plots.R` and `R/app_server.R`**, against the package convention. This works only because `app.R` sources the files rather than installing the package. Don't add more — use `pkg::fn()`.
 - **A new file in `R/` is invisible until `app.R` sources it.** `R/_disable_autoload.R` stops Shiny auto-sourcing `R/`, so nothing in that directory loads implicitly any more. The failure is silent: an undefined object at first use, not a load error.
 - **`.Renviron` holds `CONNECT_API_KEY` and is not gitignored** — never `git add` it.

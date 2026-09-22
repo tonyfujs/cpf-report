@@ -3,14 +3,15 @@
 #' Loads the contextual-help bundle published by the `cpf-methodology` repository
 #' and exposes it to the UI.
 #'
-#' The bundle (`context.json`) is generated when the methodology document is
-#' rendered, and deployed alongside it, so the standalone document and the
+#' The bundle is generated when the methodology document is rendered and
+#' embedded in the page itself, so the standalone document and the
 #' dashboard's in-app help are always the same version of the methodology. The
 #' app never parses prose: it looks entries up by `key` and injects
 #' already-rendered HTML.
 #'
 #' Resolution order at startup:
-#'   1. `${CPF_METHODOLOGY_URL}/context.json` over HTTPS.
+#'   1. `${CPF_METHODOLOGY_URL}/index.html` over HTTPS, reading the bundle
+#'      embedded in the page (Connect does not serve sidecar files).
 #'   2. The snapshot bundled at `inst/methodology-context.json`.
 #'
 #' A methodology outage therefore degrades the help to a slightly stale version.
@@ -301,6 +302,47 @@ ctx_info <- function(key, label = NULL) {
       `data-ctx-key` = key,
       `aria-label` = paste0("About this: ", short),
       "i"
+    )
+  )
+}
+
+#' Inline annotation on a data value
+#'
+#' The string form of [ctx_info()], for a value rendered inside a `DT` cell
+#' rather than a tag tree: the `>2010` year badge in the data drawer. Shows the
+#' entry's one-sentence `short` on hover or keyboard focus. There is no
+#' click-through; a table cell is not the place for a popover.
+#'
+#' `text` is HTML-escaped, so the caller passes the raw value. Renders the
+#' escaped text alone when the key is absent from the bundle, mirroring
+#' [ctx_info()].
+#'
+#' @param key Character, one of [CPF_CONTEXT_KEYS].
+#' @param text The value to annotate. `NA` stays `NA`.
+#'
+#' @return Character vector of HTML, the same length as `text`.
+#' @export
+#' @examples
+#' ctx_annotation("coverage-window", ">2010")
+ctx_annotation <- function(key, text) {
+  text_safe <- htmltools::htmlEscape(as.character(text))
+  short <- ctx_short(key)
+  if (!nzchar(short)) {
+    return(text_safe)
+  }
+  # tabindex makes the span reachable by keyboard, and the delegated focusin
+  # handler then shows the tooltip exactly as hover does. The aria-label carries
+  # the same sentence for screen readers, which do not see tooltips.
+  key_safe <- htmltools::htmlEscape(key, attribute = TRUE)
+  short_safe <- htmltools::htmlEscape(short, attribute = TRUE)
+  ifelse(
+    is.na(text_safe),
+    NA_character_,
+    paste0(
+      '<span class="ctx-annotation" data-ctx-key="', key_safe, '" tabindex="0"',
+      ' aria-label="', short_safe, '">',
+      text_safe,
+      "</span>"
     )
   )
 }
