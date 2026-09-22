@@ -91,13 +91,30 @@ function Pandoc(doc)
     entries = entries
   }
 
+  local json = pandoc.json.encode(bundle)
+
+  -- context.json is what CI validates, and what a host that serves sidecar
+  -- files would expose. Posit Connect serves only the rendered document, so it
+  -- is not what the dashboard reads.
   local out = io.open("context.json", "w")
   if out == nil then
     error("context.lua: could not open context.json for writing")
   end
-  out:write(pandoc.json.encode(bundle))
+  out:write(json)
   out:close()
 
-  io.stderr:write("context.lua: wrote context.json with " .. #entries .. " entries\n")
+  -- The dashboard reads this instead: the same bundle embedded in the page
+  -- Connect does serve. Because it is the document, the two can never be
+  -- different versions of the methodology. Escaping "</" keeps a literal
+  -- </script> in the prose from closing the tag early.
+  doc.blocks:insert(pandoc.RawBlock(
+    "html",
+    '<script type="application/json" id="cpf-methodology-context">' ..
+      json:gsub("</", "<\\/") ..
+      "</script>"
+  ))
+
+  io.stderr:write("context.lua: " .. #entries ..
+    " entries -> context.json and embedded in the page\n")
   return doc
 end

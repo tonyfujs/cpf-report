@@ -6,11 +6,17 @@ entries by `key`. Prose may be rewritten at will, but a key that disappears or
 is renamed silently removes help from the dashboard. This check turns that into
 a failed build instead.
 
+Posit Connect serves the rendered document but not sidecar files beside it, so
+the dashboard reads the copy embedded in index.html. When that file is present
+this checks it too, and that the two copies agree — validating context.json
+alone would leave the artifact that is actually consumed unchecked.
+
 Usage: python3 scripts/validate_context.py _site/context.json
 """
 
 import json
 import pathlib
+import re
 import sys
 
 # Keys the dashboard requests. Mirrors CPF_CONTEXT_KEYS in cpf-report/R/methodology.R.
@@ -30,10 +36,44 @@ REQUIRED_KEYS = {
 
 MAX_SHORT_CHARS = 180
 
+EMBED_RE = re.compile(
+    r'<script[^>]*id="cpf-methodology-context"[^>]*>(.*?)</script>', re.S
+)
+
+
+def embedded_bundle(html_path: pathlib.Path, errors: list[str]):
+    """Return the bundle embedded in the rendered page, or None."""
+    match = EMBED_RE.search(html_path.read_text(encoding="utf-8"))
+    if not match:
+        errors.append(
+            f"{html_path.name}: no cpf-methodology-context block "
+            "— did context.lua run?"
+        )
+        return None
+    try:
+        # The filter escapes "</" so that a literal </script> in the prose
+        # cannot close the tag early; undo that before parsing.
+        return json.loads(match.group(1).replace(r"<\/", "</"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"{html_path.name}: embedded bundle is not valid JSON ({exc})")
+        return None
+
 
 def main(path: str) -> int:
     bundle = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     errors: list[str] = []
+
+    # The embedded copy is what the dashboard reads, so it is the one that
+    # must be right; context.json is validated as its stand-in.
+    html_path = pathlib.Path(path).with_name("index.html")
+    if html_path.exists():
+        embedded = embedded_bundle(html_path, errors)
+        if embedded is not None and embedded != bundle:
+            errors.append(
+                "index.html carries a different bundle from context.json"
+            )
+    else:
+        errors.append(f"{html_path} not found — the page the dashboard reads is missing")
 
     if bundle.get("schema_version") != 1:
         errors.append(f"unexpected schema_version: {bundle.get('schema_version')!r}")

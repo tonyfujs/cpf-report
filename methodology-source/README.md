@@ -5,16 +5,23 @@
 > See [Moving this out](#moving-this-out) below.
 
 The single source of truth for how CPF benchmarking scores are calculated. One document,
-two outputs:
+two audiences:
 
-| Output | Who reads it | Where |
+| Audience | Reads | Where |
 |---|---|---|
-| `methodology.html` | people, as a standalone document | Posit Connect |
-| `context.json` | the Planet Diagnostics dashboard, as its in-app help | same deployment |
+| People | the rendered page | Posit Connect |
+| The Planet Diagnostics dashboard | a JSON bundle **embedded in that same page** | the same URL |
 
-Both come out of one `quarto render`, from one file. Editing the prose and pushing to `main`
-updates the published document *and* the dashboard's contextual help, with no possibility of
-the two describing different versions of the methodology.
+Editing the prose and pushing to `main` updates the published document *and* the dashboard's
+contextual help, with no possibility of the two describing different versions of the
+methodology — they are the same file.
+
+> **Why embedded, and not a `context.json` endpoint?** Posit Connect serves a deployed Quarto
+> document but not sidecar files beside it, so a separate `context.json` is unreachable over
+> HTTP. The bundle therefore rides inside `index.html`, in an inert
+> `<script type="application/json" id="cpf-methodology-context">` element that `context.lua`
+> emits. `context.json` is still written, for CI to validate and for any host that does serve
+> sidecars.
 
 ---
 
@@ -22,21 +29,20 @@ the two describing different versions of the methodology.
 
 ```mermaid
 flowchart LR
-    src["methodology.qmd<br/>prose + .context blocks"]
+    src["index.qmd<br/>prose + .context blocks"]
     lua["context.lua<br/>Pandoc filter"]
-    html["_site/*.html"]
-    json["_site/context.json"]
+    html["_site/index.html<br/>page + embedded bundle"]
+    json["_site/context.json<br/>CI validation only"]
     connect[("Posit Connect")]
     app["cpf-report<br/>Shiny dashboard"]
     reader(["Reader"])
 
-    src -->|quarto render| html
-    src --> lua
+    src -->|quarto render| lua
+    lua --> html
     lua --> json
     html --> connect
-    json --> connect
-    connect --> reader
-    connect -->|"GET context.json at app startup"| app
+    connect -->|"the page"| reader
+    connect -->|"same page, read at app startup"| app
 
     classDef src fill:#5DA5DA,stroke:#2d6a9f,color:#fff
     classDef out fill:#BFBD3B,stroke:#8a881f,color:#000
@@ -44,9 +50,10 @@ flowchart LR
     class html,json out
 ```
 
-The dashboard never parses prose. It reads `context.json`, whose bodies are **already-rendered
-HTML**. That is what makes editing the document safe: a rewritten paragraph cannot break the
-app, because the app's contract is the set of `key` values, not the words.
+The dashboard never parses prose. It pulls out one machine-generated `<script>` element and
+reads the JSON inside it, whose bodies are **already-rendered HTML**. That is what makes editing
+the document safe: a rewritten paragraph cannot break the app, because the app's contract is the
+set of `key` values, not the words.
 
 ---
 
@@ -94,7 +101,10 @@ python3 scripts/validate_context.py _site/context.json
 
 `validate_context.py` enforces the contract: every key the dashboard asks for is present, every
 `short` is non-empty and within the length limit, every block has a body and a section anchor.
-CI runs it on pull requests, so a breaking edit fails review rather than production.
+It also checks that `index.html` carries the embedded bundle and that it matches `context.json`
+— the embedded copy is the one the dashboard reads, so checking only the sidecar would leave the
+consumed artifact unverified. CI runs it on pull requests, so a breaking edit fails review
+rather than production.
 
 ---
 
@@ -119,10 +129,13 @@ that the "Read the full methodology" links in the dashboard point at the right p
 
 ## Contract with `cpf-report`
 
-The dashboard reads `${CPF_METHODOLOGY_URL}/context.json` at startup, with the
-`CONNECT_API_KEY` it already holds, and falls back to a snapshot bundled in its own repo if the
-fetch fails. A methodology outage therefore degrades the dashboard's help to a slightly stale
-version; it never takes the dashboard down.
+The dashboard fetches `${CPF_METHODOLOGY_URL}/index.html` at startup, with the
+`CONNECT_API_KEY` it already holds, extracts the embedded bundle, and falls back to a snapshot
+committed in its own repo if any of that fails. A methodology outage therefore degrades the
+dashboard's help to a slightly stale version; it never takes the dashboard down.
+
+The dashboard reads the bundle once per app process, so a methodology change reaches it when
+the Shiny content next restarts on Connect — the same restart rule the pins-to-API seam has.
 
 ```json
 {

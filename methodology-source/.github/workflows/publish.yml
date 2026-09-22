@@ -1,9 +1,9 @@
 name: Publish methodology
 
 # Every push to main re-renders the document and redeploys it to Posit Connect,
-# in place, under the same content item. The render also produces context.json,
-# which ships inside the same deployment — so the standalone document and the
-# dashboard's contextual help are always the same version of the methodology.
+# in place, under the same content item. The render embeds the context bundle
+# in the page itself, so the standalone document and the dashboard's contextual
+# help are always the same version of the methodology.
 
 on:
   push:

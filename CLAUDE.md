@@ -82,7 +82,7 @@ Every request is an `httr2` call carrying `Authorization: Key <CONNECT_API_KEY>`
 | `get_indicators_master()` | `/indicators` | Passed into `app_server()`; reserved |
 | `read_countries_api()` | `/countries` | Populating the country dropdown |
 | `get_income_groups()` | `/income_groups` | Ordering income bars HIC → UMC → LMC → LIC, dropping `INX` |
-| `load_methodology_context()` | `${CPF_METHODOLOGY_URL}/context.json` | Contextual help; falls back to `inst/methodology-context.json` |
+| `load_methodology_context()` | `${CPF_METHODOLOGY_URL}/index.html` | Contextual help, embedded in the page; falls back to `inst/methodology-context.json` |
 
 **Per country selection** — one `/get_data?country=<ISO3>` call supplies *both* income-group and region benchmarks:
 
@@ -117,8 +117,9 @@ The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `ge
 ### Contextual help
 
 Methodology prose lives in a **separate repository** (`cpf-methodology`, seeded from
-`methodology-source/`). Rendering it produces both the standalone document and `context.json`,
-a bundle of `{key, title, anchor, short, html}` entries deployed alongside it.
+`methodology-source/`). Rendering it produces the standalone document with a bundle of
+`{key, title, anchor, short, html}` entries embedded in the page itself — Connect does not serve
+sidecar files beside a deployed Quarto document, so a standalone `context.json` is unreachable.
 `load_methodology_context()` fetches that bundle once at startup and caches it in a process-level
 environment; `methodology_context_tags()` injects it into the page as inert JSON plus a small
 vanilla-JS layer.

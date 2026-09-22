@@ -82,10 +82,76 @@ get_methodology_url <- function(
   sub("/+$", "", url)
 }
 
+#' Build the request for the published methodology document
+#'
+#' Posit Connect serves a deployed Quarto document but not sidecar files next to
+#' it, so `context.json` is not reachable over HTTP. The bundle is instead
+#' embedded in the rendered page by the methodology repository's Pandoc filter,
+#' and this fetches that page.
+#'
+#' @param url Base URL of the published methodology.
+#' @param api_key API key, sent only when non-empty so a publicly readable
+#'   document needs no credentials.
+#' @param auth_scheme `"Key"` or `"Bearer"`.
+#' @param timeout_sec Request timeout in seconds.
+#'
+#' @return An [httr2::request()].
+#' @keywords internal
+methodology_request <- function(url, api_key, auth_scheme, timeout_sec) {
+  req <- httr2::request(url) |>
+    httr2::req_url_path_append("index.html") |>
+    httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
+    httr2::req_timeout(timeout_sec)
+
+  if (nzchar(api_key)) {
+    req <- httr2::req_headers(req, Authorization = paste(auth_scheme, api_key))
+  }
+  req
+}
+
+#' Pull the context bundle out of the published page
+#'
+#' The methodology's Pandoc filter emits exactly one
+#' `<script type="application/json" id="cpf-methodology-context">` element. That
+#' element is machine-generated and validated by the methodology repository's
+#' CI, so matching it is not the same as parsing prose: the surrounding document
+#' can be rewritten freely without affecting this.
+#'
+#' @param html Character, the fetched page.
+#' @return Character, the JSON payload.
+#' @keywords internal
+#' @examples
+#' extract_context_payload(
+#'   "<p>x</p><script id=\"cpf-methodology-context\">{\"a\":1}</script>"
+#' )
+extract_context_payload <- function(html) {
+  tag <- regmatches(
+    html,
+    regexpr(
+      '(?s)<script[^>]*id="cpf-methodology-context"[^>]*>.*?</script>',
+      html,
+      perl = TRUE
+    )
+  )
+  if (!length(tag)) {
+    stop(
+      "no cpf-methodology-context block in the published page; ",
+      "is the methodology deployed from a render that ran context.lua?",
+      call. = FALSE
+    )
+  }
+  json <- sub("(?s)^<script[^>]*>", "", tag, perl = TRUE)
+  json <- sub("(?s)</script>$", "", json, perl = TRUE)
+  # Undo the escaping the filter applies so that a literal </script> in the
+  # prose cannot close the tag early.
+  gsub("<\\\\/", "</", json, perl = TRUE)
+}
+
 #' Load the methodology context bundle
 #'
-#' Called once at startup. Fetches the published bundle, falling back to the
-#' snapshot committed in this repository when the fetch fails for any reason.
+#' Called once at startup. Fetches the published document and reads the bundle
+#' embedded in it, falling back to the snapshot committed in this repository
+#' when that fails for any reason.
 #'
 #' @param url Base URL of the published methodology. See [get_methodology_url()].
 #' @param api_key API key (defaults to the `CONNECT_API_KEY` env var).
@@ -112,22 +178,14 @@ load_methodology_context <- function(
 
   bundle <- tryCatch(
     {
-      req <- httr2::request(url) |>
-        httr2::req_url_path_append("context.json") |>
-        httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
-        httr2::req_timeout(timeout_sec) |>
+      req <- methodology_request(url, api_key, auth_scheme, timeout_sec) |>
         httr2::req_retry(max_tries = 2)
-
-      if (nzchar(api_key)) {
-        req <- httr2::req_headers(
-          req,
-          Authorization = paste(auth_scheme, api_key)
-        )
-      }
 
       message("[CPF methodology] Fetching context bundle -> ", req$url)
       parsed <- httr2::req_perform(req) |>
-        httr2::resp_body_json(simplifyVector = FALSE)
+        httr2::resp_body_string() |>
+        extract_context_payload() |>
+        jsonlite::fromJSON(simplifyVector = FALSE)
       parsed$source <- "remote"
       parsed
     },
@@ -308,7 +366,7 @@ ctx_doc_link <- function(text = "Read the full methodology →") {
   }
   shiny::tags$a(
     class = "ctx-doc-link",
-    href = paste0(sub("/+$", "", url), "/methodology.html"),
+    href = paste0(sub("/+$", "", url), "/"),
     target = "_blank",
     rel = "noopener",
     text
@@ -367,14 +425,20 @@ refresh_methodology_snapshot <- function(
   url = get_methodology_url(),
   path = file.path("inst", "methodology-context.json")
 ) {
-  req <- httr2::request(url) |>
-    httr2::req_url_path_append("context.json") |>
-    httr2::req_headers(
-      Authorization = paste("Key", Sys.getenv("CONNECT_API_KEY"))
-    ) |>
-    httr2::req_timeout(20)
+  json <- methodology_request(
+    url,
+    Sys.getenv("CONNECT_API_KEY"),
+    "Key",
+    timeout_sec = 20
+  ) |>
+    httr2::req_perform() |>
+    httr2::resp_body_string() |>
+    extract_context_payload()
 
-  json <- httr2::resp_body_string(httr2::req_perform(req))
+  # Parse before writing: a page that fetched but carries a malformed bundle
+  # must not overwrite a good snapshot.
+  jsonlite::fromJSON(json, simplifyVector = FALSE)
+
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
   writeLines(json, path)
   message("[CPF methodology] Snapshot written to ", path)

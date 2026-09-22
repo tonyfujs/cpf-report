@@ -333,7 +333,7 @@ CTX_JS <- r"(
     // markup on purpose. Everything else interpolated here is escaped, because
     // only the body is meant to carry formatting.
     var href = DATA.docUrl
-      ? DATA.docUrl.replace(/\/+$/, "") + "/methodology.html" +
+      ? DATA.docUrl.replace(/\/+$/, "") + "/" +
         (entry.anchor ? "#" + entry.anchor : "")
       : null;
 

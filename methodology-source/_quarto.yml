@@ -1,19 +1,15 @@
 project:
   type: website
   output-dir: _site
-  # context.lua writes context.json to the project root during render; copy it
-  # into the site so the published document and the machine-readable bundle are
-  # deployed together and can never drift apart.
+  # Connect serves the rendered document, not sidecar files, so the bundle the
+  # dashboard reads is embedded in index.html by context.lua. This copy is kept
+  # for CI to validate and for any host that does serve sidecars.
   post-render:
     - cp context.json _site/context.json
 
 website:
   title: "CPF Benchmarking Methodology"
   site-url: "https://datanalytics-int.worldbank.org/cpf-methodology"
-  navbar:
-    left:
-      - href: methodology.qmd
-        text: Methodology
 
 format:
   html:

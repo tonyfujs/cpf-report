@@ -75,8 +75,8 @@ flowchart LR
     sync["cpf-data360-sync<br/>scheduled Quarto job"]
     pins[("Connect pins board<br/>3 pins")]
     api["cpf-api<br/>FastAPI"]
-    meth["cpf-methodology<br/>methodology.qmd"]
-    doc[("Connect static doc<br/>+ context.json")]
+    meth["cpf-methodology<br/>index.qmd"]
+    doc[("Connect static doc<br/>bundle embedded in the page")]
     rep["cpf-report<br/>R / Shiny app"]
     user(["Browser"])
 
@@ -87,7 +87,7 @@ flowchart LR
     pins -->|"read ONCE at API startup"| api
     api -->|"HTTPS + Authorization: Key"| rep
     meth -->|"quarto render, on push to main"| doc
-    doc -->|"context.json, read at app startup"| rep
+    doc -->|"page read at app startup"| rep
     doc -->|"standalone document"| user
     rep --> user
 
@@ -107,7 +107,7 @@ Concretely, the five external addresses in that picture are:
 | Observations | `https://data360api.worldbank.org/data360/data` | `cpf-data360-sync/cpf_sync/data360_client.py:28` |
 | Country reference | `https://fmr.worldbank.org/FMR/ws/public/sdmxapi/rest` | `cpf-data360-sync/cpf_sync/reference_client.py:17` |
 | CPF API (prod / dev) | `https://datanalytics-int.worldbank.org/cpf-api` / `…/dev-cpf-api` | `R/utils.R:56-63` |
-| Methodology context bundle | `https://datanalytics-int.worldbank.org/cpf-methodology/context.json` | `R/methodology.R` (`get_methodology_url()`) |
+| Methodology document (carries the context bundle) | `https://datanalytics-int.worldbank.org/cpf-methodology/index.html` | `R/methodology.R` (`get_methodology_url()`) |
 
 ### Runtime request path
 
@@ -176,8 +176,14 @@ In summary: `cpf_observations` (parquet, tidy observations), `cpf_country_refere
 | `GET /indicators` | `R/utils.R:328` | indicator master list |
 
 **4. The methodology context bundle.** `cpf-methodology` renders one Quarto document into two
-artifacts deployed together: the standalone HTML people read, and `context.json`, which the app
-fetches once at startup to build its in-app help.
+audiences from one render: the page people read, and a JSON bundle **embedded in that same
+page**, which the app fetches once at startup to build its in-app help.
+
+Connect serves a deployed Quarto document but not sidecar files beside it, so a standalone
+`context.json` is unreachable over HTTP. The bundle instead rides inside `index.html` in an
+inert `<script type="application/json" id="cpf-methodology-context">` element, which the app
+extracts. That element is machine-generated and CI-validated, so matching it is not parsing
+prose. `context.json` is still produced, for CI and for any host that does serve sidecars.
 
 The contract is a **set of keys**, not prose. `R/methodology.R` lists the keys the UI asks for in
 `CPF_CONTEXT_KEYS`; the methodology repository mirrors that list in
@@ -259,7 +265,7 @@ things**: pins authentication in `cpf-api` and `cpf-data360-sync`, HTTP authenti
 |---|---|---|
 | `CONNECT_API_KEY` | *required* | sent as `Authorization: Key <…>` on every API call |
 | `CPF_USE_DEV_API` | `FALSE` | `true` / `1` / `yes` → dev endpoint; anything else → prod |
-| `CPF_METHODOLOGY_URL` | `…/cpf-methodology` | base URL of the published methodology; `context.json` is fetched from it at startup |
+| `CPF_METHODOLOGY_URL` | `…/cpf-methodology` | base URL of the published methodology; its `index.html` is fetched at startup for the context bundle |
 
 **`cpf-methodology`** stores its credentials as GitHub Actions secrets rather than runtime
 variables: `CONNECT_SERVER`, `CONNECT_API_KEY` and `CONNECT_APP_ID`, plus the repository
