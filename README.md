@@ -39,17 +39,24 @@ in-repo pitfalls.
 
 ## System architecture
 
-### The four repositories
+### The five repositories
 
 | Repository | Role | Stack | Deployed as |
 |---|---|---|---|
 | [`cpf-indicator-selection`](https://github.com/WB-DECIS/cpf-indicator-selection) | Declares **which** indicators exist and their metadata | one YAML file | nothing — read straight from `main` over HTTPS |
 | [`cpf-data360-sync`](https://github.com/WB-DECIS/cpf-data360-sync) | Fetches the observations and publishes them as pins | Python + Quarto | scheduled Quarto job on Posit Connect |
 | [`cpf-api`](https://github.com/WB-DECIS/cpf-api) | Benchmarking maths over the pinned data | Python / FastAPI | FastAPI service on Posit Connect |
+| `cpf-methodology` | Documents **what the maths means**, for readers and for the app | Quarto | static document on Posit Connect |
 | **`cpf-report`** (this repo) | The app people actually look at | R / Shiny | Shiny app on Posit Connect |
 
 They share **no code at runtime**. Each seam is a data contract, and nothing in CI checks
-that the two sides of a seam still agree — which is why they are written down below.
+that the two sides of a seam still agree — which is why they are written down below. The one
+exception is `cpf-methodology`, whose build validates its own side of the contract before
+publishing.
+
+`cpf-methodology` does not exist yet: it is seeded in this repository under
+`methodology-source/`, to be lifted into `WB-DECIS/cpf-methodology`. Its README carries the
+authoring rules and the `git subtree split` command that moves it.
 
 ### The chain at a glance
 
@@ -68,6 +75,8 @@ flowchart LR
     sync["cpf-data360-sync<br/>scheduled Quarto job"]
     pins[("Connect pins board<br/>3 pins")]
     api["cpf-api<br/>FastAPI"]
+    meth["cpf-methodology<br/>methodology.qmd"]
+    doc[("Connect static doc<br/>+ context.json")]
     rep["cpf-report<br/>R / Shiny app"]
     user(["Browser"])
 
@@ -77,17 +86,20 @@ flowchart LR
     sync -->|"writes on every render"| pins
     pins -->|"read ONCE at API startup"| api
     api -->|"HTTPS + Authorization: Key"| rep
+    meth -->|"quarto render, on push to main"| doc
+    doc -->|"context.json, read at app startup"| rep
+    doc -->|"standalone document"| user
     rep --> user
 
     classDef repo fill:#5DA5DA,stroke:#2d6a9f,color:#fff
     classDef store fill:#BFBD3B,stroke:#8a881f,color:#000
     classDef extsrc fill:#eeeeee,stroke:#999999,color:#000
-    class sel,sync,api,rep repo
-    class pins store
+    class sel,sync,api,rep,meth repo
+    class pins,doc store
     class d360,fmr extsrc
 ```
 
-Concretely, the four external addresses in that picture are:
+Concretely, the five external addresses in that picture are:
 
 | What | Where | Defined in |
 |---|---|---|
@@ -95,6 +107,7 @@ Concretely, the four external addresses in that picture are:
 | Observations | `https://data360api.worldbank.org/data360/data` | `cpf-data360-sync/cpf_sync/data360_client.py:28` |
 | Country reference | `https://fmr.worldbank.org/FMR/ws/public/sdmxapi/rest` | `cpf-data360-sync/cpf_sync/reference_client.py:17` |
 | CPF API (prod / dev) | `https://datanalytics-int.worldbank.org/cpf-api` / `…/dev-cpf-api` | `R/utils.R:56-63` |
+| Methodology context bundle | `https://datanalytics-int.worldbank.org/cpf-methodology/context.json` | `R/methodology.R` (`get_methodology_url()`) |
 
 ### Runtime request path
 
@@ -162,6 +175,26 @@ In summary: `cpf_observations` (parquet, tidy observations), `cpf_country_refere
 | `GET /income_groups` | `R/utils.R:154` | ordering income bars HIC → UMC → LMC → LIC |
 | `GET /indicators` | `R/utils.R:328` | indicator master list |
 
+**4. The methodology context bundle.** `cpf-methodology` renders one Quarto document into two
+artifacts deployed together: the standalone HTML people read, and `context.json`, which the app
+fetches once at startup to build its in-app help.
+
+The contract is a **set of keys**, not prose. `R/methodology.R` lists the keys the UI asks for in
+`CPF_CONTEXT_KEYS`; the methodology repository mirrors that list in
+`scripts/validate_context.py` and fails its own build if one goes missing. Rewriting a paragraph
+is therefore always safe; renaming or deleting a key is a breaking change, and retiring one means
+removing its use here first.
+
+```json
+{ "schema_version": 1, "doc_url": "…", "entries": [
+  { "key": "score", "title": "2. World percentile rank", "anchor": "sec-percentile-rank",
+    "short": "One sentence, shown on hover.", "html": "<p>Rendered body, shown on click.</p>" } ] }
+```
+
+This is the one seam that degrades rather than breaks: if the fetch fails, the app falls back to
+the snapshot committed at `inst/methodology-context.json`, warns, and starts normally. The cost
+of an outage is slightly stale help text, not a dead dashboard.
+
 ### Change propagation — what to re-run when
 
 ```mermaid
@@ -187,6 +220,8 @@ Red boxes are **manual** — nothing triggers them for you.
 | Change a benchmarking formula | `cpf-api` | redeploy the API | no |
 | Change a colour, plot or layout | `cpf-report` | redeploy the app | no |
 | Change a pin column | `cpf-data360-sync` **and** `cpf-api` together | both redeployed | no — this seam has no test across repos |
+| Edit methodology prose | `cpf-methodology` | push to `main` → redeploy → app reload | yes, via GitHub Actions |
+| Rename or retire a context key | `cpf-report` **then** `cpf-methodology` | app redeployed, then the doc | no — CI fails the doc build if done in the wrong order |
 
 ### Environment variables, by repository
 
@@ -224,6 +259,11 @@ things**: pins authentication in `cpf-api` and `cpf-data360-sync`, HTTP authenti
 |---|---|---|
 | `CONNECT_API_KEY` | *required* | sent as `Authorization: Key <…>` on every API call |
 | `CPF_USE_DEV_API` | `FALSE` | `true` / `1` / `yes` → dev endpoint; anything else → prod |
+| `CPF_METHODOLOGY_URL` | `…/cpf-methodology` | base URL of the published methodology; `context.json` is fetched from it at startup |
+
+**`cpf-methodology`** stores its credentials as GitHub Actions secrets rather than runtime
+variables: `CONNECT_SERVER`, `CONNECT_API_KEY` and `CONNECT_APP_ID`, plus the repository
+variable `CPF_METHODOLOGY_DOC_URL`.
 
 ### Known sharp edges
 

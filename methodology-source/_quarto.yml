@@ -1,0 +1,25 @@
+project:
+  type: website
+  output-dir: _site
+  # context.lua writes context.json to the project root during render; copy it
+  # into the site so the published document and the machine-readable bundle are
+  # deployed together and can never drift apart.
+  post-render:
+    - cp context.json _site/context.json
+
+website:
+  title: "CPF Benchmarking Methodology"
+  site-url: "https://datanalytics-int.worldbank.org/cpf-methodology"
+  navbar:
+    left:
+      - href: methodology.qmd
+        text: Methodology
+
+format:
+  html:
+    filters:
+      - context.lua
+    toc: true
+    toc-depth: 2
+    anchor-sections: true
+    section-divs: true

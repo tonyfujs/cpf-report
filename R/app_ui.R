@@ -275,12 +275,16 @@ app_ui <- function(request) {
           border: 1px solid rgba(0, 0, 0, 0.1);
         }
       "
-      ))
+      )),
+      # Contextual-help layer: the methodology bundle plus its CSS/JS
+      methodology_context_tags()
     ),
     # Enhanced title panel using custom header
     shiny::div(
       class = "page-header",
-      shiny::h1("Planet Diagnostics - World Bank"),
+      shiny::h1(
+        ctx_info("overview", label = "Planet Diagnostics - World Bank")
+      ),
     ),
     shiny::sidebarLayout(
       shiny::sidebarPanel(
@@ -320,7 +324,9 @@ app_ui <- function(request) {
             style = "width: 100%;"
           )
         ),
-        # Description section for Subcategory Aggregates tab
+        # Description section for Subcategory Aggregates tab.
+        # The prose orients the reader to this view; the term list below it
+        # carries the methodology, sourced from the published bundle.
         shiny::conditionalPanel(
           condition = "input.tabs == 'tab_2x2'",
           shiny::hr(),
@@ -331,7 +337,24 @@ app_ui <- function(request) {
           shiny::div(
             class = "help-text",
             "The bars show scores for each Planet sector for the selected country, its regional group, and income groups. A higher score indicates better performance and shows how the selected country compares with these groups. The scores are calculated using a set of indicators for each sector."
-          )
+          ),
+          ctx_term_list(
+            keys = c(
+              "score",
+              "sector-average",
+              "income-group-benchmark",
+              "region-benchmark",
+              "peer-comparison"
+            ),
+            labels = c(
+              "What a score means",
+              "How a sector bar is built",
+              "The income-group bar",
+              "The region bar",
+              "Reading against peers"
+            )
+          ),
+          ctx_doc_link()
         ),
         # Description section for Indicators tab
         shiny::conditionalPanel(
@@ -343,8 +366,25 @@ app_ui <- function(request) {
           ),
           shiny::div(
             class = "help-text",
-            "The bars show scores for each indicator for the selected country, its regional group, and income groups. A higher score indicates better performance and shows how the selected country compares with these groups. For indicators that represent harmful outcomes, the bar values are reversed so that a higher score still reflects better performance."
-          )
+            "The bars show scores for each indicator for the selected country, its regional group, and income groups. Bar length is the score, so a longer bar is better performance. Indicators where a lower value is better are drawn downwards to set them apart — a long downward bar is still a good result."
+          ),
+          ctx_term_list(
+            keys = c(
+              "score",
+              "direction",
+              "reference-year",
+              "coverage-window",
+              "data-availability"
+            ),
+            labels = c(
+              "What a score means",
+              "Why some bars point down",
+              "Which year is compared",
+              "Rows marked >2010",
+              "Missing indicators"
+            )
+          ),
+          ctx_doc_link()
         )
       ),
       shiny::mainPanel(
@@ -429,7 +469,10 @@ app_ui <- function(request) {
       class = "data-drawer",
       shiny::div(
         class = "drawer-header",
-        shiny::h4("Indicator Values", style = "margin: 0;"),
+        shiny::h4(
+          style = "margin: 0;",
+          ctx_info("reference-year", label = "Indicator Values")
+        ),
         shiny::actionButton(
           inputId = "close_data_drawer",
           label = "×",
