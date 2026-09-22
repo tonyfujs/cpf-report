@@ -49,12 +49,14 @@ whether it points up or down, and a short bar is weak whether it points up or do
 For each indicator, the country's value is placed within the distribution of all countries with
 available data. For indicators where higher values indicate better performance the percentile
 rank is taken directly; for indicators where lower values indicate better performance it is
-taken as one minus the percentile rank. This ensures a higher percentile rank consistently
-indicates better performance across all indicators.
+taken as one minus the percentile rank. After this step a larger score always means better
+performance, whatever the indicator measures.
 
-The rank runs from 0 to 1 (shown as 0 to 100 on the indicator chart). A score near 100 means the
+The score runs from 0 to 1, shown on the indicator chart as 0 to 100. A score near 100 means the
 country sits near the top of the world distribution for that indicator; a score near 0 means it
-sits near the bottom; around 50 means around the middle.
+sits near the bottom; around 50 means around the middle. On that chart the score is the
+**length** of the bar: bars for indicators where a lower value is better carry a minus sign and
+point downwards, which marks the kind of indicator rather than a poor result.
 
 Because the score is percentile-based it should be read as a measure of relative position rather
 than of absolute performance. A high score does not by itself mean a country has reached a
@@ -130,9 +132,14 @@ Open a sector to see the individual indicator scores it is built from.
 :::
 
 The benchmarking score is the country's percentile rank after accounting for the direction of
-the indicator: a standardised measure of relative position where higher always means better. It
-is computed over the countries that have data for that indicator, and it ranges from 0 to 1
-subject to the observed data distribution.
+the indicator: a standardised measure of relative position where a larger score always means
+better. It is computed over the countries that have data for that indicator, and it ranges from
+0 to 1 subject to the observed data distribution.
+
+The score measures strength only. Where it is rendered, the sign is a separate piece of
+information: the sector view draws every bar upwards, while the indicator chart signs
+lower-is-better indicators negative so the two kinds can be told apart (see
+[direction of the indicator](#sec-direction)).
 
 ## 6. Data availability and limitations {#sec-data-availability}
 

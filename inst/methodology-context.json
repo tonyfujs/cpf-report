@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-09-22T09:04:26Z",
+  "generated_at": "2026-09-22T09:21:57Z",
   "source_commit": "bootstrap",
   "doc_url": "https://datanalytics-int.worldbank.org/cpf-methodology",
   "entries": [
@@ -23,7 +23,7 @@
       "title": "2. World percentile rank",
       "anchor": "sec-percentile-rank",
       "short": "A country's position in the worldwide distribution of countries that have data for the indicator, from 0 (weakest) to 100 (strongest).",
-      "html": "<p>For each indicator, the country's value is placed within the distribution of all countries with available data. For indicators where higher values indicate better performance the percentile rank is taken directly; for indicators where lower values indicate better performance it is taken as one minus the percentile rank. This ensures a higher percentile rank consistently indicates better performance across all indicators.</p>\n<p>The rank runs from 0 to 1 (shown as 0 to 100 on the indicator chart). A score near 100 means the country sits near the top of the world distribution for that indicator; a score near 0 means it sits near the bottom; around 50 means around the middle.</p>\n<p>Because the score is percentile-based it should be read as a measure of relative position rather than of absolute performance. A high score does not by itself mean a country has reached a policy target or an objectively good outcome — only that most other countries with data are further from it.</p>\n"
+      "html": "<p>For each indicator, the country's value is placed within the distribution of all countries with available data. For indicators where higher values indicate better performance the percentile rank is taken directly; for indicators where lower values indicate better performance it is taken as one minus the percentile rank. After this step a larger score always means better performance, whatever the indicator measures.</p>\n<p>The score runs from 0 to 1, shown on the indicator chart as 0 to 100. A score near 100 means the country sits near the top of the world distribution for that indicator; a score near 0 means it sits near the bottom; around 50 means around the middle. On that chart the score is the <strong>length</strong> of the bar: bars for indicators where a lower value is better carry a minus sign and point downwards, which marks the kind of indicator rather than a poor result.</p>\n<p>Because the score is percentile-based it should be read as a measure of relative position rather than of absolute performance. A high score does not by itself mean a country has reached a policy target or an objectively good outcome — only that most other countries with data are further from it.</p>\n"
     },
     {
       "key": "income-group-benchmark",
