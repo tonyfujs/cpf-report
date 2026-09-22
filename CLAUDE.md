@@ -145,6 +145,11 @@ degrades to a missing marker.
 value, which is what hovering a bar is for. The contextual layer attaches only to explicit
 affordances.
 
+Popover bodies are rebuilt client-side from an allowlist (`SAFE_TAGS` in
+`R/methodology_assets.R`: paragraphs, emphasis, inline code, links, lists) before they are
+shown; the methodology repo's `validate_context.py` enforces the same list at build time. Keep
+the two identical.
+
 ---
 
 ## Core Functions

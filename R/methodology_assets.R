@@ -322,6 +322,55 @@ CTX_JS <- r"(
     tooltipEl.classList.remove("visible");
   }
 
+  // Popover bodies come from the methodology repository, which is internal and
+  // CI-validated, but Pandoc passes raw HTML through, so the page must not trust
+  // them blindly. Each body is rebuilt from this allowlist: the elements prose
+  // legitimately uses survive, any other element is unwrapped to its text, and
+  // script-bearing elements are dropped outright. No attribute survives except
+  // an http(s) href on a link. validate_context.py in the methodology repository
+  // enforces the same list at build time; keep the two identical.
+  var SAFE_TAGS = { P: 1, STRONG: 1, EM: 1, B: 1, I: 1, CODE: 1, A: 1, UL: 1, OL: 1, LI: 1, BR: 1 };
+  var DROP_TAGS = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, TEMPLATE: 1, SVG: 1, MATH: 1 };
+
+  function sanitize(html) {
+    // DOMParser builds an inert document: nothing in it runs or loads.
+    var src = new DOMParser().parseFromString(String(html || ""), "text/html").body;
+    var out = document.createDocumentFragment();
+    copyChildren(src, out);
+    return out;
+  }
+
+  function copyChildren(src, dst) {
+    for (var node = src.firstChild; node; node = node.nextSibling) {
+      if (node.nodeType === 3) {
+        dst.appendChild(document.createTextNode(node.nodeValue));
+        continue;
+      }
+      if (node.nodeType !== 1) {
+        continue;
+      }
+      var tag = node.tagName.toUpperCase();
+      if (DROP_TAGS[tag]) {
+        continue;
+      }
+      if (!SAFE_TAGS[tag]) {
+        copyChildren(node, dst);
+        continue;
+      }
+      var el = document.createElement(tag.toLowerCase());
+      if (tag === "A") {
+        var target = node.getAttribute("href") || "";
+        if (/^https?:\/\//i.test(target)) {
+          el.setAttribute("href", target);
+          el.setAttribute("target", "_blank");
+          el.setAttribute("rel", "noopener");
+        }
+      }
+      copyChildren(node, el);
+      dst.appendChild(el);
+    }
+  }
+
   function openPopover(anchor) {
     var entry = entryFor(anchor);
     if (!entry) {
@@ -329,24 +378,33 @@ CTX_JS <- r"(
     }
     hideTooltip();
 
-    // entry.html is Pandoc output from the methodology repository, inserted as
-    // markup on purpose. Everything else interpolated here is escaped, because
-    // only the body is meant to carry formatting.
     var href = DATA.docUrl
       ? DATA.docUrl.replace(/\/+$/, "") + "/" +
         (entry.anchor ? "#" + entry.anchor : "")
       : null;
 
+    // Header and link are built from escaped strings; the body goes through
+    // sanitize() and is appended as DOM, never as markup.
     popoverEl.innerHTML =
       '<div class="ctx-popover-header">' +
       '<h3 class="ctx-popover-title">' + escapeHtml(entry.title || "") + "</h3>" +
       '<button type="button" class="ctx-popover-close" aria-label="Close">&times;</button>' +
-      "</div>" +
-      '<div class="ctx-popover-body">' + (entry.html || "") + "</div>" +
-      (href
-        ? '<a class="ctx-popover-link" href="' + escapeHtml(href) +
-          '" target="_blank" rel="noopener">Read the full methodology &rarr;</a>'
-        : "");
+      "</div>";
+
+    var body = document.createElement("div");
+    body.className = "ctx-popover-body";
+    body.appendChild(sanitize(entry.html));
+    popoverEl.appendChild(body);
+
+    if (href && /^https?:\/\//i.test(href)) {
+      var link = document.createElement("a");
+      link.className = "ctx-popover-link";
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "Read the full methodology \u2192";
+      popoverEl.appendChild(link);
+    }
 
     popoverEl.setAttribute("aria-label", entry.title || "Methodology note");
     popoverEl.hidden = false;

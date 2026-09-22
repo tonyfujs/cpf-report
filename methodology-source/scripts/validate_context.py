@@ -18,6 +18,7 @@ import json
 import pathlib
 import re
 import sys
+from html.parser import HTMLParser
 
 # Keys the dashboard requests. Mirrors CPF_CONTEXT_KEYS in cpf-report/R/methodology.R.
 # Adding a key here before the app uses it is safe; removing one is a breaking change.
@@ -35,6 +36,37 @@ REQUIRED_KEYS = {
 }
 
 MAX_SHORT_CHARS = 180
+
+# Elements a body may use. Mirrors SAFE_TAGS in cpf-report/R/methodology_assets.R,
+# where the dashboard rebuilds each body from this list before showing it.
+# Failing here means an author finds out in CI, not by seeing their table or
+# image silently vanish in the dashboard.
+ALLOWED_TAGS = {"p", "strong", "em", "b", "i", "code", "a", "ul", "ol", "li", "br"}
+ALLOWED_ATTRS = {"a": {"href"}}
+
+
+class BodyChecker(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.problems: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in ALLOWED_TAGS:
+            self.problems.append(f"<{tag}> is not allowed in a context body")
+            return
+        for name, value in attrs:
+            if name not in ALLOWED_ATTRS.get(tag, set()):
+                self.problems.append(f"<{tag} {name}=...> attribute is not allowed")
+            elif tag == "a" and not re.match(r"^https?://", value or "", re.I):
+                self.problems.append(f"<a href={value!r}> must be an absolute http(s) URL")
+
+    handle_startendtag = handle_starttag
+
+
+def body_problems(html: str) -> list[str]:
+    checker = BodyChecker()
+    checker.feed(html)
+    return checker.problems
 
 EMBED_RE = re.compile(
     r'<script[^>]*id="cpf-methodology-context"[^>]*>(.*?)</script>', re.S
@@ -100,6 +132,8 @@ def main(path: str) -> int:
             )
         if not (entry.get("html") or "").strip():
             errors.append(f"{key!r}: empty body")
+        for problem in body_problems(entry.get("html") or ""):
+            errors.append(f"{key!r}: {problem}")
         if not (entry.get("anchor") or "").strip():
             errors.append(f"{key!r}: no section anchor — is the block under a heading?")
 

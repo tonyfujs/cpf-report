@@ -9,8 +9,9 @@ ctx_term_list(keys, labels = NULL, title = "Understanding this chart")
 \arguments{
 \item{keys}{Character vector of keys, in the order to display.}
 
-\item{labels}{Optional display labels, defaulting to each entry's section
-title with any leading section number stripped.}
+\item{labels}{Optional display labels, one per key, defaulting to each
+entry's section title with any leading section number stripped. A key
+absent from the bundle is dropped together with its label.}
 
 \item{title}{Heading shown above the list.}
 }

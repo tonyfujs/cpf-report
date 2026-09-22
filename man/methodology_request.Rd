@@ -9,8 +9,9 @@ methodology_request(url, api_key, auth_scheme, timeout_sec)
 \arguments{
 \item{url}{Base URL of the published methodology.}
 
-\item{api_key}{API key, sent only when non-empty so a publicly readable
-document needs no credentials.}
+\item{api_key}{API key, sent only when non-empty, and only over https: a
+non-https \code{url} with a key is refused rather than leaking the credential.
+A publicly readable document needs no key at all.}
 
 \item{auth_scheme}{\code{"Key"} or \code{"Bearer"}.}
 

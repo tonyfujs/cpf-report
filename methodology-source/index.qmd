@@ -8,7 +8,6 @@ toc-depth: 2
 format:
   html:
     theme: cosmo
-    css: styles.css
     anchor-sections: true
     section-divs: true
 ---

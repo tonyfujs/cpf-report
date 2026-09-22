@@ -88,6 +88,10 @@ Title and deep link are inherited from the enclosing heading — never repeat th
 3. **The body should answer "why is this element showing me this?"**, not restate the heading.
 4. **Adding a key is free; removing one breaks the dashboard.** To retire a key, remove its use
    in `cpf-report` first, then remove it here.
+5. **Bodies are plain prose.** Paragraphs, bold and italics, inline code, links and lists — that
+   is the whole allowlist. `validate_context.py` rejects anything else at build time, and the
+   dashboard rebuilds each body from the same list before showing it, so raw HTML, images,
+   tables and headings inside a `.context` block never reach a reader either way.
 
 ---
 

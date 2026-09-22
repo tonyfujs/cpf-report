@@ -91,14 +91,26 @@ get_methodology_url <- function(
 #' and this fetches that page.
 #'
 #' @param url Base URL of the published methodology.
-#' @param api_key API key, sent only when non-empty so a publicly readable
-#'   document needs no credentials.
+#' @param api_key API key, sent only when non-empty, and only over https: a
+#'   non-https `url` with a key is refused rather than leaking the credential.
+#'   A publicly readable document needs no key at all.
 #' @param auth_scheme `"Key"` or `"Bearer"`.
 #' @param timeout_sec Request timeout in seconds.
 #'
 #' @return An [httr2::request()].
 #' @keywords internal
 methodology_request <- function(url, api_key, auth_scheme, timeout_sec) {
+  # The URL is configurable and the key is the Connect credential: a mistyped
+  # http:// address must not receive it in the clear. Without a key, plain http
+  # is fine (local preview, a public document).
+  if (nzchar(api_key) && !grepl("^https://", url, ignore.case = TRUE)) {
+    stop(
+      "refusing to send CONNECT_API_KEY over a non-https URL: ", url,
+      " (set CPF_METHODOLOGY_URL to an https:// address)",
+      call. = FALSE
+    )
+  }
+
   req <- httr2::request(url) |>
     httr2::req_url_path_append("index.html") |>
     httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
@@ -217,14 +229,14 @@ load_methodology_context <- function(
     }
   }
 
-  entries <- bundle$entries %||% list()
+  entries <- if (is.null(bundle$entries)) list() else bundle$entries
   names(entries) <- vapply(
     entries,
-    function(e) as.character(e$key %||% ""),
+    function(e) if (is.null(e$key)) "" else as.character(e$key),
     character(1)
   )
 
-  if (!nzchar(bundle$doc_url %||% "")) {
+  if (is.null(bundle$doc_url) || !nzchar(bundle$doc_url)) {
     bundle$doc_url <- url
   }
 
@@ -254,8 +266,11 @@ load_methodology_context <- function(
 #'   if it was never called.
 #' @keywords internal
 methodology_bundle <- function() {
-  .cpf_methodology$bundle %||%
+  if (is.null(.cpf_methodology$bundle)) {
     list(entries = list(), doc_url = get_methodology_url(), source = "none")
+  } else {
+    .cpf_methodology$bundle
+  }
 }
 
 #' One-sentence context text for a key
@@ -267,7 +282,7 @@ methodology_bundle <- function() {
 #' ctx_short("score")
 ctx_short <- function(key) {
   entry <- methodology_bundle()$entries[[key]]
-  as.character(entry$short %||% "")
+  if (is.null(entry$short)) "" else as.character(entry$short)
 }
 
 #' Info marker linked to a methodology context entry
@@ -354,8 +369,9 @@ ctx_annotation <- function(key, text) {
 #' it, help attached only to chart elements is invisible until stumbled upon.
 #'
 #' @param keys Character vector of keys, in the order to display.
-#' @param labels Optional display labels, defaulting to each entry's section
-#'   title with any leading section number stripped.
+#' @param labels Optional display labels, one per key, defaulting to each
+#'   entry's section title with any leading section number stripped. A key
+#'   absent from the bundle is dropped together with its label.
 #' @param title Heading shown above the list.
 #'
 #' @return A [shiny::tagList()], or an empty one when no key resolves.
@@ -368,7 +384,16 @@ ctx_term_list <- function(
   title = "Understanding this chart"
 ) {
   entries <- methodology_bundle()$entries
-  keys <- keys[vapply(keys, function(k) !is.null(entries[[k]]), logical(1))]
+  # One mask for both vectors: dropping an absent key without dropping its
+  # label would shift every later label onto the wrong marker.
+  keep <- vapply(keys, function(k) !is.null(entries[[k]]), logical(1))
+  if (!is.null(labels)) {
+    if (length(labels) != length(keys)) {
+      stop("`labels` must have one entry per key", call. = FALSE)
+    }
+    labels <- labels[keep]
+  }
+  keys <- keys[keep]
   if (!length(keys)) {
     return(shiny::tagList())
   }
@@ -376,7 +401,10 @@ ctx_term_list <- function(
   if (is.null(labels)) {
     labels <- vapply(
       keys,
-      function(k) sub("^\\d+\\.\\s*", "", as.character(entries[[k]]$title %||% k)),
+      function(k) {
+        title <- entries[[k]]$title
+        sub("^\\d+\\.\\s*", "", if (is.null(title)) k else as.character(title))
+      },
       character(1)
     )
   }
@@ -403,7 +431,7 @@ ctx_term_list <- function(
 #' ctx_doc_link()
 ctx_doc_link <- function(text = "Read the full methodology →") {
   url <- methodology_bundle()$doc_url
-  if (!nzchar(url %||% "")) {
+  if (is.null(url) || !nzchar(url)) {
     return(NULL)
   }
   shiny::tags$a(
