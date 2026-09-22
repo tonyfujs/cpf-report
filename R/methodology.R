@@ -11,7 +11,8 @@
 #'
 #' Resolution order at startup:
 #'   1. `${CPF_METHODOLOGY_URL}/index.html` over HTTPS, reading the bundle
-#'      embedded in the page (Connect does not serve sidecar files).
+#'      embedded in the page (Connect does not serve sidecar files). A bundle
+#'      that fetches but fails validation counts as a failed fetch.
 #'   2. The snapshot bundled at `inst/methodology-context.json`.
 #'
 #' A methodology outage therefore degrades the help to a slightly stale version.
@@ -160,11 +161,65 @@ extract_context_payload <- function(html) {
   gsub("<\\\\/", "</", json, perl = TRUE)
 }
 
+#' Is a bundle entry well formed?
+#'
+#' @param e One element of a bundle's `entries`.
+#' @return `TRUE` for a list with a non-empty character `key` and character
+#'   `short` and `html` fields.
+#' @keywords internal
+entry_ok <- function(e) {
+  is.list(e) &&
+    is.character(e$key) && length(e$key) == 1 && nzchar(e$key) &&
+    is.character(e$short) && length(e$short) == 1 &&
+    is.character(e$html) && length(e$html) == 1
+}
+
+#' Problems with a context bundle
+#'
+#' Structural checks plus the key contract. The result decides whether a fetched
+#' bundle may replace the committed snapshot: one that parses but carries
+#' malformed entries would break normalisation, and one that lacks a key the UI
+#' asks for would remove a marker the snapshot still has. Either is rejected in
+#' favour of the snapshot. Under the documented ordering (a key is published in
+#' the methodology before the app uses it) a missing key only ever means a
+#' stale deployment.
+#'
+#' @param bundle A parsed bundle.
+#' @return Character vector of problems; empty when the bundle is acceptable.
+#' @keywords internal
+#' @examples
+#' bundle_problems(list(schema_version = 1, entries = list()))
+bundle_problems <- function(bundle) {
+  if (!is.list(bundle)) {
+    return("bundle is not a list")
+  }
+  problems <- character()
+  if (!isTRUE(bundle$schema_version == 1)) {
+    problems <- c(problems, "schema_version is not 1")
+  }
+  entries <- bundle$entries
+  if (!is.list(entries)) {
+    return(c(problems, "entries is not a list"))
+  }
+  ok <- vapply(entries, entry_ok, logical(1))
+  if (!all(ok)) {
+    problems <- c(problems, paste0("malformed entries: ", sum(!ok)))
+  }
+  keys <- vapply(entries[ok], function(e) e$key, character(1))
+  missing <- setdiff(CPF_CONTEXT_KEYS, keys)
+  if (length(missing)) {
+    problems <- c(problems, paste0("missing keys: ", paste(missing, collapse = ", ")))
+  }
+  problems
+}
+
 #' Load the methodology context bundle
 #'
 #' Called once at startup. Fetches the published document and reads the bundle
 #' embedded in it, falling back to the snapshot committed in this repository
-#' when that fails for any reason.
+#' when that fails for any reason. A fetched bundle is accepted only if it is
+#' well formed and carries every key in [CPF_CONTEXT_KEYS]; otherwise the
+#' snapshot is used, so a stale or partial deployment cannot remove a marker.
 #'
 #' @param url Base URL of the published methodology. See [get_methodology_url()].
 #' @param api_key API key (defaults to the `CONNECT_API_KEY` env var).
@@ -199,6 +254,13 @@ load_methodology_context <- function(
         httr2::resp_body_string() |>
         extract_context_payload() |>
         jsonlite::fromJSON(simplifyVector = FALSE)
+      problems <- bundle_problems(parsed)
+      if (length(problems)) {
+        stop(
+          "published bundle rejected: ", paste(problems, collapse = "; "),
+          call. = FALSE
+        )
+      }
       parsed$source <- "remote"
       parsed
     },
@@ -224,30 +286,30 @@ load_methodology_context <- function(
       bundle <- list(entries = list(), doc_url = url, source = "none")
     } else {
       bundle <- jsonlite::fromJSON(snapshot, simplifyVector = FALSE)
+      # Nothing further to fall back to, so problems here are reported rather
+      # than fatal; the normalisation below keeps whatever is well formed.
+      problems <- bundle_problems(bundle)
+      if (length(problems)) {
+        warning(
+          "[CPF methodology] Bundled snapshot has problems (",
+          paste(problems, collapse = "; "),
+          "). Contextual help may be incomplete.",
+          call. = FALSE
+        )
+      }
       bundle$source <- "snapshot"
       message("[CPF methodology] Loaded snapshot: ", snapshot)
     }
   }
 
-  entries <- if (is.null(bundle$entries)) list() else bundle$entries
-  names(entries) <- vapply(
-    entries,
-    function(e) if (is.null(e$key)) "" else as.character(e$key),
-    character(1)
-  )
+  entries <- if (is.list(bundle$entries)) Filter(entry_ok, bundle$entries) else list()
+  names(entries) <- vapply(entries, function(e) e$key, character(1))
 
-  if (is.null(bundle$doc_url) || !nzchar(bundle$doc_url)) {
-    bundle$doc_url <- url
-  }
-
-  missing <- setdiff(CPF_CONTEXT_KEYS, names(entries))
-  if (length(missing)) {
-    warning(
-      "[CPF methodology] Bundle is missing keys the UI asks for: ",
-      paste(missing, collapse = ", "),
-      call. = FALSE
-    )
-  }
+  # doc_url feeds every "Read the full methodology" link, so only an http(s)
+  # address is accepted: a bundle cannot turn those links into javascript: URLs.
+  candidates <- c(bundle$doc_url, url)
+  candidates <- candidates[grepl("^https?://", candidates, ignore.case = TRUE)]
+  bundle$doc_url <- if (length(candidates)) candidates[[1]] else ""
 
   bundle$entries <- entries
   .cpf_methodology$bundle <- bundle
@@ -431,7 +493,8 @@ ctx_term_list <- function(
 #' ctx_doc_link()
 ctx_doc_link <- function(text = "Read the full methodology →") {
   url <- methodology_bundle()$doc_url
-  if (is.null(url) || !nzchar(url)) {
+  # Only an http(s) address may become a link (see load_methodology_context()).
+  if (is.null(url) || !grepl("^https?://", url, ignore.case = TRUE)) {
     return(NULL)
   }
   shiny::tags$a(
@@ -505,9 +568,15 @@ refresh_methodology_snapshot <- function(
     httr2::resp_body_string() |>
     extract_context_payload()
 
-  # Parse before writing: a page that fetched but carries a malformed bundle
-  # must not overwrite a good snapshot.
-  jsonlite::fromJSON(json, simplifyVector = FALSE)
+  # Validate before writing: a page that fetched but carries a malformed or
+  # incomplete bundle must not overwrite a good snapshot.
+  problems <- bundle_problems(jsonlite::fromJSON(json, simplifyVector = FALSE))
+  if (length(problems)) {
+    stop(
+      "published bundle rejected: ", paste(problems, collapse = "; "),
+      call. = FALSE
+    )
+  }
 
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
   writeLines(json, path)

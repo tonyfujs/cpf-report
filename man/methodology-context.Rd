@@ -16,7 +16,8 @@ already-rendered HTML.
 Resolution order at startup:
 \enumerate{
 \item \verb{$\{CPF_METHODOLOGY_URL\}/index.html} over HTTPS, reading the bundle
-embedded in the page (Connect does not serve sidecar files).
+embedded in the page (Connect does not serve sidecar files). A bundle
+that fetches but fails validation counts as a failed fetch.
 \item The snapshot bundled at \code{inst/methodology-context.json}.
 }
 

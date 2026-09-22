@@ -127,6 +127,9 @@ vanilla-JS layer.
 **The app never parses prose.** Its contract is the set of `key` values listed in
 `CPF_CONTEXT_KEYS` and mirrored in that repository's `scripts/validate_context.py`. Rewriting a
 paragraph cannot break the app; renaming or deleting a key can, and fails that repository's CI.
+A fetched bundle is accepted only when it is well formed and carries every key in
+`CPF_CONTEXT_KEYS`; otherwise the app keeps the committed snapshot, so a stale or partial
+methodology deployment degrades to older prose rather than removing markers.
 
 Three tiers of disclosure:
 

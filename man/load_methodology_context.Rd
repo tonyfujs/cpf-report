@@ -28,7 +28,9 @@ and \code{source} (\code{"remote"} or \code{"snapshot"}).
 \description{
 Called once at startup. Fetches the published document and reads the bundle
 embedded in it, falling back to the snapshot committed in this repository
-when that fails for any reason.
+when that fails for any reason. A fetched bundle is accepted only if it is
+well formed and carries every key in \link{CPF_CONTEXT_KEYS}; otherwise the
+snapshot is used, so a stale or partial deployment cannot remove a marker.
 }
 \examples{
 \dontrun{

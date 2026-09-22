@@ -135,8 +135,10 @@ that the "Read the full methodology" links in the dashboard point at the right p
 
 The dashboard fetches `${CPF_METHODOLOGY_URL}/index.html` at startup, with the
 `CONNECT_API_KEY` it already holds, extracts the embedded bundle, and falls back to a snapshot
-committed in its own repo if any of that fails. A methodology outage therefore degrades the
-dashboard's help to a slightly stale version; it never takes the dashboard down.
+committed in its own repo if any of that fails — or if the fetched bundle is malformed or lacks
+a key the dashboard asks for, so publishing an incomplete document cannot remove a marker. A
+methodology outage therefore degrades the dashboard's help to a slightly stale version; it
+never takes the dashboard down.
 
 The dashboard reads the bundle once per app process, so a methodology change reaches it when
 the Shiny content next restarts on Connect — the same restart rule the pins-to-API seam has.
