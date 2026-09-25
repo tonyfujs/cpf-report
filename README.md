@@ -39,6 +39,10 @@ in-repo pitfalls.
 
 ## System architecture
 
+**Planned change:** the chain is being extended from the single Planet pillar to several themes, Infrastructure first.
+The design, the new contracts and the rollout order are in
+[`specs/2026-09-25-multi-theme-design.md`](specs/2026-09-25-multi-theme-design.md).
+
 ### The five repositories
 
 | Repository | Role | Stack | Deployed as |
