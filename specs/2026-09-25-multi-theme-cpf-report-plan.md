@@ -27,7 +27,9 @@
   - Never run tests with `devtools::test()` or `load_all()`: they source the gitignored `R/TMP.R`.
 - **Test noise:** a WARN reading `package '…' was built under R version 4.5.3` comes from this machine's R install, not the code. Any other WARN is a real problem.
 - **Commits:** conventional prefixes as in the history (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`). Work on branch `feat/multi-theme`. Do not push or deploy.
-- **Scope:** this repository only. The sibling repositories get their own plans.
+- **Scope:** this repository only. The sibling repositories get their own plans, written against the spec's "Seams and owners" table.
+- **Upstream contract assumed** (spec §3 and "Seams and owners"): `GET /themes` returns `[{theme_id, theme_name, order, generated_at}]`, or 404 on an API that predates themes; `/get_data` and `/indicators` take `?theme=` (default `planet`); `/get_data` echoes a top-level `theme`; `/indicators` comes in list order; 404 means the country has no data in the theme, 422 means an unknown theme. The app catches only the 404s. If cpf-api's plan changes any of this, this plan changes with it.
+- **Which API build prod runs:** the manual checks "against today's production API" assume the pins-based cpf-api. The last recorded deployment (April 2026) is the Excel build, whose `/indicators` comes in catalogue order without `indicator_id`. Confirm the build before each such check; on the Excel build, indicator order follows the catalogue and drawer names are plain text.
 
 ## File map
 
@@ -168,7 +170,7 @@ git commit -m "test: add a testthat harness that loads R/ the way app.R does"
 - Test: `tests/testthat/test-api-client.R`
 
 **Interfaces:**
-- Consumes: `get_cpf_base_url()` (unchanged).
+- Consumes and extends: `get_cpf_base_url()` — `CPF_API_URL`, when set, overrides the prod/dev choice.
 - Produces:
   - `FALLBACK_THEME` — `list(theme_id = "planet", theme_name = "Planet")`
   - `cpf_api_get(path, query = list(), base_url, api_key, auth_scheme, timeout_sec)` — internal; parsed JSON; raises httr2's classed conditions (`httr2_http_404`, …)
@@ -258,12 +260,19 @@ test_that("assert_theme_echo() accepts a missing echo only for the fallback them
   expect_error(assert_theme_echo(list(values = list()), "infrastructure"), "did not confirm theme")
   expect_no_error(assert_theme_echo(list(theme = "infrastructure"), "infrastructure"))
 })
+
+test_that("CPF_API_URL points the app at another API, e.g. a local one", {
+  withr::local_envvar(CPF_API_URL = "http://127.0.0.1:8000")
+  expect_equal(suppressMessages(get_cpf_base_url()), "http://127.0.0.1:8000")
+  withr::local_envvar(CPF_API_URL = "")
+  expect_match(suppressMessages(get_cpf_base_url()), "/cpf-api$")
+})
 ```
 
 - [ ] **Step 3: Run them to verify they fail**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_file('tests/testthat/test-api-client.R')"`
-Expected: FAIL — `could not find function "get_themes"`, `could not find function "assert_theme_echo"`, and `unused argument (theme = "infrastructure")`.
+Expected: FAIL — `could not find function "get_themes"`, `could not find function "assert_theme_echo"`, `unused argument (theme = "infrastructure")`, and the `CPF_API_URL` test (the prod URL comes back).
 
 - [ ] **Step 4: Add the fallback theme constant**
 
@@ -451,6 +460,23 @@ get_indicators_master <- function(
 }
 ```
 
+In `get_cpf_base_url()`, add a paragraph to the roxygen `@description`:
+
+```r
+#' `CPF_API_URL`, when set, overrides both endpoints — e.g. a local cpf-api for
+#' the end-to-end check in the spec's Verification section.
+```
+
+and make these the first lines of its body:
+
+```r
+  api_url <- Sys.getenv("CPF_API_URL")
+  if (nzchar(api_url)) {
+    message("[CPF API] Using CPF_API_URL: ", api_url)
+    return(api_url)
+  }
+```
+
 Leave `get_income_groups()`, `get_regions_master()` and `read_countries_api()` untouched. (Their `if (httr2::resp_status(resp) >= 400)` branches never run, because httr2 throws first. The spec notes this; do not change it here.)
 
 `R/app_server.R` needs no change: its `fetch_cpf_api_data(country_code = iso_r())` now sends `theme=planet`, which today's API ignores.
@@ -458,7 +484,7 @@ Leave `get_income_groups()`, `get_regions_master()` and `read_countries_api()` u
 - [ ] **Step 7: Run the tests to verify they pass**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 12 ]`
+Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 14 ]`
 
 - [ ] **Step 8: Commit**
 
@@ -809,7 +835,7 @@ source(file.path("R", "themes_master.R"),       chdir = TRUE)
 - [ ] **Step 7: Run the tests to verify they pass**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 29 ]`
+Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 31 ]`
 
 - [ ] **Step 8: Commit**
 
@@ -1077,11 +1103,12 @@ run_app <- function() {
 - [ ] **Step 7: Run the whole suite**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 35 ]`
+Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 37 ]`
 
 - [ ] **Step 8: Check the app by hand against today's production API**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --no-init-file -e "shiny::runApp('app.R', launch.browser = TRUE)"`
+First confirm which cpf-api build prod runs (see Global Constraints); the order and link checks below hold only on the pins-based build.
 Expected in the console: `GET …/themes`, then `[CPF API] /themes not found: this API predates themes` and `[CPF] Falling back to a single 'Planet' theme`; then `GET …/get_data?country=SEN&theme=planet`. In the browser the Sectors grid and the Indicators tab render as before, except that indicator order follows the Planet list, and the data drawer's links still open Data360. Stop the app with Ctrl+C.
 
 - [ ] **Step 9: Commit**
@@ -1288,7 +1315,7 @@ and replace `sub_category = forcats::fct_explicit_na(sub_category, na_level = "O
 - [ ] **Step 6: Run the whole suite**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 41 ]`. A search of `R/excel_plots.R` for `subcat_clean` or `subcategory_colors` finds nothing.
+Expected: `[ FAIL 0 | WARN 0 | SKIP 0 | PASS 43 ]`. A search of `R/excel_plots.R` for `subcat_clean` or `subcategory_colors` finds nothing.
 
 - [ ] **Step 7: Commit**
 
@@ -1802,6 +1829,8 @@ theme_server <- function(
     api_data_r <- shiny::reactive({
       tryCatch(
         fetch_data(country_r(), theme = theme$id),
+        # A 422 (unknown theme: the API restarted with another theme list) is
+        # deliberately not caught, so it shows as an error until the app restarts.
         httr2_http_404 = function(e) NULL
       )
     })
@@ -2291,12 +2320,12 @@ so the function ends with `  return(p)` and `}`.
 - [ ] **Step 10: Run the whole suite**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | … | PASS 60 ]` (a WARN about a package built under R 4.5.3 may appear; see Global Constraints). A search of `R/` for `gridExtra`, `grid::` or `bar_slot_pt` finds nothing.
+Expected: `[ FAIL 0 | … | PASS 62 ]` (a WARN about a package built under R 4.5.3 may appear; see Global Constraints). A search of `R/` for `gridExtra`, `grid::` or `bar_slot_pt` finds nothing.
 
 - [ ] **Step 11: Check the app by hand against today's production API**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --no-init-file -e "shiny::runApp('app.R', launch.browser = TRUE)"`
-Check:
+Check (after confirming which cpf-api build prod runs; see Global Constraints):
 - the header shows the title and a **Country** select; the log shows exactly one `GET …/get_data?country=SEN&theme=planet` per page load;
 - four sector panels in two equal columns, identical x ticks, y-axis labels on every panel, the title above and the footnote below as text;
 - Tab to a "View indicators →" button and press Enter: the Indicators sub-tab opens on that sector; clicking a plot does the same;
@@ -2480,13 +2509,19 @@ with
 - [ ] **Step 5: Run the whole suite**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | … | PASS 64 ]`. The duplicate-id test now covers two themes, which is the real check that every id is namespaced.
+Expected: `[ FAIL 0 | … | PASS 66 ]`. The duplicate-id test now covers two themes, which is the real check that every id is namespaced.
 
 - [ ] **Step 6: Check the app by hand**
 
 Against **today's production API** (`& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --no-init-file -e "shiny::runApp('app.R', launch.browser = TRUE)"`): a single **Planet** tab on the dark band under the header, title "Country Diagnostics - World Bank", everything else as in Task 6.
 
-Against **the new API on dev**, once cpf-api ships themes (`$env:CPF_USE_DEV_API = "true"` before the same command):
+No Connect board holds a second theme before rollout step 4 (listing a theme publishes it), so the multi-theme checks run in two places:
+
+(a) **Before deploying (rollout step 3), on the local chain** from the spec's Verification section: a local `cpf-indicator-selection` checkout listing a three-indicator Infrastructure draft → cpf-data360-sync rendered to a folder board → cpf-api on that board → this app with `$env:CPF_API_URL = "http://127.0.0.1:8000"` (and any non-empty `CONNECT_API_KEY`) before the same command.
+
+(b) **Against the new API on dev after rollout step 4** (`$env:CPF_USE_DEV_API = "true"`). Between steps 2 and 4, dev shows a single Planet tab served through `/themes`.
+
+In both, check:
 - one tab per theme, in `/themes` order;
 - the log shows one `/indicators?theme=` per theme at startup, and no `/countries` or `/income_groups` call after startup;
 - switching to a theme fetches once; switching back does not fetch again; changing the country fetches only for the visible theme;
@@ -2653,6 +2688,8 @@ Make these edits; leave everything else as it is.
 
     and replace the sentence `\`run_app()\` is the package-install path, but it starts the server **without** \`regions_master\` / \`indicators_master\`, so region bars lose their distinct colour.` with `\`run_app()\` is the package-install path; like \`app.R\`, it loads everything through \`load_app_masters()\`. Run the tests with \`testthat::test_dir()\`, not \`devtools::test()\`, which sources the gitignored \`R/TMP.R\`.`
 
+    In the **Environment variables** table, after the `CPF_USE_DEV_API` row add `| \`CPF_API_URL\` | no | Overrides both endpoints, e.g. \`http://127.0.0.1:8000\` for a local cpf-api |`.
+
 12. **Loading model** — replace `It currently loads, in order:` and the list after it with `It currently loads, in order: \`constants.R\`, \`viz_design.R\`, \`utils.R\`, \`themes_master.R\`, \`methodology_assets.R\`, \`methodology.R\`, \`excel_plots.R\`, \`mod_theme.R\`, \`app_ui.R\`, \`app_server.R\`.` (keep the sentence about `run_app.R` and `TMP.R`). Replace the paragraph starting `Shiny still attaches itself` with: `Shiny still attaches itself when the app runs — \`loadSupport()\` runs \`require(shiny)\` *before* it checks for the guard file — but the tests do not attach it, so a bare \`tags\` / \`HTML\` call fails there. Namespace everything as \`shiny::\`.`
 
 13. **Coding Conventions** — replace `(currently \`0.0.2\`)` with `(currently \`0.2.0\`)`.
@@ -2772,7 +2809,9 @@ Make these edits; leave everything else as it is.
    ```
 
    and in the table below it replace the row starting `| Add / remove an indicator |` with
-   `| Add / remove an indicator | \`cpf-indicator-selection\` | sync render → **API restart** → app reload (app **restart** for a new sector, a new theme or a new order) | only the sync render, on its cadence |`.
+   `| Add / remove an indicator | \`cpf-indicator-selection\` | sync render → **API restart** → app reload (app **restart** for a new sector or a new order) | only the sync render, on its cadence |`,
+   and add this row directly after it, so the runbook exists before the first new theme (spec → Rollout, step 4):
+   `| Add a theme | \`cpf-indicator-selection\` (file, \`themes.yaml\` entry, \`CODEOWNERS\` line) | sync render → **grant the API viewer access to the two new pins** → **API restart** → **app restart** | only the sync render; until the grant the API skips the theme |`.
 7. **Known sharp edges**, item 5: replace it with
 
    ```markdown
@@ -2782,12 +2821,13 @@ Make these edits; leave everything else as it is.
       in its sector, and a new sector or theme does not appear at all.
    ```
 
-8. **Repository layout** block: after the `utils.R` line add `│   ├── themes_master.R      # theme registry + startup reference data (load_app_masters)`; after the `viz_design.R` line add `│   ├── mod_theme.R          # one theme's dashboard as a Shiny module`; change the `app_ui.R` comment to `# page shell: inline CSS, header, one tab per theme` and the `app_server.R` comment to `# country reactive + one theme_server() per theme`; after the `app.R` line add `├── tests/testthat/          # testthat suite — fixtures only, no network` and `├── specs/                   # design specs and implementation plans`.
+8. **Environment variables, by repository** → **`cpf-report`** table: after the `CPF_USE_DEV_API` row add `| \`CPF_API_URL\` | *unset* | overrides both endpoints, e.g. a local cpf-api |`. In **Verifying the chain locally**, replace step 4's comment with `# 4. in cpf-report — CPF_API_URL=http://127.0.0.1:8000 (and any non-empty CONNECT_API_KEY), then run the app`. Leave the rest of the System architecture section (chain diagram, selection and pin contracts, the other repositories' variables, sharp edge #2) to rollout step 6 in the spec.
+9. **Repository layout** block: after the `utils.R` line add `│   ├── themes_master.R      # theme registry + startup reference data (load_app_masters)`; after the `viz_design.R` line add `│   ├── mod_theme.R          # one theme's dashboard as a Shiny module`; change the `app_ui.R` comment to `# page shell: inline CSS, header, one tab per theme` and the `app_server.R` comment to `# country reactive + one theme_server() per theme`; after the `app.R` line add `├── tests/testthat/          # testthat suite — fixtures only, no network` and `├── specs/                   # design specs and implementation plans`.
 
 - [ ] **Step 6: Run the suite one last time**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | … | PASS 64 ]`
+Expected: `[ FAIL 0 | … | PASS 66 ]`
 
 - [ ] **Step 7: Commit the code-facing docs**
 

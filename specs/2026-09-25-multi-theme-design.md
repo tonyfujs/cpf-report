@@ -75,6 +75,19 @@ flowchart LR
     class obs,ref,tix store
 ```
 
+### Seams and owners
+
+Each seam has one artifact, one owner per side, and a test on each side. The per-repository plans are written against
+this table.
+
+| Seam | Artifact | Producer (owns) | Consumer | Tested by |
+|---|---|---|---|---|
+| selection → sync | `themes.yaml`, `themes/<id>.yaml` (7 fields + optional `sector_mean`) and their JSON Schema | `cpf-indicator-selection` (schema, CI) | `cpf-data360-sync` (validates against the same schema, plus the cross-file rules) | selection CI; sync parser tests |
+| sync → api | `cpf_themes` index (pin names as written), `cpf_observations_<id>`, `cpf_metadata_<id>` (`records` in list order, `sector_mean` in `indicator_metadata`), `cpf_country_reference` | `cpf-data360-sync` | `cpf-api` (reads the index named by `CPF_PIN_THEMES`) | sync: index contents, record order; API: verbatim names, skipped theme, legacy switch |
+| sync → api, on Connect | Viewer access for the API on every pin | whoever runs the rollout (manual grant per new pin) | `cpf-api` | — (runbook: Rollout steps 2 and 4, "Adding a theme") |
+| api → report | `/themes`; `?theme=` on `/get_data` and `/indicators`; the `theme` echo; `/indicators` in list order; 404 = no data, 422 = unknown theme | `cpf-api` | `cpf-report` (`R/utils.R`, `R/themes_master.R`) | API endpoint tests; report API-client tests against mocked responses |
+| methodology → report | Context keys (`CPF_CONTEXT_KEYS`), theme-neutral wording | `cpf-methodology` | `cpf-report` | `validate_context.py` |
+
 ### 1. Indicator lists — `cpf-indicator-selection`
 
 - **`themes.yaml`** is an ordered index of `{id, name, file}`, maintained by the platform owner.
@@ -85,14 +98,25 @@ flowchart LR
 - **`themes/<id>.yaml`** holds one theme's list. Each team owns its file through `CODEOWNERS`.
   - Each sector has a display `name`, unique within the file. This replaces `SECTOR_KEY_MAP` in the sync job, and keeps
     acronyms such as "ICT" intact.
-  - Indicators keep today's seven fields.
+  - Indicators keep today's seven fields, plus one optional field, `sector_mean` (default `true`). `sector_mean: false`
+    keeps an indicator in the per-indicator views but out of its sector's average. It replaces `aggregation_exclusions.yaml`
+    in `cpf-api`, so the theme team that owns the list also owns this choice.
   - **List order is display order** — for sectors, sub-categories (`group`, in order of first appearance) and indicators.
     It replaces `INDICATOR_ORDER` / `SUB_CATEGORY_ORDER` in `cpf-report`.
   - `short_name` must be unique within a file. The same `short_name` may appear in another theme's file.
-- **CI** (new; the repository has none): on each pull request, validate the index and every file — schema, `id` format,
-  the `direction` enum, uniqueness, and agreement between the index and the files.
-- **Migration:** `themes/planet.yaml` holds today's `planet:` block in the new shape. `indicator-selection.yaml` stays until
-  the new sync job is live.
+  - Sector names must be unique within a file **after ignoring case, spaces and underscores**, because the app matches
+    sectors that way (`.norm_sector()`).
+- **Schema ownership:** this repository owns the list schema as a JSON Schema file (index and theme files). Its CI and the
+  sync job both validate against that one file; the sync reads it from `main` together with the lists. The rules a JSON
+  Schema cannot express — unique ids, unique `short_name`s, unique sector names, and the index agreeing with the files —
+  are the ones listed above, and both sides implement them.
+- **CI** (new; the repository has none): on each pull request, validate the index and every file against the schema and
+  the rules above.
+- **Migration:** `themes/planet.yaml` holds today's `planet:` block in the new shape, with `sector_mean: false` on
+  `total_ghg_emissions` (today's only exclusion). `indicator-selection.yaml` stays until the new sync job is live.
+  - **Keep Planet's four sector names** (`Agriculture`, `Climate change`, `Environment`, `Water`) until step 3 is live.
+    From step 2 the new sync publishes them from this file, and the app deployed until step 3 hard-codes them: a renamed
+    sector hits the `stop()` in `prep_bar_input_country_vs_groups()` and breaks the whole Sectors grid.
 
 ```yaml
 # themes.yaml
@@ -123,51 +147,84 @@ sectors:
 
 - One Connect job loops over the themes in the index. For each theme it validates the file, fetches the observations, and
   writes two pins with **today's schemas**: `cpf_observations_<id>` and `cpf_metadata_<id>`. The metadata's `pillar` key
-  becomes `theme`.
-- `cpf_country_reference` is written once per run, so every theme's peer groups come from the same classification snapshot.
+  becomes `theme`, and each `indicator_metadata` entry carries the list's `sector_mean` flag.
+- `records` in each metadata pin stay in **list order** (sectors, then indicators). The app takes its display order from
+  them through `/indicators`, so this is part of the contract.
+- `cpf_country_reference` is written once per run and shared by every theme.
 - The last write is the **`cpf_themes` index pin**:
 
   ```json
-  {"schema_version": 1, "generated_at": "…", "reference_pin": "cpf_country_reference",
+  {"schema_version": 1, "generated_at": "…", "reference_pin": "<owner>/cpf_country_reference",
    "themes": [{"theme_id": "planet", "theme_name": "Planet", "order": 1,
-               "observations_pin": "cpf_observations_planet", "metadata_pin": "cpf_metadata_planet",
+               "observations_pin": "<owner>/cpf_observations_planet", "metadata_pin": "<owner>/cpf_metadata_planet",
                "generated_at": "…"}]}
   ```
 
+- **Pin names follow the board.** pins-python accepts only `owner/name` on Connect (unless `PINS_ALLOW_RSC_SHORT_NAME=1`)
+  and only bare names on a folder board. On Connect the job writes `<its own account>/cpf_…` (from `board.user_name`); on a
+  folder board it writes bare names. The index lists the names exactly as written, so the API uses them verbatim.
 - **Failure isolation:**
   - A theme is not published if its file fails validation, or if one of its sectors ends up with no indicator data. Its
     previous pins and its index entry stay as they were.
-  - The job always publishes the healthy themes. If any theme failed, it then exits non-zero so Connect alerts the owner.
+  - The job always publishes the healthy themes. If any theme failed, the final cell of `cpf-data360-sync.qmd` raises,
+    which fails the render so Connect alerts the owner. (The `.qmd` is the scheduled entry point, not `main()`.)
   - A theme removed from `themes.yaml` drops out of the index pin. Its old pins can then be deleted by hand.
-- Remove `SECTOR_KEY_MAP` and `CPF_PILLAR`. An optional `CPF_THEMES` (comma-separated ids) restricts a run, for local
-  testing. Themes it skips keep their previous index entries.
-- **Tests:** parsing several themes, the same `short_name` in two themes, per-theme failure isolation, and the index contents.
+- **Settings:**
+  - Remove `SECTOR_KEY_MAP`, `CPF_PILLAR`, `CPF_PIN_OBSERVATIONS` and `CPF_PIN_METADATA`. The last two cannot name
+    per-theme pins; left set on the Connect content, they would make every theme write the same pin.
+  - Keep `CPF_PIN_REFERENCE`; add `CPF_PIN_THEMES` (the index pin's name, default `cpf_themes`).
+  - `CPF_SELECTION_DIR` (a local checkout of `cpf-indicator-selection`) replaces `CPF_INDICATOR_YAML`, for tests and the
+    local chain.
+  - An optional `CPF_THEMES` (comma-separated ids) restricts a run. Themes it skips keep their previous index entries.
+    Against the `connect` board it requires `CPF_ALLOW_PARTIAL_PUBLISH=1`, like `CPF_MAX_INDICATORS` today.
+- **Tests:** parsing several themes, the same `short_name` in two themes, per-theme failure isolation, `records` keeping
+  list order through `build_snapshot_payload()` with several surviving records, `sector_mean` carried through, and the
+  index contents (names as written, per board).
 
 ### 3. API — `cpf-api`
 
-- **Startup:** read `cpf_themes`, then load one `Snapshot` per theme plus the shared reference.
-- **Legacy mode:** with no index pin, today's `cpf_observations` / `cpf_metadata` load as theme `planet`. This lets the API
-  ship before the new sync job.
+- **Startup:** read the index pin named by the new `CPF_PIN_THEMES` (default `tfujs/cpf_themes`, like the other
+  `CPF_PIN_*` defaults), then load one `Snapshot` per theme plus the shared reference, using the pin names the index lists
+  verbatim.
+- **Go-live is not controlled by restarts.** Connect starts API processes on demand and stops idle ones, so a new index
+  goes live at the next process start. Loading must therefore tolerate a theme that isn't ready:
+  - a theme whose pins fail to load (for example, access not yet granted) is logged at ERROR and left out of `/themes`;
+  - startup fails only if the index or the reference can't be read.
+- **Legacy mode** is an explicit switch, `CPF_LEGACY_PINS=1`: today's `cpf_observations` / `cpf_metadata` load as theme
+  `planet`, and `/themes` returns that single entry. This lets the API ship before the new sync job. Without the switch a
+  missing index fails startup — on Connect, "no index" and "index not readable" look the same, and inferring legacy mode
+  would silently keep serving stale pins after step 2.
+- **Classification:** at load, drop the `region_code` / `income_group_code` stored in each theme's observations and
+  re-attach them from the shared reference (`_attach_classification_codes()`, `src/data_inputs.py`, which does not drop
+  them itself). A theme kept from an earlier run — it failed, or `CPF_THEMES` skipped it — then still uses the same
+  peer groups as the focal country's classification.
 
 | Endpoint | Change |
 |---|---|
 | `GET /themes` | **New.** Returns `[{theme_id, theme_name, order, generated_at}]`. |
-| `GET /get_data?country=&theme=` | `theme` is optional and **defaults to `planet`**. An unknown theme returns 404 listing the valid ids; today an unknown parameter is ignored and Planet comes back with a 200. A top-level `theme` field echoes the theme served. The four tables are unchanged. A country with no data in the theme returns 404, as today. |
-| `GET /indicators?theme=` | Defaults to `planet`. Records come in list order and carry a `theme` field. |
+| `GET /get_data?country=&theme=` | `theme` is optional and **defaults to `planet`**. An unknown theme returns **422** listing the valid ids; today an unknown parameter is ignored and Planet comes back with a 200. A top-level `theme` field echoes the theme served. The four tables are unchanged. A country with no data in the theme returns 404, as today — 404 means only that. |
+| `GET /indicators?theme=` | Defaults to `planet`; an unknown theme returns 422. Records come in their stored (list) order; the API adds a `theme` field to each when serving, so the pin schema is unchanged. |
 | `GET /countries`, `/regions`, `/income_groups` | Unchanged; they don't depend on the theme. |
+
+Unknown theme and "no data" need different status codes because API and app processes start at different times and can
+hold different theme lists: the app shows its empty state for a 404 and an error for a 422.
 
 - The benchmarking maths is unchanged. Each request runs on one theme's snapshot, so two themes that share a sector name or
   a `short_name` can never mix. Latency per request stays close to today's (measured locally: about 0.75 s per theme,
   against 1.7–3 s for one combined snapshot).
-- `aggregation_exclusions.yaml` becomes keyed by theme. A mismatch with a theme's indicators logs a warning instead of
-  aborting startup.
+- Sector-mean exclusions come from each snapshot's `indicator_metadata` (`sector_mean: false`) instead of
+  `aggregation_exclusions.yaml`, which is deleted in the cleanup step.
 - **Tests:**
   - a call without `theme` returns today's response plus the echo;
-  - an unknown theme returns 404;
+  - an unknown theme returns 422;
   - two themes that share a sector name and a `short_name` stay isolated;
-  - legacy mode loads.
+  - `/indicators` keeps list order (`test_main.py` compares sets today);
+  - a theme whose pins can't be read is skipped;
+  - index pin names are used verbatim;
+  - legacy mode loads only with `CPF_LEGACY_PINS=1`.
 
-  `test_main.py`'s "exactly four keys" assertion changes to allow for the echo.
+  `test_main.py`'s "exactly four keys" assertion changes to allow for the echo. Fix first the two `test_pin_store.py`
+  round-trip tests, which fail today: they write the owner-prefixed default names to a folder board, which pins rejects.
 
 ### 4. App — `cpf-report`
 
@@ -218,7 +275,11 @@ reactive. Switching back to a theme does not fetch again; a country change fetch
 - The title and footnote become HTML. `gridExtra` and the `bar_slot_pt` branch are removed.
 
 **Data gaps.** A sector missing from the API response shows a "No data" message on its own panel; today it blanks the whole
-grid. A 404 for a theme and country shows the theme's empty state.
+grid. A 404 for a theme and country shows the theme's empty state. A 422 (unknown theme — the API restarted with a
+different theme list) is deliberately not caught: it shows as an error in that theme's tab until the app restarts.
+
+**Local API.** `get_cpf_base_url()` returns `CPF_API_URL` when it is set, so the app can target a local API for the local
+chain (see Verification). Prod and dev stay the only built-in endpoints.
 
 **Ordering.** `apply_indicator_ordering(data, indicator_order)` and `apply_subcategory_ordering(data, subcategory_order)`
 take their order from `themes_master`. `INDICATOR_ORDER` and `SUB_CATEGORY_ORDER` are deleted from `R/constants.R`.
@@ -293,16 +354,22 @@ Every step leaves the system working.
 
 | # | Repository | Step | Why it's safe |
 |---|---|---|---|
-| 0 | selection | Add `themes.yaml`, `themes/planet.yaml`, CI and `CODEOWNERS` | The current sync job still reads `indicator-selection.yaml` |
-| 1 | api | Deploy the theme-aware API with its legacy mode | Calls without `theme` behave as today |
-| 2 | sync | Deploy the multi-theme job, render it, restart the API | The API moves from the legacy pins to the index |
-| 3 | report | Deploy the multi-theme app. It can be built in parallel with steps 1–2. **Prerequisite:** the Planet team confirms the order of its list, because the app now follows list order instead of the out-of-date constants. | Without `/themes` the app runs Planet-only |
-| 4 | selection | The Infrastructure team adds its file and index entry → render → restart the API, then the app | The first real second theme |
-| 5 | methodology | Theme-neutral wording | Independent of the other steps |
-| 6 | all | Delete the legacy pins and `indicator-selection.yaml`. Update README → System architecture (diagrams, contracts, an "Add a theme" row in the change-propagation table), `CLAUDE.md` and `.github/copilot-instructions.md`. | Cleanup |
+| 0 | selection | Add the schema, `themes.yaml`, `themes/planet.yaml` (Planet's four sector names unchanged), CI and `CODEOWNERS` | The current sync job still reads `indicator-selection.yaml` |
+| 1 | api | Deploy the theme-aware API with `CPF_LEGACY_PINS=1` | Calls without `theme` behave as today |
+| 2 | sync | Deploy the multi-theme job and unset `CPF_PILLAR`, `CPF_PIN_OBSERVATIONS` and `CPF_PIN_METADATA` on it; render it. Grant the API viewer access to `cpf_themes`, `cpf_observations_planet` and `cpf_metadata_planet`. On the API, set `CPF_PIN_THEMES=<sync-owner>/cpf_themes`, remove `CPF_LEGACY_PINS`, restart. Do it on the dev API first. | The API moves from the legacy pins to the index, and fails loudly if it can't read it |
+| 3 | report | Deploy the multi-theme app — **after step 2**, so it shows the order in `planet.yaml`. It can be built in parallel with steps 1–2. **Prerequisite:** the Planet team confirms the order of its list, because the app now follows list order instead of the out-of-date constants. | Without `/themes` the app runs Planet-only |
+| 4 | selection | **Prerequisite:** step 5. The Infrastructure team adds its file, index entry and `CODEOWNERS` line → render → grant the API viewer access to the two new pins → restart the API, then the app | The first real second theme. Until access is granted the API skips the theme (ERROR in its log) |
+| 5 | methodology | Theme-neutral wording | Must land before step 4: the help text shows under every theme's tab |
+| 6 | all | Cleanup, in this order: remove the API's legacy mode, `CPF_LEGACY_PINS` and its `CPF_PIN_OBSERVATIONS` / `_METADATA`; remove the app's `/themes` fallback and its allowance for a missing Planet echo; then delete the legacy pins, `indicator-selection.yaml` and `aggregation_exclusions.yaml`. Update the cross-repo parts of README → System architecture that the report plan doesn't touch: the chain diagram and its mirrors in the other repositories, the selection and pin contracts, the environment-variable tables and sharp edge #2. | Cleanup |
 
-**Adding a theme afterwards:** add its file and an index entry, render the sync job, restart the API, then restart the app
-(`themes_master` is built at app startup). No code changes.
+**Who documents what.** Each repository's own pull request documents its side — the sync and API READMEs (settings, the
+pin contract) by steps 1–2, the report's `CLAUDE.md`, `.github/copilot-instructions.md` and its README sections (API
+surface, runtime path, change propagation including an **"Add a theme" row**) in the report plan's Task 8, so the runbook
+exists by step 3. Step 6 covers only the cross-repo remainder listed above.
+
+**Adding a theme afterwards:** add its file, an index entry and a `CODEOWNERS` line. The merge goes live at the next render
+of the sync job. Grant the API viewer access to the theme's two new pins (Connect creates them owner-only), then restart the
+API, then the app (`themes_master` is built at app startup). Until the grant, the API skips the theme. No code changes.
 
 **Before step 1, confirm which cpf-api build is deployed.** The API work builds on the pins-based cpf-api (branch
 `data360-backend-refactor`, 79 commits ahead of `main`), but the deployment records committed in that repository still show
@@ -311,9 +378,13 @@ an April 2026 Excel-based build. If that build is what runs in production, deplo
 ## Verification
 
 - Per repository: the selection CI; the sync and API pytest suites, extended as above; `testthat` in `cpf-report`.
-- The app against **today's production API**: the log shows `/themes` returning 404 and the fallback; one Planet tab; one
+- The app against **today's production API** (first confirm which build prod runs — on the April 2026 Excel build,
+  `/indicators` comes in catalogue order without `indicator_id`): the log shows `/themes` returning 404 and the fallback; one Planet tab; one
   `/get_data` call per page load.
-- The app against **the new API on dev** (`CPF_USE_DEV_API=true`):
+- **Before step 3, on the local chain** — the only place a second theme exists before it goes live, since listing a theme
+  publishes it: a local `cpf-indicator-selection` checkout whose `themes.yaml` lists a three-indicator Infrastructure draft
+  → sync render to a folder board (`CPF_SELECTION_DIR`, `CPF_PINS_BOARD=folder`) → local API on that board
+  (`CPF_PIN_THEMES=cpf_themes`) → the app with `CPF_API_URL` pointing at it:
   - one tab per theme;
   - switching to a theme fetches once, and switching back doesn't fetch again;
   - the country carries over between themes;
@@ -323,7 +394,8 @@ an April 2026 Excel-based build. If that build is what runs in production, deplo
   - indicator order matches `get_indicators_master(theme = …)`;
   - income-group bars are `#5DA5DA` in every theme;
   - a sparse country shows a per-panel "No data" message, and a country with no data in the theme shows the empty state.
-- End to end, locally: a folder board with Planet and a three-indicator Infrastructure fixture → API → app.
+- The app against **the new API on dev** (`CPF_USE_DEV_API=true`): after step 2, one Planet tab served through `/themes`;
+  after step 4, the multi-tab checks above again.
 
 ## Revisit as the system grows
 
@@ -342,6 +414,9 @@ an April 2026 Excel-based build. If that build is what runs in production, deplo
 - In `cpf-report`, `sector_color()` and `palette_sequential()` have the same colour-lookup crash as the plot functions; the
   app doesn't call them.
 - In `cpf-report`, the performance summary inserts sector and country names into HTML without escaping.
-- `cpf-api` local runs fail on the owner-prefixed pin-name defaults, which a folder board rejects.
+- `cpf-api` local runs fail on the owner-prefixed pin-name defaults, which a folder board rejects (the test failures this
+  causes are fixed under §3 → Tests).
+- How today's sync job publishes on Connect is undocumented: its default pin names are bare, which pins-python rejects on
+  Connect unless `PINS_ALLOW_RSC_SHORT_NAME=1` or qualified `CPF_PIN_*` names are set on the content.
 - `cpf-data` is an obsolete predecessor pipeline and can be archived.
 - `cpf-report`'s README and `CLAUDE.md` still describe `cpf-methodology` as not yet created.
