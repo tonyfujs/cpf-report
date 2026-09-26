@@ -48,12 +48,21 @@ iso3_to_tables_api_code <- function(iso3_code) {
 #' Reads the `CPF_USE_DEV_API` environment variable to determine whether to use
 #' the dev or production API. Defaults to "TRUE" (use dev API) for backward compatibility.
 #'
+#' `CPF_API_URL`, when set, overrides both endpoints — e.g. a local cpf-api for
+#' the end-to-end check in the spec's Verification section.
+#'
 #' @param use_dev character or logical. If not provided, reads from `CPF_USE_DEV_API` env var.
 #'   Accepts "true", "1", "yes" (case-insensitive) for dev, anything else for prod.
 #'
 #' @return character: the root base URL for the CPF API (no endpoint path appended)
 #' @export
 get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "FALSE")) {
+  api_url <- Sys.getenv("CPF_API_URL")
+  if (nzchar(api_url)) {
+    message("[CPF API] Using CPF_API_URL: ", api_url)
+    return(api_url)
+  }
+
   use_dev_bool <- tolower(as.character(use_dev)) %in% c("true", "1", "yes")
 
   if (use_dev_bool) {
@@ -66,17 +75,13 @@ get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "FALSE")) {
   url
 }
 
-#' Fetch CPF API v2 data with httr2 and an Authorization header
-#'
-#' @param country_code ISO3, e.g. "USA"
-#' @param base_url API root URL (no endpoint path). Defaults to URL determined by CPF_USE_DEV_API env var.
-#' @param api_key API key (defaults to CONNECT_API_KEY env var)
-#' @param auth_scheme "Key" (default) or "Bearer"
-#' @param timeout_sec request timeout in seconds
-#' @return parsed JSON list with elements: $values, $percentile_rank, $percentile_rank_sector_mean, $distance
-#' @export
-fetch_cpf_api_data <- function(
-  country_code,
+# One GET against the CPF API, parsed from JSON. httr2 signals any HTTP error
+# status as a classed condition (e.g. `httr2_http_404`), so a caller that
+# expects a particular status catches it by class.
+#' @keywords internal
+cpf_api_get <- function(
+  path,
+  query = list(),
   base_url = get_cpf_base_url(),
   api_key = Sys.getenv("CONNECT_API_KEY"),
   auth_scheme = c("Key", "Bearer"),
@@ -88,35 +93,109 @@ fetch_cpf_api_data <- function(
     stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
   }
 
-  # Normalize base URL: remove trailing slashes
-  base_url_norm <- sub("/+$", "", base_url)
-
-  # Build request with safe query assembly and Authorization header
-  req <- httr2::request(base_url_norm) |>
-    httr2::req_url_path_append("get_data") |>
-    httr2::req_url_query(country = toupper(country_code)) |>
+  req <- httr2::request(sub("/+$", "", base_url)) |>
+    httr2::req_url_path_append(path) |>
+    httr2::req_url_query(!!!query) |>
     httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
     httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
-    httr2::req_timeout(timeout_sec)
+    httr2::req_timeout(timeout_sec) |>
+    httr2::req_retry(max_tries = 2)
 
-  # Optional: simple retry for transient errors (timeouts, 5xx)
-  req <- httr2::req_retry(req, max_tries = 2)
+  message("[CPF API] GET ", req$url)
+  httr2::resp_body_json(httr2::req_perform(req), simplifyVector = TRUE)
+}
 
-  message("[CPF API] Fetching /get_data for country: ", toupper(country_code), " -> ", req$url)
-  resp <- httr2::req_perform(req)
-  if (httr2::resp_status(resp) >= 400) {
-    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
-      "<no body>"
-    })
-    stop(sprintf(
-      "CPF API error: HTTP %s\nURL: %s\nBody: %s",
-      httr2::resp_status(resp),
-      req$url,
-      body_txt
-    ))
+# Check that /get_data served the theme that was asked for. An API that
+# predates themes ignores the `theme` parameter and returns Planet with no
+# echo, so a missing echo is only acceptable for the fallback theme.
+#' @keywords internal
+assert_theme_echo <- function(api_data, theme_id) {
+  echo <- api_data$theme
+  if (is.null(echo)) {
+    if (!identical(theme_id, FALLBACK_THEME$theme_id)) {
+      stop(
+        "The CPF API did not confirm theme '", theme_id, "': it predates themes and only serves '",
+        FALLBACK_THEME$theme_id, "'.",
+        call. = FALSE
+      )
+    }
+  } else if (!identical(as.character(echo), theme_id)) {
+    stop(
+      "The CPF API returned theme '", echo, "' for a request for '", theme_id, "'.",
+      call. = FALSE
+    )
   }
+  invisible(api_data)
+}
 
-  httr2::resp_body_json(resp, simplifyVector = TRUE)
+#' Fetch CPF API data for one country and one theme
+#'
+#' @param country_code ISO3, e.g. "USA"
+#' @param theme Theme id, e.g. `"planet"`. Defaults to the theme an API that
+#'   predates themes serves.
+#' @param base_url API root URL (no endpoint path). Defaults to URL determined by CPF_USE_DEV_API env var.
+#' @param api_key API key (defaults to CONNECT_API_KEY env var)
+#' @param auth_scheme "Key" (default) or "Bearer"
+#' @param timeout_sec request timeout in seconds
+#' @return parsed JSON list with elements: $values, $percentile_rank,
+#'   $percentile_rank_sector_mean, $distance, and $theme when the API echoes it.
+#'   Errors when the API serves a different theme than the one requested.
+#' @export
+fetch_cpf_api_data <- function(
+  country_code,
+  theme = FALLBACK_THEME$theme_id,
+  base_url = get_cpf_base_url(),
+  api_key = Sys.getenv("CONNECT_API_KEY"),
+  auth_scheme = c("Key", "Bearer"),
+  timeout_sec = 20
+) {
+  auth_scheme <- match.arg(auth_scheme)
+  api_data <- cpf_api_get(
+    "get_data",
+    query = list(country = toupper(country_code), theme = theme),
+    base_url = base_url,
+    api_key = api_key,
+    auth_scheme = auth_scheme,
+    timeout_sec = timeout_sec
+  )
+  assert_theme_echo(api_data, theme)
+  api_data
+}
+
+#' Fetch the list of themes from the CPF API
+#'
+#' @inheritParams fetch_cpf_api_data
+#'
+#' @return tibble with one row per theme (columns: `theme_id`, `theme_name`,
+#'   `order`, `generated_at`), or `NULL` when the API predates themes and has no
+#'   `/themes` endpoint.
+#'
+#' @examples
+#' \dontrun{
+#' themes <- get_themes()
+#' }
+#'
+#' @export
+get_themes <- function(
+  base_url = get_cpf_base_url(),
+  api_key = Sys.getenv("CONNECT_API_KEY"),
+  auth_scheme = c("Key", "Bearer"),
+  timeout_sec = 20
+) {
+  auth_scheme <- match.arg(auth_scheme)
+  tryCatch(
+    tibble::as_tibble(cpf_api_get(
+      "themes",
+      base_url = base_url,
+      api_key = api_key,
+      auth_scheme = auth_scheme,
+      timeout_sec = timeout_sec
+    )),
+    httr2_http_404 = function(e) {
+      message("[CPF API] /themes not found: this API predates themes")
+      NULL
+    }
+  )
 }
 
 #' Fetch the master list of income groups from the CPF API
@@ -293,59 +372,42 @@ read_countries_api <- function(
 
 #' Fetch the master list of indicators from the CPF API
 #'
+#' @param theme Theme id, e.g. `"planet"`. `NULL` (the default) sends no
+#'   `theme` parameter, which an API that predates themes requires.
 #' @param base_url API root URL (no endpoint path). Defaults to URL determined by
 #'   `CPF_USE_DEV_API` env var.
 #' @param api_key API key (defaults to `CONNECT_API_KEY` env var).
 #' @param auth_scheme `"Key"` (default) or `"Bearer"`.
 #' @param timeout_sec request timeout in seconds.
 #'
-#' @return tibble with one row per indicator (columns depend on API response,
-#'   typically including `short_name`, `full_name`, `sector`, `sub_category`,
-#'   `direction` and `label`, plus `indicator_id` (the Data360 indicator id used
-#'   to build indicator page links) where the API provides it).
+#' @return tibble with one row per indicator, in the theme's list order
+#'   (columns depend on API response, typically including `short_name`,
+#'   `full_name`, `sector`, `sub_category`, `direction` and `label`, plus
+#'   `indicator_id` (the Data360 indicator id used to build indicator page
+#'   links) where the API provides it).
 #'
 #' @examples
 #' \dontrun{
-#' indicators <- get_indicators_master()
+#' indicators <- get_indicators_master(theme = "planet")
 #' }
 #'
 #' @export
 get_indicators_master <- function(
+  theme = NULL,
   base_url = get_cpf_base_url(),
   api_key = Sys.getenv("CONNECT_API_KEY"),
   auth_scheme = c("Key", "Bearer"),
   timeout_sec = 20
 ) {
   auth_scheme <- match.arg(auth_scheme)
-
-  if (!nzchar(api_key)) {
-    stop("No API key found. Set CONNECT_API_KEY or pass api_key explicitly.")
-  }
-
-  base_url_norm <- sub("/+$", "", base_url)
-
-  req <- httr2::request(base_url_norm) |>
-    httr2::req_url_path_append("indicators") |>
-    httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
-    httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
-    httr2::req_timeout(timeout_sec) |>
-    httr2::req_retry(max_tries = 2)
-
-  message("[CPF API] Fetching /indicators -> ", req$url)
-  resp <- httr2::req_perform(req)
-  if (httr2::resp_status(resp) >= 400) {
-    body_txt <- tryCatch(httr2::resp_body_string(resp), error = function(e) {
-      "<no body>"
-    })
-    stop(sprintf(
-      "CPF API error fetching /indicators: HTTP %s\nURL: %s\nBody: %s",
-      httr2::resp_status(resp),
-      req$url,
-      body_txt
-    ))
-  }
-
-  tibble::as_tibble(httr2::resp_body_json(resp, simplifyVector = TRUE))
+  tibble::as_tibble(cpf_api_get(
+    "indicators",
+    query = if (is.null(theme)) list() else list(theme = theme),
+    base_url = base_url,
+    api_key = api_key,
+    auth_scheme = auth_scheme,
+    timeout_sec = timeout_sec
+  ))
 }
 
 # --- Pin helpers for country metadata -----------------------------------------
