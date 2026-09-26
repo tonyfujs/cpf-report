@@ -8,7 +8,7 @@
 
 **Tech Stack:** R 4.5, shiny 1.14 (modules, `testServer`), shinyjs, httr2 1.3, ggplot2 4.0, ggiraph, DT, testthat 3 (new), withr.
 
-**Spec:** [`specs/2026-09-25-multi-theme-design.md`](2026-09-25-multi-theme-design.md), section 4 ("App — `cpf-report`"). Read it before starting; this plan argues from it.
+**Spec:** [`specs/2026-09-25-multi-theme-design.md`](2026-09-25-multi-theme-design.md), section 4 ("App — `cpf-report`") and "Environments". Read it before starting; this plan argues from it.
 
 ## Global Constraints
 
@@ -26,7 +26,8 @@
   - the app: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --no-init-file -e "shiny::runApp('app.R', launch.browser = TRUE)"` — keeps `.Renviron` for `CONNECT_API_KEY`; needs VPN access to `datanalytics-int.worldbank.org`.
   - Never run tests with `devtools::test()` or `load_all()`: they source the gitignored `R/TMP.R`.
 - **Test noise:** a WARN reading `package '…' was built under R version 4.5.3` comes from this machine's R install, not the code. Any other WARN is a real problem.
-- **Commits:** conventional prefixes as in the history (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`). Work on branch `feat/multi-theme`. Do not push or deploy.
+- **Commits:** conventional prefixes as in the history (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`). Work on the feature branch `feat/multi-theme`, based on `DEV` (Task 1, Step 1). Do not push or deploy while executing the tasks.
+- **Branches and environments** (spec → Environments): feature branches come from `DEV`, and their PRs go into `DEV`, which the DEV Connect content tracks. Promotion to PROD is a PR `DEV` → `main`. Do not deploy PROD before the DEV app has been checked on the DEV chain. The one-time setup (the `DEV` branch, branch protection, the DEV Connect content) is the spec's checklist, not a task here.
 - **Scope:** this repository only. The sibling repositories get their own plans, written against the spec's "Seams and owners" table.
 - **Upstream contract assumed** (spec §3 and "Seams and owners"): `GET /themes` returns `[{theme_id, theme_name, order, generated_at}]`, or 404 on an API that predates themes; `/get_data` and `/indicators` take `?theme=` (default `planet`); `/get_data` echoes a top-level `theme`; `/indicators` comes in list order; 404 means the country has no data in the theme, 422 means an unknown theme. The app catches only the 404s. If cpf-api's plan changes any of this, this plan changes with it.
 - **Which API build prod runs:** the manual checks "against today's production API" assume the pins-based cpf-api. The last recorded deployment (April 2026) is the Excel build, whose `/indicators` comes in catalogue order without `indicator_id`. Confirm the build before each such check; on the Excel build, indicator order follows the catalogue and drawer names are plain text.
@@ -40,12 +41,12 @@
 | `tests/testthat/helper-fixtures.R` | new | Theme, indicator and `/get_data` fixtures |
 | `tests/testthat/test-*.R` | new | One file per unit (loading, api-client, themes-master, ordering, plots, mod-theme, app-ui, app-server) |
 | `R/constants.R` | modify | Add `FALLBACK_THEME`; delete `INDICATOR_ORDER` / `SUB_CATEGORY_ORDER` |
-| `R/utils.R` | modify | `cpf_api_get()`, `assert_theme_echo()`, `get_themes()`; `theme` on two clients; ordering functions take vectors |
+| `R/utils.R` | modify | `cpf_api_get()`, `assert_theme_echo()`, `get_themes()`; `theme` on two clients; ordering functions take vectors; `is_dev_api()` |
 | `R/themes_master.R` | new | `build_themes_master()`, `load_themes_master()`, `load_app_masters()` |
 | `R/viz_design.R` | modify | `cpf_palette$income_group` |
 | `R/excel_plots.R` | modify | Role colour, labels as written; drop `subcategory_colors` and `bar_slot_pt` |
 | `R/mod_theme.R` | new | `sector_grid_ui()`, `theme_ui()`, `theme_server()` |
-| `R/app_ui.R` | modify | Header with country select, theme tabs, new CSS |
+| `R/app_ui.R` | modify | Header with country select and DEV badge, theme tabs, new CSS |
 | `R/app_server.R` | rewrite | Country reactive + one `theme_server()` per theme |
 | `app.R`, `R/run_app.R` | modify | `load_app_masters()`; pass `masters` to UI and server |
 | `DESCRIPTION`, `.rscignore`, `CLAUDE.md`, `.github/copilot-instructions.md`, `README.md`, `NAMESPACE`, `man/` | modify | Test deps, version, docs |
@@ -65,13 +66,16 @@
 
 - [ ] **Step 1: Work on the feature branch**
 
-The spec was committed on `feat/multi-theme`. Check you are on it:
+The spec was committed on `feat/multi-theme`, which predates the `DEV` branch. Once `DEV` exists (spec → Environments → One-time setup, item 1), base the branch on it and check you are on it:
 
 ```bash
+git fetch origin
+git checkout feat/multi-theme
+git rebase origin/DEV
 git branch --show-current
 ```
 
-Expected: `feat/multi-theme`. If not, `git checkout feat/multi-theme`.
+Expected: `feat/multi-theme`, with `origin/DEV` as an ancestor (`git merge-base --is-ancestor origin/DEV HEAD` exits 0). `DEV` was created from `main`, so the rebase replays only the spec commits. Its PR later goes into `DEV`, not `main`.
 
 - [ ] **Step 2: Write the failing test**
 
@@ -2515,13 +2519,13 @@ Expected: `[ FAIL 0 | … | PASS 66 ]`. The duplicate-id test now covers two the
 
 Against **today's production API** (`& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --no-init-file -e "shiny::runApp('app.R', launch.browser = TRUE)"`): a single **Planet** tab on the dark band under the header, title "Country Diagnostics - World Bank", everything else as in Task 6.
 
-No Connect board holds a second theme before rollout step 4 (listing a theme publishes it), so the multi-theme checks run in two places:
+The multi-theme checks run on the DEV chain, before any PROD promotion (spec → Verification):
 
-(a) **Before deploying (rollout step 3), on the local chain** from the spec's Verification section: a local `cpf-indicator-selection` checkout listing a three-indicator Infrastructure draft → cpf-data360-sync rendered to a folder board → cpf-api on that board → this app with `$env:CPF_API_URL = "http://127.0.0.1:8000"` (and any non-empty `CONNECT_API_KEY`) before the same command.
+(a) **On the DEV chain** — the main pre-production check. After this branch is merged into `DEV` (rollout step 3 on DEV), the DEV report content redeploys with `CPF_USE_DEV_API=true` against `dev-cpf-api`. Until rollout step 4 on DEV it shows a single Planet tab served through `/themes`; once Infrastructure is listed in `themes.yaml` on `DEV` only (step 4 on DEV), run the checks below in the DEV app. The PR `DEV` → `main` waits until they pass. To run the same code by hand against `dev-cpf-api`, set `$env:CPF_USE_DEV_API = "true"` before the command above.
 
-(b) **Against the new API on dev after rollout step 4** (`$env:CPF_USE_DEV_API = "true"`). Between steps 2 and 4, dev shows a single Planet tab served through `/themes`.
+(b) **Optional, on the local chain** from the spec's Verification section (offline work, or a draft theme not yet on `DEV`): a local `cpf-indicator-selection` checkout listing a three-indicator Infrastructure draft → cpf-data360-sync rendered to a folder board → cpf-api on that board → this app with `$env:CPF_API_URL = "http://127.0.0.1:8000"` (and any non-empty `CONNECT_API_KEY`) before the same command.
 
-In both, check:
+In either, check:
 - one tab per theme, in `/themes` order;
 - the log shows one `/indicators?theme=` per theme at startup, and no `/countries` or `/income_groups` call after startup;
 - switching to a theme fetches once; switching back does not fetch again; changing the country fetches only for the visible theme;
@@ -2538,7 +2542,143 @@ git commit -m "feat: one tab per theme under a theme-neutral page title"
 
 ---
 
-### Task 8: Documentation, version and manifest
+### Task 8: DEV banner
+
+**Files:**
+- Modify: `R/utils.R` (after `get_cpf_base_url()`)
+- Modify: `R/app_ui.R` (CSS, header title)
+- Modify: `tests/testthat/test-api-client.R`, `tests/testthat/test-app-ui.R`
+
+No new file, so `app.R`'s `source()` lines stay as they are.
+
+**Interfaces:**
+- Consumes: `get_cpf_base_url()`'s parsing of `CPF_USE_DEV_API` and its `CPF_API_URL` override (Task 2); the page header and `page_html()` (Tasks 6–7).
+- Produces: `is_dev_api()` — internal; `TRUE` when `CPF_USE_DEV_API` is true/1/yes (as `get_cpf_base_url()` parses it) or `CPF_API_URL` is non-empty. `app_ui()` renders the header badge `DEV — test data` (class `env-badge`) only when it is `TRUE` (spec → §4, "DEV banner").
+
+- [ ] **Step 1: Write the failing tests**
+
+At the end of `tests/testthat/test-api-client.R`, add:
+
+```r
+
+test_that("is_dev_api() is TRUE for the dev endpoint or an overridden API", {
+  withr::local_envvar(CPF_USE_DEV_API = NA, CPF_API_URL = NA)
+  expect_false(is_dev_api())
+  withr::local_envvar(CPF_USE_DEV_API = "Yes")
+  expect_true(is_dev_api())
+  withr::local_envvar(CPF_USE_DEV_API = "false", CPF_API_URL = "http://127.0.0.1:8000")
+  expect_true(is_dev_api())
+})
+```
+
+At the end of `tests/testthat/test-app-ui.R`, add:
+
+```r
+
+test_that("the DEV badge is absent against the production API", {
+  withr::local_envvar(CPF_USE_DEV_API = NA, CPF_API_URL = NA)
+  expect_no_match(page_html(), 'class="env-badge"', fixed = TRUE)
+})
+
+test_that("the DEV badge shows against the dev API", {
+  withr::local_envvar(CPF_USE_DEV_API = "true", CPF_API_URL = NA)
+  html <- page_html()
+  expect_match(html, 'class="env-badge"', fixed = TRUE)
+  expect_match(html, "DEV \u2014 test data", fixed = TRUE)
+})
+```
+
+(`NA` unsets a variable for the test, so a `CPF_USE_DEV_API` set on this machine cannot leak in. The tests match `class="env-badge"`, not `env-badge`: the CSS in `<head>` names the class on every page.)
+
+- [ ] **Step 2: Run them to verify they fail**
+
+Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
+Expected: FAIL — `could not find function "is_dev_api"` in `test-api-client.R`, and "the DEV badge shows against the dev API" in `test-app-ui.R`. The "absent" test already passes.
+
+- [ ] **Step 3: Add `is_dev_api()`**
+
+In `R/utils.R`, directly after the closing `}` of `get_cpf_base_url()` (the line after `  url`), add:
+
+```r
+
+#' Is the app reading a non-production API?
+#'
+#' `TRUE` when `CPF_USE_DEV_API` selects the dev endpoint (parsed as in
+#' [get_cpf_base_url()]) or `CPF_API_URL` points the app at another API, e.g. a
+#' local one. `app_ui()` then shows the DEV badge in the header.
+#'
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+is_dev_api <- function() {
+  use_dev <- tolower(Sys.getenv("CPF_USE_DEV_API", "FALSE")) %in% c("true", "1", "yes")
+  use_dev || nzchar(Sys.getenv("CPF_API_URL"))
+}
+```
+
+- [ ] **Step 4: Show the badge in the header**
+
+In `R/app_ui.R`:
+
+(a) Inside the CSS string, directly after the theme-tab rules added in Task 7 (the rule ending `border-bottom: 3px solid #4A90D9;` and `}`), before the closing `"`, insert:
+
+```css
+
+        /* === DEV badge: the page is served from a non-production API === */
+        .env-badge {
+          display: inline-block;
+          margin-left: 12px;
+          padding: 2px 8px;
+          border-radius: 4px;
+          background-color: #F39C12;
+          color: #002244;
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 0;
+          vertical-align: middle;
+        }
+```
+
+(`#F39C12` is `cpf_palette$warning` and `#002244` is `cpf_palette$wb_blue_dark`, both existing tokens; no new colour. Their contrast ratio is about 7.3:1.)
+
+(b) Replace
+
+```r
+      shiny::h1(
+        ctx_info("overview", label = "Country Diagnostics - World Bank")
+      ),
+```
+
+with
+
+```r
+      shiny::h1(
+        ctx_info("overview", label = "Country Diagnostics - World Bank"),
+        # Test data must never pass for production: see is_dev_api()
+        if (is_dev_api()) shiny::span(class = "env-badge", "DEV \u2014 test data")
+      ),
+```
+
+(`htmltools` drops the `NULL` child against the production API, so the header is unchanged there. `\u2014` keeps the source ASCII; it renders as the em dash.)
+
+- [ ] **Step 5: Run the whole suite**
+
+Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
+Expected: `[ FAIL 0 | … | PASS 72 ]`
+
+- [ ] **Step 6: Check the app by hand**
+
+Run the app with `$env:CPF_USE_DEV_API = "true"` before `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --no-init-file -e "shiny::runApp('app.R', launch.browser = TRUE)"`: the header shows the amber `DEV — test data` badge beside the title, and the log shows the DEV endpoint. Then `Remove-Item Env:CPF_USE_DEV_API` and run it again: no badge. After the merge into `DEV`, the DEV report content shows the badge too (Task 7, Step 6 (a)); the PROD content never does.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add R/utils.R R/app_ui.R tests/testthat/test-api-client.R tests/testthat/test-app-ui.R
+git commit -m "feat: show a DEV badge in the header when the app reads a non-production API"
+```
+
+---
+
+### Task 9: Documentation, version and manifest
 
 **Files:**
 - Modify: `DESCRIPTION`, `CLAUDE.md`, `.github/copilot-instructions.md`, `README.md`
@@ -2550,7 +2690,7 @@ Check first that no `R/TMP.R` exists (`devtools::document()` loads every file in
 
 `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "devtools::document()"`
 
-Expected: `NAMESPACE` gains `export(get_themes)`; `man/` gains `build_themes_master.Rd`, `get_themes.Rd`, `load_app_masters.Rd`, `load_themes_master.Rd`, `theme_server.Rd`, `theme_ui.Rd`, and the plot-function pages lose `subcategory_colors` / `bar_slot_pt`. The "Could not resolve link to topic "-1,1"" and `CPF_CONTEXT_KEYS` warnings come from docs that predate this work; leave them.
+Expected: `NAMESPACE` gains `export(get_themes)`; `man/` gains `build_themes_master.Rd`, `get_themes.Rd`, `is_dev_api.Rd`, `load_app_masters.Rd`, `load_themes_master.Rd`, `theme_server.Rd`, `theme_ui.Rd`, and the plot-function pages lose `subcategory_colors` / `bar_slot_pt`. The "Could not resolve link to topic "-1,1"" and `CPF_CONTEXT_KEYS` warnings come from docs that predate this work; leave them.
 
 - [ ] **Step 2: Bump the version and describe the app**
 
@@ -2646,7 +2786,7 @@ Make these edits; leave everything else as it is.
    | `get_indicators_master(theme = NULL)` | `/indicators?theme=` | one theme's indicator list, in list order |
    ```
 
-   and delete the old `get_indicators_master()` row. Below the table add: `The new and changed clients go through the internal \`cpf_api_get(path, query)\`; httr2 raises classed conditions (\`httr2_http_404\`) on HTTP errors, so catch by class.`
+   and delete the old `get_indicators_master()` row. After the `get_cpf_base_url(use_dev)` row add `| \`is_dev_api()\` | — | \`TRUE\` when \`CPF_USE_DEV_API\` is true/1/yes or \`CPF_API_URL\` is set; \`app_ui()\` then shows the DEV badge |`. Below the table add: `The new and changed clients go through the internal \`cpf_api_get(path, query)\`; httr2 raises classed conditions (\`httr2_http_404\`) on HTTP errors, so catch by class.`
 
 6. **Core Functions → data prep** — replace the `apply_indicator_ordering()` / `apply_subcategory_ordering()` row with:
    `| \`apply_indicator_ordering(data, indicator_order)\` / \`apply_subcategory_ordering(data, subcategory_order)\` | Order one sector's rows / facets by the theme's list order (vectors from \`themes_master\`); unlisted items go last |`
@@ -2688,7 +2828,7 @@ Make these edits; leave everything else as it is.
 
     and replace the sentence `\`run_app()\` is the package-install path, but it starts the server **without** \`regions_master\` / \`indicators_master\`, so region bars lose their distinct colour.` with `\`run_app()\` is the package-install path; like \`app.R\`, it loads everything through \`load_app_masters()\`. Run the tests with \`testthat::test_dir()\`, not \`devtools::test()\`, which sources the gitignored \`R/TMP.R\`.`
 
-    In the **Environment variables** table, after the `CPF_USE_DEV_API` row add `| \`CPF_API_URL\` | no | Overrides both endpoints, e.g. \`http://127.0.0.1:8000\` for a local cpf-api |`.
+    In the **Environment variables** table, append `; dev also shows the \`DEV — test data\` badge in the header` to the `CPF_USE_DEV_API` row's purpose, and after that row add `| \`CPF_API_URL\` | no | Overrides both endpoints, e.g. \`http://127.0.0.1:8000\` for a local cpf-api; also shows the DEV badge |`.
 
 12. **Loading model** — replace `It currently loads, in order:` and the list after it with `It currently loads, in order: \`constants.R\`, \`viz_design.R\`, \`utils.R\`, \`themes_master.R\`, \`methodology_assets.R\`, \`methodology.R\`, \`excel_plots.R\`, \`mod_theme.R\`, \`app_ui.R\`, \`app_server.R\`.` (keep the sentence about `run_app.R` and `TMP.R`). Replace the paragraph starting `Shiny still attaches itself` with: `Shiny still attaches itself when the app runs — \`loadSupport()\` runs \`require(shiny)\` *before* it checks for the guard file — but the tests do not attach it, so a bare \`tags\` / \`HTML\` call fails there. Namespace everything as \`shiny::\`.`
 
@@ -2703,6 +2843,24 @@ Make these edits; leave everything else as it is.
       - `**\`testServer()\` renders every output**, hidden or not, and \`update*()\` calls do nothing there. It cannot show that fetching is lazy — check the request log by hand — and a test of an \`update*()\` call must replace it with \`testthat::local_mocked_bindings(..., .package = "shiny")\`.`
     - in the `**\`DESCRIPTION\` Imports drift**` bullet replace `\`gridExtra\`, \`grid\` and \`grDevices\` are used in \`R/\` but absent from \`Imports:\`` with `\`grDevices\` is used in \`R/\` but absent from \`Imports:\` (\`gridExtra\` and \`grid\` are no longer used)`;
     - in the `**\`library()\` calls survive**` bullet replace `in \`R/utils.R\`, \`R/excel_plots.R\` and \`R/app_server.R\`` with `in \`R/utils.R\` and \`R/excel_plots.R\``.
+    - in the `**\`manifest.json\`**` bullet replace `must be regenerated before each Posit Connect deployment` with `must be regenerated on the feature branch whenever the bundle changes, and travels with the PRs (into \`DEV\`, then \`DEV\` → \`main\`)`.
+
+16. **Development Workflow** — directly before `## Coding Conventions`, add:
+
+    ```markdown
+    ### Environments and branches
+
+    Two git-backed Posit Connect contents run this app (see the spec's "Environments" section):
+
+    | Content | Tracks | Set on the content | Reads |
+    |---------|--------|--------------------|-------|
+    | DEV | `DEV` | `CPF_USE_DEV_API=true` | `dev-cpf-api` (the `dev_*` pins); the header shows the `DEV — test data` badge |
+    | PROD | `main` | `CPF_USE_DEV_API` unset | `cpf-api`; no badge |
+
+    `is_dev_api()` in `R/utils.R` decides the badge: `TRUE` when `CPF_USE_DEV_API` is true/1/yes or `CPF_API_URL` is set.
+
+    Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the DEV content, and the change is checked there. Promote with a PR `DEV` → `main`, which redeploys PROD. Never deploy PROD before the DEV app has been checked. Hotfixes branch from `main`, PR into `main`, then `main` is merged back into `DEV`. `manifest.json` is regenerated on the feature branch and travels with the PRs.
+    ```
 
 - [ ] **Step 4: Update `.github/copilot-instructions.md`**
 
@@ -2746,7 +2904,8 @@ Make these edits; leave everything else as it is.
 7. **API & Data**: replace the first three bullets with:
 
    ```markdown
-   - The CPF API base URL comes from `get_cpf_base_url()`, which reads `CPF_USE_DEV_API` (prod by default).
+   - The CPF API base URL comes from `get_cpf_base_url()`, which reads `CPF_USE_DEV_API` (prod by default). Off prod, `is_dev_api()` makes `app_ui()` show the `DEV — test data` badge.
+   - Branch from `DEV` and open PRs into `DEV`; the DEV Connect content (`CPF_USE_DEV_API=true`) tracks `DEV`, the PROD content tracks `main`. Promotion is a PR `DEV` → `main`, after the DEV app has been checked.
    - Every data call names a theme: `fetch_cpf_api_data(country_code, theme)`, `get_indicators_master(theme)`. Display order always comes from `/indicators` (`themes_master`), never from `/get_data` row order.
    - Authentication uses the `CONNECT_API_KEY` environment variable.
    ```
@@ -2824,10 +2983,24 @@ Make these edits; leave everything else as it is.
 8. **Environment variables, by repository** → **`cpf-report`** table: after the `CPF_USE_DEV_API` row add `| \`CPF_API_URL\` | *unset* | overrides both endpoints, e.g. a local cpf-api |`. In **Verifying the chain locally**, replace step 4's comment with `# 4. in cpf-report — CPF_API_URL=http://127.0.0.1:8000 (and any non-empty CONNECT_API_KEY), then run the app`. Leave the rest of the System architecture section (chain diagram, selection and pin contracts, the other repositories' variables, sharp edge #2) to rollout step 6 in the spec.
 9. **Repository layout** block: after the `utils.R` line add `│   ├── themes_master.R      # theme registry + startup reference data (load_app_masters)`; after the `viz_design.R` line add `│   ├── mod_theme.R          # one theme's dashboard as a Shiny module`; change the `app_ui.R` comment to `# page shell: inline CSS, header, one tab per theme` and the `app_server.R` comment to `# country reactive + one theme_server() per theme`; after the `app.R` line add `├── tests/testthat/          # testthat suite — fixtures only, no network` and `├── specs/                   # design specs and implementation plans`.
 
+10. **Quick start**: replace `Set \`CPF_USE_DEV_API=true\` to point the app at the dev API instead of prod.` with `Set \`CPF_USE_DEV_API=true\` to point the app at the dev API instead of prod; the header then shows a \`DEV — test data\` badge.` In the **`cpf-report`** environment-variables table, append `; also shows the DEV badge` to the `CPF_USE_DEV_API` row.
+11. **Known sharp edges**, item 6: replace `and this app has a dev/prod API switch.` with `and this app runs as two contents — DEV tracks \`DEV\` with \`CPF_USE_DEV_API=true\`, PROD tracks \`main\`.`
+12. **Deployment**: replace `Deployed to Posit Connect. Regenerate the manifest before each deployment — and note that` with
+
+    ```markdown
+    Deployed to Posit Connect as two git-backed contents: **DEV** tracks the `DEV` branch with
+    `CPF_USE_DEV_API=true` (so it reads `dev-cpf-api` and shows the `DEV — test data` badge), and
+    **PROD** tracks `main`. Branch from `DEV`, PR into `DEV`, check the DEV app once Connect has
+    redeployed it, then promote with a PR `DEV` → `main`. Hotfixes branch from `main`, PR into
+    `main`, then `main` is merged back into `DEV`.
+
+    Regenerate the manifest on the feature branch — it travels with the PRs — and note that
+    ```
+
 - [ ] **Step 6: Run the suite one last time**
 
 Run: `& "C:\Program Files\R\R-4.5.2\bin\Rscript.exe" --vanilla -e "testthat::test_dir('tests/testthat')"`
-Expected: `[ FAIL 0 | … | PASS 66 ]`
+Expected: `[ FAIL 0 | … | PASS 72 ]`
 
 - [ ] **Step 7: Commit the code-facing docs**
 
@@ -2836,9 +3009,9 @@ git add DESCRIPTION NAMESPACE man CLAUDE.md .github/copilot-instructions.md READ
 git commit -m "docs: document themes, the module layout and the test suite; bump to 0.2.0"
 ```
 
-- [ ] **Step 8: Regenerate the manifest — check the R version first**
+- [ ] **Step 8: Regenerate the manifest on the feature branch — check the R version first**
 
-The committed `manifest.json` pins R **4.6.1** (`"platform"`), but this machine's R 4.6.1 has no packages installed; the app's packages live in the R 4.5 user library. Ask the user which R the manifest should be generated with before running anything, because Connect must offer that version. Then, with that R and from the repository root:
+The manifest is regenerated here, on `feat/multi-theme`, and travels with the PRs into `DEV` and on to `main`. The committed `manifest.json` pins R **4.6.1** (`"platform"`), but this machine's R 4.6.1 has no packages installed; the app's packages live in the R 4.5 user library. Ask the user which R the manifest should be generated with before running anything, because Connect must offer that version. Then, with that R and from the repository root:
 
 ```r
 rsconnect::writeManifest(dependencyResolution = "library")
@@ -2851,12 +3024,13 @@ git add manifest.json
 git commit -m "docs: update manifest"
 ```
 
-Do not deploy. Deployment is rollout step 3 in the spec, after the Planet team has confirmed its list order.
+Do not deploy by hand. Deployment is rollout step 3 in the spec: merging the PR into `DEV` redeploys the DEV content, which is checked there (Task 7, Step 6 (a); Task 8, Step 6); the PR `DEV` → `main` then promotes it to PROD, once the Planet team has confirmed its list order.
 
 ---
 
 ## After the tasks
 
-- The spec's **Verification** section lists the end-to-end checks; the manual steps in Tasks 4, 6 and 7 cover this repository's part.
-- **Before deploying** (spec → Rollout, step 3): the Planet team confirms the order of the Planet indicator list, because the app now follows it (Task 4).
+- The spec's **Verification** section lists the end-to-end checks; the manual steps in Tasks 4, 6, 7 and 8 cover this repository's part. The DEV chain is the main pre-production check; the local chain is optional.
+- **PRs:** `feat/multi-theme` → `DEV`; once the DEV app has been checked, `DEV` → `main`.
+- **Before promoting to PROD** (spec → Rollout, step 3): the DEV app has passed the checks in Task 7, Step 6 (a), and the Planet team confirms the order of the Planet indicator list, because the app now follows it (Task 4).
 - Noticed and deliberately left alone (listed in the spec's "Known issues"): `sector_color()` / `palette_sequential()` have the same atomic-vector lookup crash; the performance summary inserts sector and country names into HTML unescaped; the three untouched API clients keep their dead `>= 400` branches.

@@ -88,11 +88,48 @@ this table.
 | api → report | `/themes`; `?theme=` on `/get_data` and `/indicators`; the `theme` echo; `/indicators` in list order; 404 = no data, 422 = unknown theme | `cpf-api` | `cpf-report` (`R/utils.R`, `R/themes_master.R`) | API endpoint tests; report API-client tests against mocked responses |
 | methodology → report | Context keys (`CPF_CONTEXT_KEYS`), theme-neutral wording | `cpf-methodology` | `cpf-report` | `validate_context.py` |
 
+The seams are the same on the DEV and PROD chains (see Environments). Only the names differ — DEV pins carry the `dev_`
+prefix and the DEV API reads `dev_cpf_themes` — and each chain needs its own viewer grants.
+
+### Environments
+
+Goal: every breaking change is tested on a DEV chain before PROD. Four repos (cpf-indicator-selection, cpf-data360-sync,
+cpf-api, cpf-report) each have a `DEV` branch (uppercase, as cpf-api already has) and `main`.
+
+| Component | DEV | PROD |
+|---|---|---|
+| cpf-indicator-selection | branch `DEV` | branch `main` |
+| cpf-data360-sync | Connect content tracking `DEV`; vars `CPF_SELECTION_REF=DEV`, `CPF_PIN_PREFIX=dev_` → writes `dev_cpf_themes`, `dev_cpf_observations_<id>`, `dev_cpf_metadata_<id>`, `dev_cpf_country_reference` (owner-qualified on Connect) | content tracking `main`; `CPF_SELECTION_REF` unset (= `main`), no prefix |
+| cpf-api | content `dev-cpf-api` (exists) tracking `DEV`; `CPF_PIN_THEMES=<sync-owner>/dev_cpf_themes` | content `cpf-api` tracking `main`; `CPF_PIN_THEMES=<sync-owner>/cpf_themes` |
+| cpf-report | DEV content tracking `DEV`; `CPF_USE_DEV_API=true` (shows the DEV banner) | content tracking `main` |
+| cpf-methodology | optional: DEV app may set `CPF_METHODOLOGY_URL` to a DEV render | unchanged |
+
+The API needs no code change for DEV (§3). The sync job gains `CPF_SELECTION_REF` and `CPF_PIN_PREFIX` (§2), and the app
+a DEV banner (§4).
+
+**Branch workflow (all repos):** feature branch from `DEV` → PR into `DEV` (CI green) → Connect redeploys the DEV content
+(git-backed, tracks `DEV`) → check the DEV chain → PR `DEV` → `main` → PROD content redeploys. Hotfixes: branch from
+`main`, PR into `main`, then merge `main` back into `DEV`. `manifest.json` is regenerated on the feature branch and travels
+with the PRs.
+
+**One-time setup** (the per-repository plans reference this checklist):
+
+- [ ] 1. selection, sync, report: create `DEV` from `main`. cpf-api: fast-forward `DEV` to `data360-backend-refactor` (DEV
+  is an ancestor, 13 commits behind); `main` catches up at the PROD promotion.
+- [ ] 2. Branch protection on `DEV` and `main`: PRs required, CI required where it exists; CODEOWNERS review on both.
+- [ ] 3. Connect: create the DEV sync content (git-backed, branch `DEV`) and the DEV report content if missing; point
+  `dev-cpf-api` at `DEV`. Set the variables above. Grant `dev-cpf-api` viewer access to the `dev_*` pins after the first
+  DEV render (manual, as for PROD).
+
+Do not render the DEV sync content until `CPF_PIN_PREFIX` support is on the sync `DEV` branch (rollout step 2): a build
+without it ignores the prefix and would write the PROD pin names.
+
 ### 1. Indicator lists — `cpf-indicator-selection`
 
 - **`themes.yaml`** is an ordered index of `{id, name, file}`, maintained by the platform owner.
   - Its order is the tab order in the app.
-  - Listing a theme publishes it, so a team can draft its file before it goes live.
+  - Listing a theme publishes it, so a team can draft its file before it goes live. Listed on `DEV` only, it publishes to
+    the DEV chain only (see Environments).
   - An `id` is lower-case letters, digits and underscores, starting with a letter. It becomes a pin-name suffix in the sync
     job and a Shiny module namespace in the app.
 - **`themes/<id>.yaml`** holds one theme's list. Each team owns its file through `CODEOWNERS`.
@@ -107,10 +144,11 @@ this table.
   - Sector names must be unique within a file **after ignoring case, spaces and underscores**, because the app matches
     sectors that way (`.norm_sector()`).
 - **Schema ownership:** this repository owns the list schema as a JSON Schema file (index and theme files). Its CI and the
-  sync job both validate against that one file; the sync reads it from `main` together with the lists. The rules a JSON
-  Schema cannot express — unique ids, unique `short_name`s, unique sector names, and the index agreeing with the files —
-  are the ones listed above, and both sides implement them.
-- **CI** (new; the repository has none): on each pull request, validate the index and every file against the schema and
+  sync job both validate against that one file; the sync reads it together with the lists, from the branch named by
+  `CPF_SELECTION_REF` (`main`, or `DEV` on the DEV chain). The rules a JSON Schema cannot express — unique ids, unique
+  `short_name`s, unique sector names, and the index agreeing with the files — are the ones listed above, and both sides
+  implement them.
+- **CI** (new; the repository has none): on each pull request (into `DEV` or `main`), validate the index and every file against the schema and
   the rules above.
 - **Migration:** `themes/planet.yaml` holds today's `planet:` block in the new shape, with `sector_mean: false` on
   `total_ghg_emissions` (today's only exclusion). `indicator-selection.yaml` stays until the new sync job is live.
@@ -175,11 +213,20 @@ sectors:
   - Keep `CPF_PIN_REFERENCE`; add `CPF_PIN_THEMES` (the index pin's name, default `cpf_themes`).
   - `CPF_SELECTION_DIR` (a local checkout of `cpf-indicator-selection`) replaces `CPF_INDICATOR_YAML`, for tests and the
     local chain.
+  - `CPF_SELECTION_REF` (default `main`): raw base URL = `https://raw.githubusercontent.com/WB-DECIS/cpf-indicator-selection/<ref>/`.
+    Ignored when `CPF_SELECTION_DIR` is set. The DEV content sets it to `DEV`.
+  - `CPF_PIN_PREFIX` (default empty): prepended to every derived and default pin name (`cpf_themes`,
+    `cpf_country_reference`, `cpf_observations_<id>`, `cpf_metadata_<id>`) BEFORE owner qualification. An explicit
+    `CPF_PIN_THEMES` / `CPF_PIN_REFERENCE` value is used as given (no prefix added). Prefix must match `^[a-z0-9_]*$`.
+    The DEV content sets it to `dev_`; the index lists the prefixed names as written.
   - An optional `CPF_THEMES` (comma-separated ids) restricts a run. Themes it skips keep their previous index entries.
-    Against the `connect` board it requires `CPF_ALLOW_PARTIAL_PUBLISH=1`, like `CPF_MAX_INDICATORS` today.
+    Against the `connect` board it requires `CPF_ALLOW_PARTIAL_PUBLISH=1`, like `CPF_MAX_INDICATORS` today. The
+    partial-publish guard is unchanged; DEV runs full renders.
 - **Tests:** parsing several themes, the same `short_name` in two themes, per-theme failure isolation, `records` keeping
-  list order through `build_snapshot_payload()` with several surviving records, `sector_mean` carried through, and the
-  index contents (names as written, per board).
+  list order through `build_snapshot_payload()` with several surviving records, `sector_mean` carried through, the
+  index contents (names as written, per board), and `CPF_PIN_PREFIX` / `CPF_SELECTION_REF` (prefix on every derived and
+  default name, none on an explicit name, invalid prefix rejected; the ref in the raw URL, ignored with
+  `CPF_SELECTION_DIR`).
 
 ### 3. API — `cpf-api`
 
@@ -190,6 +237,8 @@ sectors:
   goes live at the next process start. Loading must therefore tolerate a theme that isn't ready:
   - a theme whose pins fail to load (for example, access not yet granted) is logged at ERROR and left out of `/themes`;
   - startup fails only if the index or the reference can't be read.
+- **DEV is configuration only.** `dev-cpf-api` tracks `DEV` and sets `CPF_PIN_THEMES=<sync-owner>/dev_cpf_themes`. The API
+  needs no code change for DEV: pin names come verbatim from the index; only `CPF_PIN_THEMES` differs.
 - **Legacy mode** is an explicit switch, `CPF_LEGACY_PINS=1`: today's `cpf_observations` / `cpf_metadata` load as theme
   `planet`, and `/themes` returns that single entry. This lets the API ship before the new sync job. Without the switch a
   missing index fails startup — on Connect, "no index" and "index not readable" look the same, and inferring legacy mode
@@ -281,6 +330,11 @@ different theme list) is deliberately not caught: it shows as an error in that t
 **Local API.** `get_cpf_base_url()` returns `CPF_API_URL` when it is set, so the app can target a local API for the local
 chain (see Verification). Prod and dev stay the only built-in endpoints.
 
+**DEV banner.** A page served from test data must say so. `is_dev_api()` in `R/utils.R` is TRUE when `CPF_USE_DEV_API`
+is true/1/yes (same parsing as `get_cpf_base_url()`) or `CPF_API_URL` is non-empty. `app_ui()` then renders a header
+badge, text `DEV — test data`, class `env-badge`, with colours from existing tokens (no new hex). Tested: absent by
+default, present with `CPF_USE_DEV_API=true`. The DEV report content sets `CPF_USE_DEV_API=true` (see Environments).
+
 **Ordering.** `apply_indicator_ordering(data, indicator_order)` and `apply_subcategory_ordering(data, subcategory_order)`
 take their order from `themes_master`. `INDICATOR_ORDER` and `SUB_CATEGORY_ORDER` are deleted from `R/constants.R`.
 
@@ -320,6 +374,7 @@ New patterns. They reuse the header gradient, the `.nav-tabs` styles and existin
 | **Theme tab bar** | Top-level tabs on the dark header: white text, `#4A90D9` underline on the selected tab. The CSS is scoped so the grey Sectors / Indicators sub-tabs keep their current style. | default, hover, selected, focus-visible | Bootstrap tablist; the theme name is the tab text |
 | **Sector panel** | A card per sector: a header with the sector name and "View indicators →", then its bar chart. Two-column grid; an odd last panel stays half width. | default, hover, focus-visible, loading, no data | A real button named "View {sector} indicators". The current overlays have no accessible name. |
 | **Empty state** | "No {Theme} data is available for {Country}." | — | Plain text in the view, not an error |
+| **DEV badge** | `DEV — test data` beside the title, `cpf_palette$warning` fill with dark-blue text. Rendered only when `is_dev_api()`. | — | Plain text, so screen readers announce it with the title |
 
 #### Tests
 
@@ -338,7 +393,8 @@ New patterns. They reuse the header gradient, the `.nav-tabs` styles and existin
   - `build_themes_master()`;
   - plot labels and fills;
   - `theme_server()` through `shiny::testServer()` with a fake fetch function;
-  - the UI: one tab per theme, and no duplicate DOM ids.
+  - the UI: one tab per theme, and no duplicate DOM ids;
+  - `is_dev_api()` and the DEV badge: absent by default, present with `CPF_USE_DEV_API=true`.
 
 `testServer()` renders outputs eagerly, so lazy fetching is checked by hand from the request log.
 
@@ -350,30 +406,37 @@ All themes share one methodology document. Its subtitle ("CPF Planet Diagnostics
 
 ## Rollout
 
-Every step leaves the system working.
+Every step leaves the system working. **Each numbered step runs on the DEV chain first** (lists on `DEV`, DEV sync render,
+DEV API restart, DEV app), is checked there, then promoted (PR `DEV` → `main`, PROD render/restart). The ordering
+constraints below hold on each chain; "after step N" means after step N on the same chain. The one-time setup in
+Environments comes before step 0.
 
 | # | Repository | Step | Why it's safe |
 |---|---|---|---|
 | 0 | selection | Add the schema, `themes.yaml`, `themes/planet.yaml` (Planet's four sector names unchanged), CI and `CODEOWNERS` | The current sync job still reads `indicator-selection.yaml` |
-| 1 | api | Deploy the theme-aware API with `CPF_LEGACY_PINS=1` | Calls without `theme` behave as today |
-| 2 | sync | Deploy the multi-theme job and unset `CPF_PILLAR`, `CPF_PIN_OBSERVATIONS` and `CPF_PIN_METADATA` on it; render it. Grant the API viewer access to `cpf_themes`, `cpf_observations_planet` and `cpf_metadata_planet`. On the API, set `CPF_PIN_THEMES=<sync-owner>/cpf_themes`, remove `CPF_LEGACY_PINS`, restart. Do it on the dev API first. | The API moves from the legacy pins to the index, and fails loudly if it can't read it |
-| 3 | report | Deploy the multi-theme app — **after step 2**, so it shows the order in `planet.yaml`. It can be built in parallel with steps 1–2. **Prerequisite:** the Planet team confirms the order of its list, because the app now follows list order instead of the out-of-date constants. | Without `/themes` the app runs Planet-only |
-| 4 | selection | **Prerequisite:** step 5. The Infrastructure team adds its file, index entry and `CODEOWNERS` line → render → grant the API viewer access to the two new pins → restart the API, then the app | The first real second theme. Until access is granted the API skips the theme (ERROR in its log) |
-| 5 | methodology | Theme-neutral wording | Must land before step 4: the help text shows under every theme's tab |
+| 1 | api | Deploy the theme-aware API with `CPF_LEGACY_PINS=1`: `dev-cpf-api` from `DEV`, checked, then `cpf-api` from `main` | Calls without `theme` behave as today |
+| 2 | sync | Deploy the multi-theme job (with `CPF_SELECTION_REF` and `CPF_PIN_PREFIX`) and unset `CPF_PILLAR`, `CPF_PIN_OBSERVATIONS` and `CPF_PIN_METADATA` on it; render it. Grant the API viewer access to the themes index and the Planet observations and metadata pins (`dev_*` on DEV). On the API, set `CPF_PIN_THEMES` (see Environments), remove `CPF_LEGACY_PINS`, restart. DEV content and `dev-cpf-api` first, then the PROD content and `cpf-api`. | The API moves from the legacy pins to the index, and fails loudly if it can't read it |
+| 3 | report | Deploy the multi-theme app — **after step 2**, so it shows the order in `planet.yaml`. It can be built in parallel with steps 1–2. The DEV app (showing the DEV banner) is checked before the PR `DEV` → `main`, including the multi-tab checks, which need step 4 on DEV (Verification). **Prerequisite for the PROD promotion:** the Planet team confirms the order of its list, because the app now follows list order instead of the out-of-date constants. | Without `/themes` the app runs Planet-only |
+| 4 | selection | The Infrastructure team adds its file, index entry and `CODEOWNERS` line **on `DEV` only** → DEV sync render → grant `dev-cpf-api` viewer access to the two new `dev_*` pins → restart the DEV API, then the DEV app → check Infrastructure in the DEV app (Verification). Then promote: PR `DEV` → `main` → PROD render → grant `cpf-api` access to the two new pins → restart the API, then the app. **Prerequisite for the PROD promotion:** step 5. | The first real second theme, seen on DEV before PROD. Until access is granted the API skips the theme (ERROR in its log) |
+| 5 | methodology | Theme-neutral wording | Must land before step 4's PROD promotion: the help text shows under every theme's tab |
 | 6 | all | Cleanup, in this order: remove the API's legacy mode, `CPF_LEGACY_PINS` and its `CPF_PIN_OBSERVATIONS` / `_METADATA`; remove the app's `/themes` fallback and its allowance for a missing Planet echo; then delete the legacy pins, `indicator-selection.yaml` and `aggregation_exclusions.yaml`. Update the cross-repo parts of README → System architecture that the report plan doesn't touch: the chain diagram and its mirrors in the other repositories, the selection and pin contracts, the environment-variable tables and sharp edge #2. | Cleanup |
 
 **Who documents what.** Each repository's own pull request documents its side — the sync and API READMEs (settings, the
-pin contract) by steps 1–2, the report's `CLAUDE.md`, `.github/copilot-instructions.md` and its README sections (API
-surface, runtime path, change propagation including an **"Add a theme" row**) in the report plan's Task 8, so the runbook
-exists by step 3. Step 6 covers only the cross-repo remainder listed above.
+pin contract, the DEV content) by steps 1–2, the report's `CLAUDE.md`, `.github/copilot-instructions.md` and its README
+sections (API surface, runtime path, the two Connect contents and the branch workflow, change propagation including an
+**"Add a theme" row**) in the report plan's Task 9, so the runbook exists by step 3. Step 6 covers only the cross-repo
+remainder listed above.
 
-**Adding a theme afterwards:** add its file, an index entry and a `CODEOWNERS` line. The merge goes live at the next render
-of the sync job. Grant the API viewer access to the theme's two new pins (Connect creates them owner-only), then restart the
-API, then the app (`themes_master` is built at app startup). Until the grant, the API skips the theme. No code changes.
+**Adding a theme afterwards:** DEV first. On `DEV`, add its file, an index entry and a `CODEOWNERS` line. The merge goes
+live on the DEV chain at the next render of the DEV sync job. Grant `dev-cpf-api` viewer access to the theme's two new
+`dev_*` pins (Connect creates them owner-only), then restart the DEV API, then the DEV app (`themes_master` is built at app
+startup), and check the theme there. Then promote: PR `DEV` → `main`, PROD sync render, grant `cpf-api` access to the two
+new pins, restart the API, then the app. Until each grant, that chain's API skips the theme. No code changes.
 
 **Before step 1, confirm which cpf-api build is deployed.** The API work builds on the pins-based cpf-api (branch
-`data360-backend-refactor`, 79 commits ahead of `main`), but the deployment records committed in that repository still show
-an April 2026 Excel-based build. If that build is what runs in production, deploying the pins-based API comes first.
+`data360-backend-refactor`, 79 commits ahead of `main`; one-time setup fast-forwards `DEV` to it, and `main` catches up at
+the PROD promotion), but the deployment records committed in that repository still show an April 2026 Excel-based build.
+If that build is what runs in production, promoting the pins-based API to PROD comes first.
 
 ## Verification
 
@@ -381,10 +444,9 @@ an April 2026 Excel-based build. If that build is what runs in production, deplo
 - The app against **today's production API** (first confirm which build prod runs — on the April 2026 Excel build,
   `/indicators` comes in catalogue order without `indicator_id`): the log shows `/themes` returning 404 and the fallback; one Planet tab; one
   `/get_data` call per page load.
-- **Before step 3, on the local chain** — the only place a second theme exists before it goes live, since listing a theme
-  publishes it: a local `cpf-indicator-selection` checkout whose `themes.yaml` lists a three-indicator Infrastructure draft
-  → sync render to a folder board (`CPF_SELECTION_DIR`, `CPF_PINS_BOARD=folder`) → local API on that board
-  (`CPF_PIN_THEMES=cpf_themes`) → the app with `CPF_API_URL` pointing at it:
+- **The DEV chain is the main pre-production check.** Every step is checked there before its PROD promotion. The DEV app
+  shows the `DEV — test data` badge; after step 2 on DEV, one Planet tab served through `/themes`; after step 4 on DEV
+  (Infrastructure listed on `DEV` only), the multi-tab checks:
   - one tab per theme;
   - switching to a theme fetches once, and switching back doesn't fetch again;
   - the country carries over between themes;
@@ -394,8 +456,11 @@ an April 2026 Excel-based build. If that build is what runs in production, deplo
   - indicator order matches `get_indicators_master(theme = …)`;
   - income-group bars are `#5DA5DA` in every theme;
   - a sparse country shows a per-panel "No data" message, and a country with no data in the theme shows the empty state.
-- The app against **the new API on dev** (`CPF_USE_DEV_API=true`): after step 2, one Planet tab served through `/themes`;
-  after step 4, the multi-tab checks above again.
+- **Optional, the local chain** (offline work, or a draft theme before it is listed on `DEV`): a local
+  `cpf-indicator-selection` checkout whose `themes.yaml` lists a three-indicator Infrastructure draft → sync render to a
+  folder board (`CPF_SELECTION_DIR`, `CPF_PINS_BOARD=folder`) → local API on that board (`CPF_PIN_THEMES=cpf_themes`) → the
+  app with `CPF_API_URL` pointing at it (which also shows the DEV badge). The same checks apply.
+- After each PROD promotion, the PROD app shows no badge and matches what was checked on DEV.
 
 ## Revisit as the system grows
 
