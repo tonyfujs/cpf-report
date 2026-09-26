@@ -41,3 +41,74 @@ fx_indicators <- list(
     )
   )
 )
+
+# A /get_data response for one theme and one Senegal-like country (LMC, SSF).
+# Rows are sorted by sector then indicator, as the API sorts them. A sector in
+# `drop_sector` is left out entirely, as the API does when the country has no
+# data in it.
+fx_get_data <- function(theme_id, drop_sector = NULL) {
+  ind <- fx_indicators[[theme_id]]
+  ind <- ind[!ind$sector %in% drop_sector, , drop = FALSE]
+  ind <- ind[order(ind$sector, ind$short_name), , drop = FALSE]
+  country_pr <- seq(0.2, 0.6, length.out = nrow(ind))
+  sectors <- unique(ind$sector)
+
+  list(
+    theme = theme_id,
+    values = tibble::tibble(
+      sector = ind$sector,
+      indicator_short = ind$short_name,
+      indicator_full = ind$full_name,
+      label = ind$label,
+      direction = ind$direction,
+      country_best_year = "2022",
+      country_value = country_pr * 100,
+      group_mean_income_group = 45,
+      group_mean_region = 40
+    ),
+    percentile_rank = tibble::tibble(
+      sector = ind$sector,
+      indicator_short = ind$short_name,
+      indicator_full = ind$full_name,
+      label = ind$label,
+      direction = ind$direction,
+      sub_category = ind$sub_category,
+      country_best_year = "2022",
+      country_pr = country_pr,
+      mean_pr_HIC = 0.7,
+      mean_pr_LIC = 0.3,
+      mean_pr_LMC = 0.45,
+      mean_pr_UMC = 0.55,
+      mean_pr_SSF = 0.4
+    ),
+    percentile_rank_sector_mean = tibble::tibble(
+      sector = sectors,
+      income_group = "LMC",
+      country_relative_performance = "beat_income_group",
+      mean_pr_HIC = 70,
+      mean_pr_LMC = 45,
+      mean_pr_UMC = 55,
+      mean_pr_LIC = 30,
+      mean_pr_SSF = 40,
+      country_pr = 50
+    ),
+    distance = tibble::tibble()
+  )
+}
+
+# What load_app_masters() returns, built from the fixtures. A function because
+# build_themes_master() is sourced after this helper runs.
+fx_masters <- function() {
+  list(
+    countries = tibble::tibble(
+      country_code = c("KEN", "SEN"),
+      country_name = c("Kenya", "Senegal")
+    ),
+    regions_master = tibble::tibble(
+      region_id = c("LCN", "SSF"),
+      region_name = c("Latin America & Caribbean", "Sub-Saharan Africa")
+    ),
+    income_group_codes = c("HIC", "UMC", "LMC", "LIC"),
+    themes_master = build_themes_master(fx_themes, fx_indicators)
+  )
+}

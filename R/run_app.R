@@ -7,7 +7,7 @@ run_app <- function() {
   load_methodology_context()
   masters <- load_app_masters()
   shiny::shinyApp(
-    ui = app_ui,
+    ui = function(request) app_ui(request, masters = masters),
     server = function(input, output, session) {
       app_server(input, output, session, masters = masters)
     }

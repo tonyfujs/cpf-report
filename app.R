@@ -9,6 +9,7 @@ source(file.path("R", "themes_master.R"),       chdir = TRUE)
 source(file.path("R", "methodology_assets.R"),  chdir = TRUE)
 source(file.path("R", "methodology.R"),         chdir = TRUE)
 source(file.path("R", "excel_plots.R"),         chdir = TRUE)
+source(file.path("R", "mod_theme.R"),           chdir = TRUE)
 source(file.path("R", "app_ui.R"),              chdir = TRUE)
 source(file.path("R", "app_server.R"),          chdir = TRUE)
 
@@ -24,7 +25,7 @@ load_methodology_context()
 
 # ---- Launch -----------------------------------------------------------------
 shiny::shinyApp(
-  ui     = app_ui,
+  ui     = function(request) app_ui(request, masters = masters),
   server = function(input, output, session) {
     app_server(input, output, session, masters = masters)
   }
