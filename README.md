@@ -1,9 +1,9 @@
 # cpf-report
 
-The user-facing **Shiny app** for the World Bank's CPF Planet diagnostics. For a selected
-country it renders Planet-pillar indicators against income-group and regional peer
-benchmarks: a 2×2 sector grid, an interactive per-indicator chart, and a slide-out drawer
-holding the underlying values.
+The user-facing **Shiny app** for the World Bank's CPF diagnostics. For a selected
+country it renders each theme's indicators — Planet today, Infrastructure next, one tab per
+theme — against income-group and regional peer benchmarks: a grid of sector panels, an
+interactive per-indicator chart, and a slide-out drawer holding the underlying values.
 
 This repo holds **no data of its own**. Everything it draws comes from the `cpf-api`
 service, which is itself the last link in a four-repository chain. If you are here to work
@@ -23,9 +23,12 @@ echo 'CONNECT_API_KEY=<your Posit Connect key>' >> .Renviron
 
 # 3. Run the app
 Rscript -e "shiny::runApp('app.R')"
+
+# 4. Run the tests (no API key needed)
+Rscript --vanilla -e "testthat::test_dir('tests/testthat')"
 ```
 
-Set `CPF_USE_DEV_API=true` to point the app at the dev API instead of prod.
+Set `CPF_USE_DEV_API=true` to point the app at the dev API instead of prod; the header then shows a `DEV — test data` badge.
 
 `app.R` is the entry point Posit Connect runs and the path to test against. It `source()`s
 each `R/` file explicitly — `R/_disable_autoload.R` turns off Shiny's `loadSupport()`, so
@@ -131,13 +134,13 @@ sequenceDiagram
     Pins-->>API: snapshot held in memory for the life of the process
 
     Note over U,App: once, at app start
-    App->>API: GET /countries, /regions, /income_groups, /indicators
+    App->>API: GET /countries, /regions, /income_groups, /themes, /indicators?theme=
     API-->>App: master lists
 
-    U->>App: pick a country
-    App->>API: GET /get_data?country=ISO3
+    U->>App: pick a country and a theme tab
+    App->>API: GET /get_data?country=ISO3&theme=ID
     API-->>App: values, percentile_rank, percentile_rank_sector_mean, distance
-    App-->>U: sector grid, indicator chart, data drawer
+    App-->>U: sector panels, indicator chart, data drawer
 ```
 
 ### Contracts between the repositories
@@ -146,7 +149,7 @@ sequenceDiagram
 |---|---|---|
 | selection → sync | YAML schema: 7 fields per indicator | `indicator-selection.yaml` / `cpf_sync/indicator_yaml.py` |
 | sync → api | three pins and their columns | `cpf_sync/pin_store.py` / `cpf-api/src/pin_store.py` |
-| api → report | five HTTP endpoints | `cpf-api/main.py` / `cpf-report/R/utils.R` |
+| api → report | six HTTP endpoints | `cpf-api/main.py` / `cpf-report/R/utils.R` |
 
 **1. The indicator YAML.** One pillar (`planet:`), four sector keys (`agriculture`,
 `climate_change`, `environment`, `water`), 26 indicators across 10 `group` values
@@ -168,16 +171,19 @@ In summary: `cpf_observations` (parquet, tidy observations), `cpf_country_refere
 (parquet, country classification), `cpf_metadata` (json, `indicator_metadata` + `selection` +
 `records` + `fetch_report` + provenance).
 
-**3. The API surface.** `cpf-report` consumes **all five** endpoints, each with an
-`Authorization: Key $CONNECT_API_KEY` header:
+**3. The API surface.** `cpf-report` calls six endpoints, each with an
+`Authorization: Key $CONNECT_API_KEY` header. `/themes` and the `theme` parameter arrive
+with the multi-theme API ([design](specs/2026-09-25-multi-theme-design.md)); against an older
+API, `/themes` returns 404 and the app runs with Planet only.
 
 | Endpoint | Called from | Used for |
 |---|---|---|
-| `GET /get_data?country=<ISO3>` | `R/utils.R:96` | everything on screen; returns `values`, `percentile_rank`, `percentile_rank_sector_mean`, `distance` |
-| `GET /countries` | `R/utils.R:269` | the country dropdown |
-| `GET /regions` | `R/utils.R:209` | telling region bars from income-group bars (colouring) |
-| `GET /income_groups` | `R/utils.R:154` | ordering income bars HIC → UMC → LMC → LIC |
-| `GET /indicators` | `R/utils.R:328` | indicator master list |
+| `GET /get_data?country=<ISO3>&theme=<id>` | `fetch_cpf_api_data()` | everything in a theme's tab; returns `values`, `percentile_rank`, `percentile_rank_sector_mean`, `distance`, and a `theme` echo the app checks |
+| `GET /themes` | `get_themes()` | the theme tabs and their order |
+| `GET /indicators?theme=<id>` | `get_indicators_master()` | each theme's sectors, sub-categories and display order; Data360 links |
+| `GET /countries` | `read_countries_api()` | the country dropdown |
+| `GET /regions` | `get_regions_master()` | telling region bars from income-group bars (colouring) |
+| `GET /income_groups` | `get_income_groups()` | ordering income bars HIC → UMC → LMC → LIC |
 
 **4. The methodology context bundle.** `cpf-methodology` renders one Quarto document into two
 audiences from one render: the page people read, and a JSON bundle **embedded in that same
@@ -213,9 +219,9 @@ flowchart TD
     B --> C["Job re-fetches Data360 + FMR<br/>and republishes the three pins"]
     C --> D["Restart the cpf-api content on Connect"]
     D --> E["API serves the new indicator"]
-    E --> F{"New sector, or needs a specific position?"}
-    F -->|no| G["App picks it up on the next page load<br/>— new indicator renders last in its sector"]
-    F -->|yes| H["Update INDICATOR_ORDER / SUB_CATEGORY_ORDER<br/>in R/constants.R, redeploy the app"]
+    E --> F{"New sector, new theme, or a change of order?"}
+    F -->|no| G["App picks it up on the next page load<br/>— a new indicator renders last in its sector until the app restarts"]
+    F -->|yes| H["Restart the cpf-report content on Connect<br/>(the theme registry is read at app startup)"]
 
     classDef manual fill:#ea4c46,stroke:#a32c1f,color:#fff
     class D,H manual
@@ -225,7 +231,8 @@ Red boxes are **manual** — nothing triggers them for you.
 
 | Change | Repos touched | What must re-run | Automatic? |
 |---|---|---|---|
-| Add / remove an indicator | `cpf-indicator-selection` (+ `cpf-report` for ordering) | sync render → **API restart** → app reload | only the sync render, on its cadence |
+| Add / remove an indicator | `cpf-indicator-selection` | sync render → **API restart** → app reload (app **restart** for a new sector or a new order) | only the sync render, on its cadence |
+| Add a theme | `cpf-indicator-selection` (file, `themes.yaml` entry, `CODEOWNERS` line) | sync render → **grant the API viewer access to the two new pins** → **API restart** → **app restart** | only the sync render; until the grant the API skips the theme |
 | Change a `direction` or `label` | `cpf-indicator-selection` | sync render → **API restart** | same |
 | Change a benchmarking formula | `cpf-api` | redeploy the API | no |
 | Change a colour, plot or layout | `cpf-report` | redeploy the app | no |
@@ -268,7 +275,8 @@ things**: pins authentication in `cpf-api` and `cpf-data360-sync`, HTTP authenti
 | Var | Default | Purpose |
 |---|---|---|
 | `CONNECT_API_KEY` | *required* | sent as `Authorization: Key <…>` on every API call |
-| `CPF_USE_DEV_API` | `FALSE` | `true` / `1` / `yes` → dev endpoint; anything else → prod |
+| `CPF_USE_DEV_API` | `FALSE` | `true` / `1` / `yes` → dev endpoint; anything else → prod; also shows the DEV badge |
+| `CPF_API_URL` | *unset* | overrides both endpoints, e.g. a local cpf-api |
 | `CPF_METHODOLOGY_URL` | `…/cpf-methodology` | base URL of the published methodology; its `index.html` is fetched at startup for the context bundle |
 
 **`cpf-methodology`** stores its credentials as GitHub Actions secrets rather than runtime
@@ -301,14 +309,14 @@ Things that have surprised people, in rough order of how much time they cost.
    `indicator_yaml.py` were lifted verbatim from `cpf-api/src`. Nothing keeps them in sync
    with their origin.
 
-5. **A new indicator is not dropped, it just lands last.**
-   `apply_indicator_ordering()` (`R/utils.R:501-523`) appends indicators missing from
-   `INDICATOR_ORDER` (`R/constants.R:28`) to the end of their sector rather than filtering
-   them out. Easy to miss in review; the chart still renders.
+5. **Display order is fixed when the app starts.** The theme registry (`themes_master`),
+   which holds each theme's sectors and the order of its sub-categories and indicators, is
+   read from `/indicators` at startup. Until the app restarts, a new indicator renders last
+   in its sector, and a new sector or theme does not appear at all.
 
 6. **Three separate Connect deployments**, each with its own schedule and restart: the sync
    job, the API, and this app. `cpf-api` additionally has internal and external Connect
-   targets, and this app has a dev/prod API switch. "Deployed" is never one action.
+   targets, and this app runs as two contents — DEV tracks `DEV` with `CPF_USE_DEV_API=true`, PROD tracks `main`. "Deployed" is never one action.
 
 ### Verifying the chain locally
 
@@ -331,7 +339,7 @@ CPF_PINS_BOARD=folder CPF_PINS_FOLDER=../cpf-data360-sync/data/pins \
 # 3. expect 200
 curl 'http://127.0.0.1:8000/get_data?country=JOR'
 
-# 4. in cpf-report — point the app at the local API and run it
+# 4. in cpf-report — CPF_API_URL=http://127.0.0.1:8000 (and any non-empty CONNECT_API_KEY), then run the app
 ```
 
 ---
@@ -341,15 +349,19 @@ curl 'http://127.0.0.1:8000/get_data?country=JOR'
 ```
 cpf-report/
 ├── R/
-│   ├── constants.R          # plot sizing, ISO3 remaps, indicator/subcategory ordering
+│   ├── constants.R          # plot sizing, Data360 URL, ISO3 remaps, FALLBACK_THEME
 │   ├── utils.R              # API clients, data prep/transform, summary helpers
+│   ├── themes_master.R      # theme registry + startup reference data (load_app_masters)
 │   ├── excel_plots.R        # plot and table renderers
 │   ├── viz_design.R         # design system: palettes, theme, colour helpers
-│   ├── app_ui.R             # Shiny UI: inline CSS, sidebar, two tabs, data drawer
-│   ├── app_server.R         # Shiny server + reactive data pipeline
+│   ├── mod_theme.R          # one theme's dashboard as a Shiny module
+│   ├── app_ui.R             # page shell: inline CSS, header, one tab per theme
+│   ├── app_server.R         # country reactive + one theme_server() per theme
 │   ├── run_app.R            # run_app() helper (package-install path)
 │   └── _disable_autoload.R  # stops Shiny auto-sourcing R/
 ├── app.R                    # entry point — sources each R/ file explicitly
+├── tests/testthat/          # testthat suite — fixtures only, no network
+├── specs/                   # design specs and implementation plans
 ├── .rscignore               # rsconnect bundle exclusions (NOT .gitignore)
 ├── DESCRIPTION / NAMESPACE / man/
 ├── renv.lock
@@ -358,7 +370,13 @@ cpf-report/
 
 ## Deployment
 
-Deployed to Posit Connect. Regenerate the manifest before each deployment — and note that
+Deployed to Posit Connect as two git-backed contents: **DEV** tracks the `DEV` branch with
+`CPF_USE_DEV_API=true` (so it reads `dev-cpf-api` and shows the `DEV — test data` badge), and
+**PROD** tracks `main`. Branch from `DEV`, PR into `DEV`, check the DEV app once Connect has
+redeployed it, then promote with a PR `DEV` → `main`. Hotfixes branch from `main`, PR into
+`main`, then `main` is merged back into `DEV`.
+
+Regenerate the manifest on the feature branch — it travels with the PRs — and note that
 plain `writeManifest()` currently fails, because `renv` is not activated here and
 `renv.lock` has drifted from the installed library:
 

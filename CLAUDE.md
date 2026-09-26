@@ -11,9 +11,9 @@ truth for anything spanning more than one repository.
 
 ## Project Overview
 
-**PlanetDiagnosticsApp** is an R package that powers a Shiny web application for the World Bank's CPF (Climate, Planet, Food) program. It visualises Planet-pillar indicators for a selected country, comparing performance against income-group and regional peer benchmarks.
+**PlanetDiagnosticsApp** is an R package that powers a Shiny web application for the World Bank's CPF (Climate, Planet, Food) program. It visualises each **theme**'s indicators (Planet today, Infrastructure next) for a selected country, comparing performance against income-group and regional peer benchmarks. Each theme is a tab with the same views, built from that theme's own indicator list — see [specs/2026-09-25-multi-theme-design.md](specs/2026-09-25-multi-theme-design.md).
 
-All data comes from the internal CPF REST **API v2** — indicator values, percentile ranks, and the master lists of countries, regions, income groups and indicators. Posit Connect pins are no longer used.
+All data comes from the internal CPF REST **API v2** — indicator values, percentile ranks, and the master lists of countries, regions, income groups, themes and indicators. Posit Connect pins are no longer used.
 
 **Author**: Jules W-G (`jwalzergoldfeld@worldbank.org`)
 **Deployed on**: Posit Connect (World Bank internal)
@@ -28,7 +28,7 @@ All data comes from the internal CPF REST **API v2** — indicator values, perce
 | Web framework | `shiny`, `shinyjs` (drawer + tab control), `shinycssloaders` (spinners) |
 | HTTP / API | `httr2` (every API call), `jsonlite` |
 | Data manipulation | `dplyr`, `tidyr`, `stringr`, `tibble`, `forcats` |
-| Static plots | `ggplot2`, `scales`, `grid`, `gridExtra` (2×2 sector grid) |
+| Static plots | `ggplot2`, `scales` (one plot per sector panel) |
 | Interactive plots | `ggiraph` (hover tooltips on the indicator chart) |
 | Tables | `DT` |
 | Dependency management | `renv` |
@@ -41,19 +41,23 @@ All data comes from the internal CPF REST **API v2** — indicator values, perce
 ```
 cpf-report/
 ├── R/
-│   ├── constants.R        # PLOT_MIN_WIDTH_PX, ISO3 remaps, indicator/subcategory ordering
+│   ├── constants.R        # PLOT_MIN_WIDTH_PX, Data360 URL, ISO3 remaps, FALLBACK_THEME
 │   ├── utils.R            # API clients, data prep/transform, summary helpers (largest file)
+│   ├── themes_master.R    # Theme registry + load_app_masters(): startup reference data
 │   ├── excel_plots.R      # Plot and table renderers
 │   ├── viz_design.R       # Design system: palettes, theme, colour helpers
 │   ├── methodology.R      # Contextual-help bundle: fetch, cache, fallback, UI helpers
 │   ├── methodology_assets.R # CSS + JS for the tooltip/popover layer
-│   ├── app_ui.R           # Shiny UI: inline CSS, sidebar, two tabs, slide-out data drawer
-│   ├── app_server.R       # Shiny server + reactive data pipeline
+│   ├── mod_theme.R        # One theme's dashboard as a Shiny module: sidebar, sub-tabs, drawer
+│   ├── app_ui.R           # Page shell: inline CSS, header (title + country), one tab per theme
+│   ├── app_server.R       # Country reactive + one theme_server() per theme
 │   ├── run_app.R          # run_app() helper
 │   ├── _disable_autoload.R # Stops Shiny auto-sourcing R/ — see "Loading model" below
 │   └── TMP.R              # gitignored scratchpad — never loaded; source it by hand
 ├── inst/
 │   └── methodology-context.json  # Committed fallback snapshot of the context bundle
+├── tests/testthat/        # testthat suite — fixtures only, no network
+├── specs/                 # Design specs and implementation plans (not bundled)
 ├── methodology-source/    # Seed for the separate cpf-methodology repo — see its README
 ├── app.R                  # Entry point: sources each R/ file explicitly, no package install
 ├── .rscignore             # rsconnect bundle exclusions — keeps .Renviron/.env out
@@ -74,45 +78,47 @@ cpf-report/
 
 Every request is an `httr2` call carrying `Authorization: Key <CONNECT_API_KEY>`.
 
-**At startup** (`app.R` and `app_server.R`):
+**At startup** (`load_app_masters()`, called by `app.R` and `run_app()`):
 
 | Call | Endpoint | Used for |
 |------|----------|----------|
+| `read_countries_api()` | `/countries` | The country dropdown in the header |
 | `get_regions_master()` | `/regions` | Telling region bars apart from income-group bars (colouring) |
-| `get_indicators_master()` | `/indicators` | Passed into `app_server()`; reserved |
-| `read_countries_api()` | `/countries` | Populating the country dropdown |
-| `get_income_groups()` | `/income_groups` | Ordering income bars HIC → UMC → LMC → LIC, dropping `INX` |
+| `get_income_groups()` | `/income_groups` | Income bars HIC → UMC → LMC → LIC, dropping `INX` |
+| `load_themes_master()` → `get_themes()` | `/themes` | The theme tabs, in order. A 404 (the API predates themes) falls back to Planet only |
+| `load_themes_master()` → `get_indicators_master(theme)` | `/indicators?theme=<id>` | Each theme's sectors, sub-categories and display order; Data360 links |
 | `load_methodology_context()` | `${CPF_METHODOLOGY_URL}/index.html` | Contextual help, embedded in the page; falls back to `inst/methodology-context.json` |
 
-**Per country selection** — one `/get_data?country=<ISO3>` call supplies *both* income-group and region benchmarks:
+**Per theme and country** — each theme's `theme_server()` makes one `/get_data?country=<ISO3>&theme=<id>` call, and only while its tab is shown. It supplies *both* income-group and region benchmarks:
 
 ```
-fetch_cpf_api_data(country_code)
-   └─► list($values, $percentile_rank, $percentile_rank_sector_mean, $distance)
+fetch_cpf_api_data(country_code, theme)
+   └─► list($values, $percentile_rank, $percentile_rank_sector_mean, $distance, $theme)
             │
    ┌────────┴──────────────────────────────────┐
    ▼                                           ▼
 prep_bar_input_country_vs_groups()   prep_indicator_wide_merged_three_groups()
-  (once per sector, ×4)                        │
+  (once per sector in the theme)               │  + apply_*_ordering() from themes_master
    │                          ┌────────────────┴────────────────┐
    ▼                          ▼                                 ▼
 plot_bar_chart_comparison  extract_data_for_plot()     extract_data_for_table()
   _against_groups()           ▼                                 ▼
    │                   plot_indicator_bars_       render_indicator_table_
    ▼                     three_groups()             three_groups()
-gridExtra 2×2 grid            ▼                                 ▼
-   ▼                   output$plot_indicators          output$table_indicators
-output$plot_sector_grid   (renderGirafe)                   (renderDT)
-  (renderPlot)
+output$sector_plot_<i>        ▼                                 ▼
+  (renderPlot, one per  output$plot_indicators          output$table_indicators
+   sector panel)           (renderGirafe)                   (renderDT)
 ```
 
 The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `get_cpf_base_url()` from the `CPF_USE_DEV_API` env var, and every call logs which endpoint it hit.
 
 ### UI shape
 
-- **Tab "Sectors"** (`tab_2x2`): the 2×2 sector grid, plus a narrative summary and a legend panel, both `renderUI`.
-- **Tab "Indicators"** (`tab_indicators`): the interactive `girafe` chart for one selected sector.
-- **Data drawer**: a slide-out panel holding the raw-values `DT` table, toggled via `shinyjs::addClass` / `removeClass`.
+- **Header**: the title "Country Diagnostics - World Bank" and the country `selectInput("iso")`, shared by every theme.
+- **Theme tabs** (`tabsetPanel(id = "theme")`): one tab per theme in `themes_master`, each holding `theme_ui()`:
+  - **Sub-tab "Sectors"** (`sectors`): one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button — plus a narrative summary and a legend, both `renderUI`.
+  - **Sub-tab "Indicators"** (`indicators`): the interactive `girafe` chart for the sector chosen in the sidebar.
+  - **Data drawer**: a slide-out panel holding the raw-values `DT` table, toggled via `shinyjs::addClass` / `removeClass`; one per theme, inside the theme's tab.
 
 ### Contextual help
 
@@ -163,12 +169,16 @@ All share the arguments `base_url = get_cpf_base_url()`, `api_key = Sys.getenv("
 
 | Function | Endpoint | Returns |
 |----------|----------|---------|
-| `fetch_cpf_api_data(country_code, ...)` | `/get_data?country=` | list with `$values`, `$percentile_rank`, `$percentile_rank_sector_mean`, `$distance` |
+| `fetch_cpf_api_data(country_code, theme = "planet", ...)` | `/get_data?country=&theme=` | list with `$values`, `$percentile_rank`, `$percentile_rank_sector_mean`, `$distance`, `$theme`; errors if the echoed theme differs (a missing echo is accepted only for `planet`) |
+| `get_themes()` | `/themes` | `theme_id`, `theme_name`, `order`; `NULL` when the API predates themes |
+| `get_indicators_master(theme = NULL)` | `/indicators?theme=` | one theme's indicator list, in list order |
 | `read_countries_api()` | `/countries` | `country_code`, `country_name` |
 | `get_regions_master()` | `/regions` | `region_id`, `region_name` |
 | `get_income_groups()` | `/income_groups` | `income_group_id`, `income_group_name` |
-| `get_indicators_master()` | `/indicators` | indicator master list |
 | `get_cpf_base_url(use_dev)` | — | base URL; reads `CPF_USE_DEV_API`, defaults to **prod** |
+| `is_dev_api()` | — | `TRUE` when `CPF_USE_DEV_API` is true/1/yes or `CPF_API_URL` is set; `app_ui()` then shows the DEV badge |
+
+The new and changed clients go through the internal `cpf_api_get(path, query)`; httr2 raises classed conditions (`httr2_http_404`) on HTTP errors, so catch by class.
 
 ### `R/utils.R` — data prep and transform
 
@@ -182,14 +192,30 @@ All share the arguments `base_url = get_cpf_base_url()`, `api_key = Sys.getenv("
 | `iso3_to_tables_api_code()` | Applies `COUNTRY_CODE_TO_TABLES_API` (ROU→ROM, COD→ZAR, AND→ADO, IMN→IMY, TLS→TMP) |
 | `available_groups_from_api()` | Group codes present as `mean_pr_*` columns in `$percentile_rank` |
 | `get_income_code_from_api()` | The country's income group, read from `$percentile_rank_sector_mean` |
-| `apply_indicator_ordering()` / `apply_subcategory_ordering()` | Apply `INDICATOR_ORDER` / `SUB_CATEGORY_ORDER` from `constants.R` |
+| `apply_indicator_ordering(data, indicator_order)` / `apply_subcategory_ordering(data, subcategory_order)` | Order one sector's rows / facets by the theme's list order (vectors from `themes_master`); unlisted items go last |
 | `compute_sector_outperformance()` / `format_sector_summary_html()` | Build the sidebar's natural-language summary |
+
+### `R/themes_master.R`
+
+| Function | Purpose |
+|----------|---------|
+| `build_themes_master(themes, indicators_by_theme)` | Pure: theme list + per-theme indicator lists → registry keyed by theme id, in tab order (`id`, `name`, `sectors`, `sub_categories`, `indicators`, `indicator_ids`) |
+| `load_themes_master()` | The same from the API; a single Planet theme when `/themes` is missing |
+| `load_app_masters()` | Everything loaded once at startup: `countries`, `regions_master`, `income_group_codes`, `themes_master` |
+
+### `R/mod_theme.R`
+
+| Function | Purpose |
+|----------|---------|
+| `theme_ui(id, theme)` | One theme's sidebar, Sectors / Indicators sub-tabs and data drawer |
+| `theme_server(id, theme, country_r, countries, regions_master, income_group_codes, fetch_data)` | Its reactive pipeline; `fetch_data` defaults to `fetch_cpf_api_data` and is replaced in tests |
+| `sector_grid_ui(ns, sectors)` | The sector panels; ids use the sector's position because names are free text |
 
 ### `R/excel_plots.R`
 
 | Function | Returns | Shape |
 |----------|---------|-------|
-| `plot_bar_chart_comparison_against_groups()` | ggplot, or a gtable when `bar_slot_pt` is set | One bar per group; values in [0,1]; limits adaptive via `y_min` / `y_max` |
+| `plot_bar_chart_comparison_against_groups()` | ggplot | One bar per group; values in [0,1]; limits adaptive via `y_min` / `y_max` |
 | `plot_indicator_bars_three_groups()` | `girafe` when `interactive = TRUE` (default), else ggplot | Three dodged bars per indicator, faceted by `sub_category`; values in [−1,1], scaled to [−100,100] for display |
 | `render_indicator_table_three_groups()` | `DT::datatable` | Raw indicator values for the data drawer; internal |
 
@@ -218,18 +244,18 @@ The country bar's red encodes how the country ranks against its peers. `prep_bar
 
 | Role | Token | Hex |
 |------|-------|-----|
-| Income-group benchmark | sector colour | `#5DA5DA` |
+| Income-group benchmark | `cpf_palette$income_group` | `#5DA5DA` |
 | Region benchmark | `cpf_palette$region` | `#BFBD3Bff` (yellow) |
 | Unknown subcategory | `cpf_palette$fallback` | `#A0CBE8` |
 
-All four sectors currently map to the same blue, `#5DA5DA`. The per-sector comments inside `cpf_palette` ("green", "yellow-gold", "orange") are stale — the hex values are authoritative.
+Income-group bars use `cpf_palette$income_group` in every theme and sector. The per-sector tokens (`cpf_palette$agriculture` …) and `cpf_subcategory_colors` only feed the exported scale helpers; their comments ("green", "yellow-gold", "orange") are stale — the hex values are authoritative. Never key a colour by sector name: sector names differ per theme.
 
 ### Rules
 
 - Source every colour from `cpf_palette` / `cpf_subcategory_colors` — never hardcode a hex literal in plot code.
 - Prefer `cpf_theme()` over ad-hoc `theme()` calls.
 - Bars with `abs(value) < 0.03` are drawn at 0.03 **in the bar's own direction** (sign preserved) but labelled with the true value.
-- Neither plot family has a fixed y-axis any more. The indicator plot scales values ×100 and picks adaptive limits inside `[−100, 100]`, always spanning zero and never narrower than 40 units. The sector grid is passed `[0, global_max × 1.2]` from `app_server.R`, computed across all four panels at once so they stay comparable; left unset, it falls back to its own adaptive range.
+- Neither plot family has a fixed y-axis any more. The indicator plot scales values ×100 and picks adaptive limits inside `[−100, 100]`, always spanning zero and never narrower than 40 units. Each theme's sector panels share x-limits `[0, max × 1.2]` (capped at 1), computed in `theme_server()` across all of that theme's panels, and every panel shows its y-axis labels, so bar lengths compare across panels. Left unset, `plot_bar_chart_comparison_against_groups()` falls back to its own adaptive range.
 - `show_cpf_palette()` previews a palette before you commit it.
 
 ---
@@ -245,9 +271,12 @@ Rscript -e "devtools::document()"
 
 # 3. Run the app — sources R/ directly, no package install
 Rscript -e "shiny::runApp('app.R')"
+
+# 4. Run the tests — fixtures only, no network, no API key
+Rscript --vanilla -e "testthat::test_dir('tests/testthat')"
 ```
 
-`app.R` is what Posit Connect runs and the path to test against. `run_app()` is the package-install path, but it starts the server **without** `regions_master` / `indicators_master`, so region bars lose their distinct colour.
+`app.R` is what Posit Connect runs and the path to test against. `run_app()` is the package-install path; like `app.R`, it loads everything through `load_app_masters()`. Run the tests with `testthat::test_dir()`, not `devtools::test()`, which sources the gitignored `R/TMP.R`.
 
 ### Loading model
 
@@ -256,24 +285,35 @@ Rscript -e "shiny::runApp('app.R')"
 stale calls crashed startup.
 
 **`app.R`'s `source()` list is therefore the single source of truth. Add a `source()` line for
-every new `R/` file, or it will be silently missing at runtime.** It currently loads, in order:
-`constants.R`, `viz_design.R`, `utils.R`, `excel_plots.R`, `app_ui.R`, `app_server.R`.
+every new `R/` file, or it will be silently missing at runtime.** It currently loads, in order: `constants.R`, `viz_design.R`, `utils.R`, `themes_master.R`, `methodology_assets.R`, `methodology.R`, `excel_plots.R`, `mod_theme.R`, `app_ui.R`, `app_server.R`.
 `run_app.R` is deliberately excluded (`app.R` calls `shiny::shinyApp()` directly), as is
 `TMP.R`.
 
-Shiny still attaches itself — `loadSupport()` runs `require(shiny)` *before* it checks for the
-guard file — so the bare `tags` / `HTML` calls in `app_ui.R` keep resolving. Don't rely on that
-for anything new; namespace it as `shiny::`.
+Shiny still attaches itself when the app runs — `loadSupport()` runs `require(shiny)` *before* it checks for the guard file — but the tests do not attach it, so a bare `tags` / `HTML` call fails there. Namespace everything as `shiny::`.
 
 ### Environment variables
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
 | `CONNECT_API_KEY` | yes | Sent as `Authorization: Key <…>` on every API call |
-| `CPF_USE_DEV_API` | no | `"true"` / `"1"` / `"yes"` → dev endpoint; anything else (the default) → prod |
+| `CPF_USE_DEV_API` | no | `"true"` / `"1"` / `"yes"` → dev endpoint; anything else (the default) → prod; dev also shows the `DEV — test data` badge in the header |
+| `CPF_API_URL` | no | Overrides both endpoints, e.g. `http://127.0.0.1:8000` for a local cpf-api; also shows the DEV badge |
 | `CPF_METHODOLOGY_URL` | no | Base URL of the published methodology; defaults to the Connect vanity URL |
 
 Read locally from `.Renviron` / `.env`.
+
+### Environments and branches
+
+Two git-backed Posit Connect contents run this app (see the spec's "Environments" section):
+
+| Content | Tracks | Set on the content | Reads |
+|---------|--------|--------------------|-------|
+| DEV | `DEV` | `CPF_USE_DEV_API=true` | `dev-cpf-api` (the `dev_*` pins); the header shows the `DEV — test data` badge |
+| PROD | `main` | `CPF_USE_DEV_API` unset | `cpf-api`; no badge |
+
+`is_dev_api()` in `R/utils.R` decides the badge: `TRUE` when `CPF_USE_DEV_API` is true/1/yes or `CPF_API_URL` is set.
+
+Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the DEV content, and the change is checked there. Promote with a PR `DEV` → `main`, which redeploys PROD. Never deploy PROD before the DEV app has been checked. Hotfixes branch from `main`, PR into `main`, then `main` is merged back into `DEV`. `manifest.json` is regenerated on the feature branch and travels with the PRs.
 
 ---
 
@@ -284,7 +324,7 @@ Read locally from `.Renviron` / `.env`.
 - **Roxygen2 docs** on every exported function: `@param`, `@return`, `@examples`, `@export`.
 - **`@examples` must be runnable** without a live API — use `tibble::tibble(...)` mock data, or wrap API calls in `\dontrun{}`.
 - After adding or changing a function signature, run `devtools::document()`.
-- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.0.2`).
+- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.2.0`).
 
 ---
 
@@ -292,19 +332,21 @@ Read locally from `.Renviron` / `.env`.
 
 1. Plot logic goes in `R/excel_plots.R`; theme and palette helpers in `R/viz_design.R`.
 2. Build on `cpf_theme()` and source colours from `cpf_palette` / `cpf_subcategory_colors`.
-3. Wire it into `app_server.R` with the renderer matching the return type: `shiny::renderPlot()` for ggplot, `ggiraph::renderGirafe()` for `girafe`, `DT::renderDT()` for datatables.
-4. Add the matching output to `app_ui.R` (`plotOutput()` / `ggiraph::girafeOutput()` / `DT::DTOutput()`), wrapped in `shinycssloaders::withSpinner()` if it waits on the API.
+3. Wire it into `theme_server()` in `R/mod_theme.R` with the renderer matching the return type: `shiny::renderPlot()` for ggplot, `ggiraph::renderGirafe()` for `girafe`, `DT::renderDT()` for datatables.
+4. Add the matching output to `theme_ui()`, namespaced with `ns()`, inside the theme's tab (`plotOutput()` / `ggiraph::girafeOutput()` / `DT::DTOutput()`), wrapped in `shinycssloaders::withSpinner()` if it waits on the API.
 5. Regenerate docs: `devtools::document()`.
 
 ---
 
 ## Common Pitfalls
 
-- **The 2×2 grid's clickable sectors** are absolute-positioned invisible `actionButton`s in `app_ui.R`, hand-tuned to the plot's rendered geometry (`top: 10%`, `height: 40%`, …). Changing the grid's height, margins or panel layout silently misaligns them.
+- **Lazy fetching depends on layout.** A theme calls `/get_data` only once its tab is shown, because Shiny suspends hidden outputs. An output placed outside the theme's tab, an `observe()` that reads the data reactive, or `outputOptions(suspendWhenHidden = FALSE)` makes every theme fetch at page load.
+- **`session$clientData` is not namespaced.** Inside a module, read an output's width as `session$clientData[[paste0("output_", session$ns(id), "_width")]]`. `shinyjs` does the opposite: it namespaces ids itself, so pass the bare id.
+- **`testServer()` renders every output**, hidden or not, and `update*()` calls do nothing there. It cannot show that fetching is lazy — check the request log by hand — and a test of an `update*()` call must replace it with `testthat::local_mocked_bindings(..., .package = "shiny")`.
 - **`income_group_code` / `region_code` columns** must be present before calling `plot_indicator_bars_three_groups()` — it builds legend labels from them. `prep_indicator_wide_merged_three_groups()` → `extract_data_for_plot()` supplies them.
 - **`regions_master` is matched on `region_id`**, not `region_code` — the roxygen `@param` in `excel_plots.R` says `region_code` and is wrong. A data frame lacking `region_id` silently disables region colouring instead of erroring.
-- **`DESCRIPTION` Imports drift**: `gridExtra`, `grid` and `grDevices` are used in `R/` but absent from `Imports:`; `pins` and `purrr` are declared but unused. (`httr2`, `jsonlite` and `htmltools` were declared in 0.1.0. `arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.
-- **`library()` calls survive in `R/utils.R`, `R/excel_plots.R` and `R/app_server.R`**, against the package convention. This works only because `app.R` sources the files rather than installing the package. Don't add more — use `pkg::fn()`.
+- **`DESCRIPTION` Imports drift**: `grDevices` is used in `R/` but absent from `Imports:` (`gridExtra` and `grid` are no longer used); `pins` and `purrr` are declared but unused. (`httr2`, `jsonlite` and `htmltools` were declared in 0.1.0. `arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.
+- **`library()` calls survive in `R/utils.R` and `R/excel_plots.R`**, against the package convention. This works only because `app.R` sources the files rather than installing the package. Don't add more — use `pkg::fn()`.
 - **A new file in `R/` is invisible until `app.R` sources it.** `R/_disable_autoload.R` stops Shiny auto-sourcing `R/`, so nothing in that directory loads implicitly any more. The failure is silent: an undefined object at first use, not a load error.
 - **`.Renviron` holds `CONNECT_API_KEY` and is not gitignored** — never `git add` it.
 - **`inst/methodology-context.json` is a fallback, not the source.** It is a snapshot of the
@@ -312,7 +354,7 @@ Read locally from `.Renviron` / `.env`.
   hand puts it out of step with the published document. Edit the methodology repo instead.
 - **`renv.lock` drift**: after installing new packages, run `renv::snapshot()` and commit the updated lock file.
 - **`NAMESPACE` and `man/` are auto-generated** — never edit by hand; always use `devtools::document()`.
-- **`manifest.json`** must be regenerated before each Posit Connect deployment, and **plain `rsconnect::writeManifest()` currently fails**:
+- **`manifest.json`** must be regenerated on the feature branch whenever the bundle changes, and travels with the PRs (into `DEV`, then `DEV` → `main`), and **plain `rsconnect::writeManifest()` currently fails**:
 
   ```r
   rsconnect::writeManifest(dependencyResolution = "library")
