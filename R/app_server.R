@@ -1,12 +1,10 @@
 #' @title App Server
 #' @keywords internal
-app_server <- function(
-  input,
-  output,
-  session,
-  regions_master = NULL,
-  indicators_master = NULL
-) {
+app_server <- function(input, output, session, masters) {
+  # The first theme only, until the theme tabs are added.
+  theme <- masters$themes_master[[1]]
+  regions_master <- masters$regions_master
+
   # We rely on excel_plots.R for these plotting functions:
   # - plot_bar_chart_comparison_against_groups()
   # - plot_indicator_bars_country_vs_single_group()
@@ -25,31 +23,16 @@ app_server <- function(
     library(gridExtra) # for grid.arrange 2×2
   })
 
-  # --- Data360 indicator id lookup (built once) ------------------
-  # The indicators master carries `indicator_id`, the Data360 indicator id, which
-  # the data drawer uses to link each indicator name to its Data360 page. The API
-  # does not project this field yet, so guard on it: when it (or the master) is
-  # missing the lookup is NULL and indicator names render as plain text.
-  indicator_code_lookup <- if (
-    !is.null(indicators_master) &&
-      all(c("short_name", "indicator_id") %in% names(indicators_master))
-  ) {
-    indicators_master |>
-      dplyr::transmute(
-        indicator_short = as.character(.data$short_name),
-        indicator_id = as.character(.data$indicator_id)
-      )
-  } else {
-    NULL
-  }
+  # --- Data360 indicator id lookup ------------------------------------------
+  # The data drawer links each indicator name to its Data360 page. NULL when
+  # the API sends no Data360 ids; names then render as plain text.
+  indicator_code_lookup <- theme$indicator_ids
 
-  # --- Load countries data once at app startup (API fetch) -------
-  countries_data <- read_countries_api()
-  # Sort countries by name for alphabetical dropdown
-  countries_sorted <- countries_data[order(countries_data$country_name), ]
+  # --- Countries, loaded once per process by load_app_masters() --------------
+  countries_data <- masters$countries
   country_choices <- setNames(
-    countries_sorted$country_code, # ISO3 codes as values
-    countries_sorted$country_name # Country names as labels
+    countries_data$country_code, # ISO3 codes as values
+    countries_data$country_name # Country names as labels
   )
 
   # --- Render country selector UI (dropdown with country names) ---------------
@@ -116,10 +99,7 @@ app_server <- function(
 
   # --- Fetch API response (v2 single call: income group + region combined) -----
   api_data_r <- shiny::reactive({
-    fetch_cpf_api_data(
-      country_code = iso_r()
-      # base_url default used
-    )
+    fetch_cpf_api_data(country_code = iso_r(), theme = theme$id)
   })
 
   # --- Reactive: sector bar data for all four sectors (shared by plot + summary) ---
@@ -127,20 +107,12 @@ app_server <- function(
     api_data <- api_data_r()
     iso3 <- iso_r()
 
-    sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+    sectors <- theme$sectors
 
     all_groups_ref <- available_groups_from_api(api_data)
-    # Fetch income groups from API and filter out INX (Not classified)
-    # Order: HIC, UMC, LMC, LIC
-    income_order <- c("HIC", "UMC", "LMC", "LIC")
-    income_groups_master <- get_income_groups() %>%
-      dplyr::filter(.data$income_group_id != "INX") %>%
-      dplyr::pull(.data$income_group_id) %>%
-      factor(levels = income_order) %>%
-      forcats::fct_drop() %>%
-      as.character()
-    income_groups <- intersect(income_groups_master, all_groups_ref)
-    region_groups <- setdiff(all_groups_ref, income_groups_master)
+    # Income groups HIC, UMC, LMC, LIC (INX excluded), loaded once at startup
+    income_groups <- intersect(masters$income_group_codes, all_groups_ref)
+    region_groups <- setdiff(all_groups_ref, masters$income_group_codes)
     include_groups <- c(income_groups, region_groups)
 
     bar_data_list <- lapply(sectors, function(sec) {
@@ -168,7 +140,7 @@ app_server <- function(
     {
       iso3 <- iso_r()
 
-      sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+      sectors <- theme$sectors
 
       # Use shared reactive for bar data (income code embedded from v2 API)
       bdr <- sector_bar_data_r()
@@ -266,7 +238,7 @@ app_server <- function(
     iso3 <- iso_r()
     bdr <- sector_bar_data_r()
     country_income_code_mapped <- bdr$income_code %||% NA_character_
-    sectors <- c("Agriculture", "Climate change", "Environment", "Water")
+    sectors <- theme$sectors
 
     country_name <- countries_data$country_name[countries_data$country_code == iso3][1]
     if (is.na(country_name)) country_name <- iso3
@@ -328,10 +300,9 @@ app_server <- function(
       sector = sector,
       country_code = iso3
     ) |>
-      # Apply canonical indicator ordering for this sector
-      apply_indicator_ordering(sector = sector) |>
-      # Apply canonical subcategory ordering for this sector
-      apply_subcategory_ordering(sector = sector)
+      # Display order is the theme's list order, from themes_master
+      apply_indicator_ordering(indicator_order = theme$indicators[[sector]]) |>
+      apply_subcategory_ordering(subcategory_order = theme$sub_categories[[sector]])
   })
 
   # Render indicator plot using percentile data extracted from unified table

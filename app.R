@@ -12,9 +12,10 @@ source(file.path("R", "excel_plots.R"),         chdir = TRUE)
 source(file.path("R", "app_ui.R"),              chdir = TRUE)
 source(file.path("R", "app_server.R"),          chdir = TRUE)
 
-# ---- Fetch master reference data once at startup ----------------------------
-regions_master    <- get_regions_master()
-indicators_master <- get_indicators_master()
+# ---- Fetch reference data once at startup -----------------------------------
+# Countries, regions, income groups and the theme registry, shared by every
+# session.
+masters <- load_app_masters()
 
 # Contextual help, published by the cpf-methodology repository. Falls back to
 # the snapshot in inst/ if the fetch fails, so a methodology outage degrades the
@@ -25,8 +26,6 @@ load_methodology_context()
 shiny::shinyApp(
   ui     = app_ui,
   server = function(input, output, session) {
-    app_server(input, output, session,
-               regions_master    = regions_master,
-               indicators_master = indicators_master)
+    app_server(input, output, session, masters = masters)
   }
 )

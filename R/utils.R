@@ -555,70 +555,43 @@ get_income_code_from_api <- function(api_data) {
   }
 }
 
-# Apply canonical indicator ordering per sector
-# Orders by indicator_short codes as defined in INDICATOR_ORDER.
-# Filters to only indicators in the list (if defined), and appends any unlisted indicators at the end.
-# If no custom order exists for the sector, returns data unchanged.
+# Order one sector's rows by the theme's list order.
+# `indicator_order` is the sector's indicator_short codes from themes_master.
+# Indicators the list does not name go last, in their current order.
 #' @keywords internal
-apply_indicator_ordering <- function(data, sector) {
-  # Support both data frames that have indicator_short column
+apply_indicator_ordering <- function(data, indicator_order) {
   if (!"indicator_short" %in% names(data)) {
     return(data)
   }
 
-  # Get the custom ordering for this sector (if it exists)
-  custom_order <- INDICATOR_ORDER[[sector]]
-
-  # If no custom order defined or it's empty, return data unchanged
-  if (is.null(custom_order) || length(custom_order) == 0) {
-    return(data)
-  }
-
-  # Filter to indicators present in data
   available <- unique(data$indicator_short)
-  ordered_available <- intersect(custom_order, available)
-  unlisted_available <- setdiff(available, custom_order)
+  final_order <- c(
+    intersect(indicator_order, available),
+    setdiff(available, indicator_order)
+  )
 
-  # Combine: ordered first, then unlisted at the end
-  final_order <- c(ordered_available, unlisted_available)
-
-  # Filter data to include only indicators in final_order, then reorder
   data |>
-    dplyr::filter(.data$indicator_short %in% final_order) |>
     dplyr::mutate(
       indicator_short = factor(.data$indicator_short, levels = final_order)
     ) |>
     dplyr::arrange(.data$indicator_short)
 }
 
-# Apply subcategory ordering per sector
-# Reorders subcategories as factor levels according to SUB_CATEGORY_ORDER definition.
-# If no custom order exists for the sector, returns data unchanged.
+# Set sub-category factor levels to the theme's list order.
+# `subcategory_order` is the sector's sub-categories from themes_master.
+# Sub-categories the list does not name go last, in their current order.
 #' @keywords internal
-apply_subcategory_ordering <- function(data, sector) {
-  # Support data frames that have sub_category column
+apply_subcategory_ordering <- function(data, subcategory_order) {
   if (!"sub_category" %in% names(data)) {
     return(data)
   }
 
-  # Get the custom ordering for this sector (if it exists)
-  custom_order <- SUB_CATEGORY_ORDER[[sector]]
-
-  # If no custom order defined or it's empty, return data unchanged
-  if (is.null(custom_order) || length(custom_order) == 0) {
-    return(data)
-  }
-
-  # Get available subcategories in data
   available <- unique(data$sub_category)
-  # Ordered subset: items in custom_order that appear in data, then unlisted items
-  ordered_available <- intersect(custom_order, available)
-  unlisted_available <- setdiff(available, custom_order)
+  final_order <- c(
+    intersect(subcategory_order, available),
+    setdiff(available, subcategory_order)
+  )
 
-  # Combine: ordered first, then unlisted at the end
-  final_order <- c(ordered_available, unlisted_available)
-
-  # Convert to factor with proper ordering
   data |>
     dplyr::mutate(
       sub_category = factor(.data$sub_category, levels = final_order)
@@ -999,8 +972,8 @@ extract_data_for_table <- function(df_unified) {
 
   # Mirror extract_data_for_plot(): set indicator_full as a factor so the table
   # can be sorted by sub_category then factor level to match the plot order.
-  # When indicator_short is already a factor (e.g. Environment with custom
-  # INDICATOR_ORDER), use its levels to determine display order.
+  # When indicator_short is already a factor (as apply_indicator_ordering()
+  # leaves it), use its levels to determine display order.
   # Otherwise fall back to the original row order (preserving the API response
   # order, which is what the plot uses via unique(d$indicator)).
   if (is.factor(df_unified$indicator_short)) {
