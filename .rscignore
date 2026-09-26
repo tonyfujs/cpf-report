@@ -11,6 +11,7 @@ docs
 inputs
 plots
 .venv
+tests
 
 # Design specs -- documentation, not part of the app
 specs
