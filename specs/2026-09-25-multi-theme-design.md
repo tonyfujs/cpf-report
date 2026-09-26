@@ -121,8 +121,13 @@ with the PRs.
   `dev-cpf-api` at `DEV`. Set the variables above. Grant `dev-cpf-api` viewer access to the `dev_*` pins after the first
   DEV render (manual, as for PROD).
 
-Do not render the DEV sync content until `CPF_PIN_PREFIX` support is on the sync `DEV` branch (rollout step 2): a build
-without it ignores the prefix and would write the PROD pin names.
+**Protect the PROD pins.** A sync build without `CPF_PIN_PREFIX` support ignores the prefix and writes the PROD pin
+names, overwriting production. So:
+
+- Do not schedule or render the DEV sync content until the `CPF_PIN_PREFIX` support is merged into the sync `DEV` branch
+  (rollout step 2) **and** the content has redeployed from that commit.
+- Make its first render a manual "Render now" with `CPF_PIN_PREFIX=dev_` set. Afterwards, check in Connect that only
+  `dev_*` pins have a new version and no PROD pin changed. Only then add a schedule.
 
 ### 1. Indicator lists — `cpf-indicator-selection`
 
@@ -420,6 +425,9 @@ Environments comes before step 0.
 | 4 | selection | The Infrastructure team adds its file, index entry and `CODEOWNERS` line **on `DEV` only** → DEV sync render → grant `dev-cpf-api` viewer access to the two new `dev_*` pins → restart the DEV API, then the DEV app → check Infrastructure in the DEV app (Verification). Then promote: PR `DEV` → `main` → PROD render → grant `cpf-api` access to the two new pins → restart the API, then the app. **Prerequisite for the PROD promotion:** step 5. | The first real second theme, seen on DEV before PROD. Until access is granted the API skips the theme (ERROR in its log) |
 | 5 | methodology | Theme-neutral wording | Must land before step 4's PROD promotion: the help text shows under every theme's tab |
 | 6 | all | Cleanup, in this order: remove the API's legacy mode, `CPF_LEGACY_PINS` and its `CPF_PIN_OBSERVATIONS` / `_METADATA`; remove the app's `/themes` fallback and its allowance for a missing Planet echo; then delete the legacy pins, `indicator-selection.yaml` and `aggregation_exclusions.yaml`. Update the cross-repo parts of README → System architecture that the report plan doesn't touch: the chain diagram and its mirrors in the other repositories, the selection and pin contracts, the environment-variable tables and sharp edge #2. | Cleanup |
+
+**Sequence:** 0 → 1 → 2 → 3 on DEV → 4 on DEV → 3 on PROD → 5 → 4 on PROD → 6. The report reaches PROD only after the
+multi-tab checks have passed on DEV with Infrastructure listed. That is slower, but no untested tab reaches production.
 
 **Who documents what.** Each repository's own pull request documents its side — the sync and API READMEs (settings, the
 pin contract, the DEV content) by steps 1–2, the report's `CLAUDE.md`, `.github/copilot-instructions.md` and its README

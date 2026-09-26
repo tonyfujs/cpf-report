@@ -3032,5 +3032,5 @@ Do not deploy by hand. Deployment is rollout step 3 in the spec: merging the PR 
 
 - The spec's **Verification** section lists the end-to-end checks; the manual steps in Tasks 4, 6, 7 and 8 cover this repository's part. The DEV chain is the main pre-production check; the local chain is optional.
 - **PRs:** `feat/multi-theme` → `DEV`; once the DEV app has been checked, `DEV` → `main`.
-- **Before promoting to PROD** (spec → Rollout, step 3): the DEV app has passed the checks in Task 7, Step 6 (a), and the Planet team confirms the order of the Planet indicator list, because the app now follows it (Task 4).
+- **Before promoting to PROD** (spec → Rollout, step 3; sequence 3 on DEV → 4 on DEV → 3 on PROD): Infrastructure is listed on the DEV chain (rollout step 4 on DEV), the DEV app has passed the checks in Task 7, Step 6 (a) with both themes, and the Planet team confirms the order of the Planet indicator list, because the app now follows it (Task 4).
 - Noticed and deliberately left alone (listed in the spec's "Known issues"): `sector_color()` / `palette_sequential()` have the same atomic-vector lookup crash; the performance summary inserts sector and country names into HTML unescaped; the three untouched API clients keep their dead `>= 400` branches.
