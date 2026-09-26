@@ -426,6 +426,20 @@ app_ui <- function(request, masters) {
           background-color: transparent;
           border-bottom: 3px solid #4A90D9;
         }
+
+        /* === DEV badge: the page is served from a non-production API === */
+        .env-badge {
+          display: inline-block;
+          margin-left: 12px;
+          padding: 2px 8px;
+          border-radius: 4px;
+          background-color: #F39C12;
+          color: #002244;
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 0;
+          vertical-align: middle;
+        }
       "
       )),
       # Contextual-help layer: the methodology bundle plus its CSS/JS
@@ -435,7 +449,9 @@ app_ui <- function(request, masters) {
     shiny::div(
       class = "page-header",
       shiny::h1(
-        ctx_info("overview", label = "Country Diagnostics - World Bank")
+        ctx_info("overview", label = "Country Diagnostics - World Bank"),
+        # Test data must never pass for production: see is_dev_api()
+        if (is_dev_api()) shiny::span(class = "env-badge", "DEV — test data")
       ),
       shiny::div(
         class = "header-country",

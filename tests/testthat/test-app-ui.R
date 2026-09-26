@@ -36,3 +36,15 @@ test_that("the page title names no theme", {
 test_that("the methodology bundle is included once", {
   expect_equal(sum(page_ids(page_html()) == "cpf-methodology-context"), 1)
 })
+
+test_that("the DEV badge is absent against the production API", {
+  withr::local_envvar(CPF_USE_DEV_API = NA, CPF_API_URL = NA)
+  expect_no_match(page_html(), 'class="env-badge"', fixed = TRUE)
+})
+
+test_that("the DEV badge shows against the dev API", {
+  withr::local_envvar(CPF_USE_DEV_API = "true", CPF_API_URL = NA)
+  html <- page_html()
+  expect_match(html, 'class="env-badge"', fixed = TRUE)
+  expect_match(html, "DEV — test data", fixed = TRUE)
+})

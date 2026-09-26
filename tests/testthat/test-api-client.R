@@ -56,3 +56,12 @@ test_that("CPF_API_URL points the app at another API, e.g. a local one", {
   withr::local_envvar(CPF_API_URL = "")
   expect_match(suppressMessages(get_cpf_base_url()), "/cpf-api$")
 })
+
+test_that("is_dev_api() is TRUE for the dev endpoint or an overridden API", {
+  withr::local_envvar(CPF_USE_DEV_API = NA, CPF_API_URL = NA)
+  expect_false(is_dev_api())
+  withr::local_envvar(CPF_USE_DEV_API = "Yes")
+  expect_true(is_dev_api())
+  withr::local_envvar(CPF_USE_DEV_API = "false", CPF_API_URL = "http://127.0.0.1:8000")
+  expect_true(is_dev_api())
+})

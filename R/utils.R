@@ -75,6 +75,19 @@ get_cpf_base_url <- function(use_dev = Sys.getenv("CPF_USE_DEV_API", "FALSE")) {
   url
 }
 
+#' Is the app reading a non-production API?
+#'
+#' `TRUE` when `CPF_USE_DEV_API` selects the dev endpoint (parsed as in
+#' [get_cpf_base_url()]) or `CPF_API_URL` points the app at another API, e.g. a
+#' local one. `app_ui()` then shows the DEV badge in the header.
+#'
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+is_dev_api <- function() {
+  use_dev <- tolower(Sys.getenv("CPF_USE_DEV_API", "FALSE")) %in% c("true", "1", "yes")
+  use_dev || nzchar(Sys.getenv("CPF_API_URL"))
+}
+
 # One GET against the CPF API, parsed from JSON. httr2 signals any HTTP error
 # status as a classed condition (e.g. `httr2_http_404`), so a caller that
 # expects a particular status catches it by class.
