@@ -11,14 +11,16 @@ app_server <- function(input, output, session, masters) {
     toupper(iso)
   })
 
-  # The first theme only, until the theme tabs are added.
-  theme <- masters$themes_master[[1]]
-  theme_server(
-    theme$id,
-    theme = theme,
-    country_r = iso_r,
-    countries = masters$countries,
-    regions_master = masters$regions_master,
-    income_group_codes = masters$income_group_codes
-  )
+  # One dashboard per theme. Each fetches its data only once its tab is shown.
+  lapply(masters$themes_master, function(theme) {
+    theme_server(
+      theme$id,
+      theme = theme,
+      country_r = iso_r,
+      countries = masters$countries,
+      regions_master = masters$regions_master,
+      income_group_codes = masters$income_group_codes
+    )
+  })
+  invisible(NULL)
 }

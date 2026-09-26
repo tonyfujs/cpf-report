@@ -397,6 +397,35 @@ app_ui <- function(request, masters) {
           margin: 12px 0;
           color: #616161;
         }
+
+        /* === Theme tabs: the top navigation level, on a dark band === */
+        /* Scoped with child selectors so the Sectors / Indicators sub-tabs */
+        /* inside each theme keep the .nav-tabs styles above. */
+        .theme-tabs > .tabbable > .nav-tabs {
+          background-color: #002244;
+          border-bottom: none;
+          margin: -6px -12px 12px -12px;
+          padding: 0 20px;
+        }
+
+        .theme-tabs > .tabbable > .nav-tabs > li > a {
+          color: rgba(255, 255, 255, 0.75);
+          border-bottom: 3px solid transparent;
+        }
+
+        .theme-tabs > .tabbable > .nav-tabs > li > a:hover,
+        .theme-tabs > .tabbable > .nav-tabs > li > a:focus {
+          color: white;
+          background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .theme-tabs > .tabbable > .nav-tabs > li.active > a,
+        .theme-tabs > .tabbable > .nav-tabs > li.active > a:hover,
+        .theme-tabs > .tabbable > .nav-tabs > li.active > a:focus {
+          color: white;
+          background-color: transparent;
+          border-bottom: 3px solid #4A90D9;
+        }
       "
       )),
       # Contextual-help layer: the methodology bundle plus its CSS/JS
@@ -406,7 +435,7 @@ app_ui <- function(request, masters) {
     shiny::div(
       class = "page-header",
       shiny::h1(
-        ctx_info("overview", label = "Planet Diagnostics - World Bank")
+        ctx_info("overview", label = "Country Diagnostics - World Bank")
       ),
       shiny::div(
         class = "header-country",
@@ -422,7 +451,18 @@ app_ui <- function(request, masters) {
         )
       )
     ),
-    # The first theme only, until the theme tabs are added.
-    theme_ui(masters$themes_master[[1]]$id, masters$themes_master[[1]])
+    # One tab per theme, in the registry's order; each holds a whole dashboard
+    shiny::div(
+      class = "theme-tabs",
+      do.call(
+        shiny::tabsetPanel,
+        c(
+          list(id = "theme"),
+          unname(lapply(masters$themes_master, function(theme) {
+            shiny::tabPanel(theme$name, value = theme$id, theme_ui(theme$id, theme))
+          }))
+        )
+      )
+    )
   )
 }

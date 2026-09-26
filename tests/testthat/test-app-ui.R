@@ -21,6 +21,18 @@ test_that("the country selection sits once in the header", {
   expect_equal(sum(page_ids(html) == "iso"), 1)
 })
 
+test_that("each theme gets a tab, in the registry's order", {
+  html <- page_html()
+  planet <- regexpr('data-value="planet"', html, fixed = TRUE)
+  infrastructure <- regexpr('data-value="infrastructure"', html, fixed = TRUE)
+  expect_gt(planet, 0)
+  expect_gt(infrastructure, planet)
+})
+
+test_that("the page title names no theme", {
+  expect_match(page_html(), "Country Diagnostics - World Bank", fixed = TRUE)
+})
+
 test_that("the methodology bundle is included once", {
   expect_equal(sum(page_ids(page_html()) == "cpf-methodology-context"), 1)
 })
