@@ -46,6 +46,24 @@ test_that("a theme fetches its own data and builds one bar set per sector", {
   })
 })
 
+test_that("each panel reads its own sector's means, whatever the API's row order", {
+  # The API sends Energy, ICT and digital, Water; the panels follow the list:
+  # Energy, Water, ICT and digital
+  fetch <- function(country_code, theme) {
+    api_data <- fx_get_data(theme)
+    api_data$percentile_rank_sector_mean$country_pr <- c(10, 20, 30)
+    api_data
+  }
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    country_bars <- vapply(
+      sector_bar_data_r()$bar_data,
+      function(b) b$value[b$is_country],
+      numeric(1)
+    )
+    expect_equal(country_bars, c(0.1, 0.3, 0.2))
+  })
+})
+
 test_that("every panel shares one x-axis range", {
   shiny::testServer(theme_server, args = theme_args(), {
     # Highest bar is HIC at 0.70; 20% headroom
