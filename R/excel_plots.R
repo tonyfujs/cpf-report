@@ -20,9 +20,9 @@ library(scales)
 #' @param country_income_code Character or NULL: the country's income group code
 #'   (e.g., "HIC", "UMC", "LMC", "LIC"). When provided, a star (★) is added to
 #'   the matching income group bar label to indicate it is the country's peer income group.
-#' @param regions_master A data frame with at least a `region_code` column listing
+#' @param regions_master A data frame with at least a `region_id` column listing
 #'   all valid region codes (as returned by `get_regions_master()`). When provided,
-#'   any bar whose `name` matches a value in `region_code` is coloured with
+#'   any bar whose `name` matches a value in `region_id` is coloured with
 #'   `cpf_palette$region` instead of the income-group colour
 #'   (`cpf_palette$income_group`).
 #' @param bar_width Numeric: bar width (default 0.72).

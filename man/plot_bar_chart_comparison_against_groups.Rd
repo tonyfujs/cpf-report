@@ -41,9 +41,9 @@ Ignored if \code{is_country} column is present.}
 (e.g., "HIC", "UMC", "LMC", "LIC"). When provided, a star (★) is added to
 the matching income group bar label to indicate it is the country's peer income group.}
 
-\item{regions_master}{A data frame with at least a \code{region_code} column listing
+\item{regions_master}{A data frame with at least a \code{region_id} column listing
 all valid region codes (as returned by \code{get_regions_master()}). When provided,
-any bar whose \code{name} matches a value in \code{region_code} is coloured with
+any bar whose \code{name} matches a value in \code{region_id} is coloured with
 \code{cpf_palette$region} instead of the income-group colour
 (\code{cpf_palette$income_group}).}
 

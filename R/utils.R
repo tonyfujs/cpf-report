@@ -46,7 +46,7 @@ iso3_to_tables_api_code <- function(iso3_code) {
 #'
 #' @description
 #' Reads the `CPF_USE_DEV_API` environment variable to determine whether to use
-#' the dev or production API. Defaults to "TRUE" (use dev API) for backward compatibility.
+#' the dev or production API. Defaults to production when the variable is unset.
 #'
 #' `CPF_API_URL`, when set, overrides both endpoints — e.g. a local cpf-api for
 #' the end-to-end check in the spec's Verification section.
