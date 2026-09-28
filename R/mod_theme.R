@@ -36,7 +36,7 @@ sector_grid_ui <- function(ns, sectors) {
             click = ns(paste0("sector_click_", i))
           ),
           type = 8,
-          color = "#1E4D8C"
+          color = cpf_palette$wb_blue_mid
         )
       )
     })
@@ -186,7 +186,7 @@ theme_ui <- function(id, theme) {
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput(ns("plot_indicators"), height = "600px"),
                 type = 8,
-                color = "#1E4D8C"
+                color = cpf_palette$wb_blue_mid
               )
             )
           )
