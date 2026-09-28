@@ -1,0 +1,50 @@
+# The whole page as HTML; renderTags() returns <head> content separately
+page_html <- function(masters = fx_masters()) {
+  rendered <- htmltools::renderTags(app_ui(NULL, masters))
+  paste(rendered$head, rendered$html)
+}
+
+# Every value of an id="..." attribute (not data-id, aria-labelledby, etc.)
+page_ids <- function(html) {
+  ids <- regmatches(html, gregexpr('(?<![-\\w])id="[^"]+"', html, perl = TRUE))[[1]]
+  sub('^id="(.*)"$', "\\1", ids)
+}
+
+test_that("the page has no duplicate DOM ids", {
+  ids <- page_ids(page_html())
+  expect_gt(length(ids), 0)
+  expect_equal(ids[duplicated(ids)], character(0))
+})
+
+test_that("the country selection sits once in the header", {
+  html <- page_html()
+  expect_equal(sum(page_ids(html) == "iso"), 1)
+})
+
+test_that("each theme gets a tab, in the registry's order", {
+  html <- page_html()
+  planet <- regexpr('data-value="planet"', html, fixed = TRUE)
+  infrastructure <- regexpr('data-value="infrastructure"', html, fixed = TRUE)
+  expect_gt(planet, 0)
+  expect_gt(infrastructure, planet)
+})
+
+test_that("the page title names no theme", {
+  expect_match(page_html(), "Country Diagnostics - World Bank", fixed = TRUE)
+})
+
+test_that("the methodology bundle is included once", {
+  expect_equal(sum(page_ids(page_html()) == "cpf-methodology-context"), 1)
+})
+
+test_that("the DEV badge is absent against the production API", {
+  withr::local_envvar(CPF_USE_DEV_API = NA, CPF_API_URL = NA)
+  expect_no_match(page_html(), 'class="env-badge"', fixed = TRUE)
+})
+
+test_that("the DEV badge shows against the dev API", {
+  withr::local_envvar(CPF_USE_DEV_API = "true", CPF_API_URL = NA)
+  html <- page_html()
+  expect_match(html, 'class="env-badge"', fixed = TRUE)
+  expect_match(html, "DEV — test data", fixed = TRUE)
+})

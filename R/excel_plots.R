@@ -13,19 +13,18 @@ library(scales)
 #'     - value-like: one of c("value","agg_value","score","y","val")
 #'   Optional:
 #'     - is_country: logical; if absent, set via `country_name`.
-#' @param subcategory Character: sub-category to color non-country bars, e.g.,
-#'   "Agriculture", "Water", "Environment", "Climate change".
-#'   Variants like "climate_change" are accepted.
+#' @param subcategory Character: the sector's display label, used as the plot
+#'   title exactly as written, e.g. "Climate change" or "ICT and digital".
 #' @param country_name Character or NULL: which row name is the country to highlight (red).
 #'   Ignored if `is_country` column is present.
 #' @param country_income_code Character or NULL: the country's income group code
 #'   (e.g., "HIC", "UMC", "LMC", "LIC"). When provided, a star (★) is added to
 #'   the matching income group bar label to indicate it is the country's peer income group.
-#' @param regions_master A data frame with at least a `region_code` column listing
+#' @param regions_master A data frame with at least a `region_id` column listing
 #'   all valid region codes (as returned by `get_regions_master()`). When provided,
-#'   any bar whose `name` matches a value in `region_code` is coloured with
-#'   `cpf_palette$region` instead of the subcategory colour.
-#' @param subcategory_colors Named character vector mapping subcategory -> hex color.
+#'   any bar whose `name` matches a value in `region_id` is coloured with
+#'   `cpf_palette$region` instead of the income-group colour
+#'   (`cpf_palette$income_group`).
 #' @param bar_width Numeric: bar width (default 0.72).
 #' @param show_values Logical: print values above bars (default TRUE).
 #' @param show_y_axis Logical: print y-axis labels (row group names) (default TRUE).
@@ -34,10 +33,7 @@ library(scales)
 #'   and the country last (default TRUE).
 #' @param y_min Numeric or NULL: minimum y-axis limit (default NULL for adaptive).
 #' @param y_max Numeric or NULL: maximum y-axis limit (default NULL for adaptive).
-#' @param bar_slot_pt Numeric or NULL: when set, pins each bar row (bar + gap) to this
-#'   many points of height, making the plot more compact. Returns a gtable instead of a
-#'   ggplot when this is set. Default NULL returns a plain ggplot.
-#' @return ggplot object (or gtable when bar_slot_pt is set)
+#' @return ggplot object
 #'
 #' @examples
 #' df <- tibble::tibble(
@@ -59,7 +55,6 @@ plot_bar_chart_comparison_against_groups <- function(
   country_name = NULL,
   country_income_code = NULL,
   regions_master = NULL,
-  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.9,
   show_values = TRUE,
   show_y_axis = TRUE,
@@ -67,19 +62,11 @@ plot_bar_chart_comparison_against_groups <- function(
   reorder = TRUE,
   y_min = NULL,
   y_max = NULL,
-  bar_slot_pt = NULL,
   plot_margin_top_pt = 6,
   plot_margin_bottom_pt = 4
 ) {
-  # --- Resolve subcategory label & color --------------------------------------
-  subcat_clean <- subcategory %>%
-    stringr::str_replace_all("_", " ") %>%
-    stringr::str_to_title()
-
-  fill_default <- subcategory_colors[[subcat_clean]]
-  if (is.null(fill_default)) {
-    fill_default <- cpf_palette$fallback
-  }
+  # Income-group bars share one colour in every theme and sector
+  fill_default <- cpf_palette$income_group
   country_fill <- cpf_palette$country
   region_fill <- cpf_palette$region
 
@@ -263,7 +250,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::labs(
       x = NULL,
       y = NULL,
-      title = subcat_clean,
+      title = subcategory,
       subtitle = NULL,
       caption = NULL
     ) +
@@ -282,13 +269,6 @@ plot_bar_chart_comparison_against_groups <- function(
       }
     )
 
-  if (!is.null(bar_slot_pt)) {
-    g <- ggplot2::ggplotGrob(p)
-    panel_row <- g$layout$t[g$layout$name == "panel"]
-    g$heights[panel_row] <- grid::unit(nrow(d) * bar_slot_pt, "pt")
-    return(g)
-  }
-
   return(p)
 }
 
@@ -300,9 +280,9 @@ plot_bar_chart_comparison_against_groups <- function(
 #'   - income_group: numeric (expected range [-1,1], will be scaled to [-100,100])
 #'   - region: numeric (expected range [-1,1], will be scaled to [-100,100])
 #'   - sub_category: character (subcategory label; values can be NULL, will be coalesced to "Other")
-#' @param subcategory Character, e.g. "Environment", "Water"
+#' @param subcategory Character: the sector's display label, used in the title
+#'   exactly as written, e.g. "Environment" or "ICT and digital"
 #' @param country_code Character, ISO3 code (for display purposes)
-#' @param subcategory_colors Named vector assigning hex colors
 #' @param bar_width Numeric bar width
 #' @param plot_width_px Numeric: actual pixel width of the plot area (from Shiny). Used to calculate smart wrapping.
 #' @param interactive Logical: if TRUE (default), returns a `girafe` interactive
@@ -324,7 +304,7 @@ plot_bar_chart_comparison_against_groups <- function(
 #'
 #' plot_indicator_bars_three_groups(
 #'   df_three,
-#'   subcategory = "environment",
+#'   subcategory = "Environment",
 #'   country_code = "MEX",
 #'   interactive = FALSE
 #' )
@@ -335,20 +315,12 @@ plot_indicator_bars_three_groups <- function(
   data,
   subcategory,
   country_code,
-  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.45,
   plot_width_px = 750,
   interactive = TRUE
 ) {
-  # ...existing code...
-  subcat_clean <- subcategory %>%
-    stringr::str_replace_all("_", " ") %>%
-    stringr::str_to_title()
-
-  group_fill <- subcategory_colors[[subcat_clean]]
-  if (is.null(group_fill)) {
-    group_fill <- cpf_palette$fallback
-  }
+  # Income-group bars share one colour in every theme and sector
+  group_fill <- cpf_palette$income_group
   country_fill <- cpf_palette$country
   region_fill <- cpf_palette$region
 
@@ -434,7 +406,7 @@ plot_indicator_bars_three_groups <- function(
   title_wrap_width <- max(as.integer(title_available_width_px / 8), 30)
 
   title_text <- stringr::str_wrap(
-    paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
+    paste0(subcategory, " Indicators vs. Peer Countries by Percentile"),
     width = title_wrap_width
   )
 
@@ -471,7 +443,7 @@ plot_indicator_bars_three_groups <- function(
       ),
       fill_key = group_type,
       # Preserve factor levels when replacing NA values with "Other"
-      sub_category = forcats::fct_explicit_na(sub_category, na_level = "Other")
+      sub_category = forcats::fct_na_value_to_level(sub_category, level = "Other")
     )
 
   # Determine if we should use faceting (only if we have multiple distinct subcategories)

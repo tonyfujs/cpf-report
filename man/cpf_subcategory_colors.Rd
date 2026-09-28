@@ -10,8 +10,9 @@ Named character vector.
 cpf_subcategory_colors
 }
 \description{
-Ready-to-pass named vector for \code{subcategory_colors} arguments in the
-\verb{plot_bar_chart_*} and \verb{plot_indicator_bars_*} families.
+Named vector used by \code{\link[=cpf_scale_fill_sectors]{cpf_scale_fill_sectors()}} and
+\code{\link[=cpf_scale_color_sectors]{cpf_scale_color_sectors()}}. Covers the four Planet sectors only; the app's
+plots colour income-group bars with \code{cpf_palette$income_group} instead.
 }
 \examples{
 cpf_subcategory_colors[["Agriculture"]]

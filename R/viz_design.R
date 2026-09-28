@@ -36,6 +36,7 @@ cpf_palette <- list(
   country_beat_one = "#ea4c46ff", # medium red: beat income OR region
   country_beat_none = "#a32c1fff", # darkets red: beat neither  
   region = "#BFBD3Bff", # region benchmark (yellow)
+  income_group = "#5DA5DA", # income-group benchmark, in every theme and sector (blue)
   fallback = "#A0CBE8", # fallback for unknown subcategory (light blue)
 
   # ── Sector colours ────────────────────────────────
@@ -64,8 +65,9 @@ cpf_palette <- list(
 
 #' Default sector → hex colour mapping
 #'
-#' Ready-to-pass named vector for `subcategory_colors` arguments in the
-#' `plot_bar_chart_*` and `plot_indicator_bars_*` families.
+#' Named vector used by [cpf_scale_fill_sectors()] and
+#' [cpf_scale_color_sectors()]. Covers the four Planet sectors only; the app's
+#' plots colour income-group bars with `cpf_palette$income_group` instead.
 #'
 #' @format Named character vector.
 #'

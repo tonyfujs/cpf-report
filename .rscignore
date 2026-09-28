@@ -11,6 +11,10 @@ docs
 inputs
 plots
 .venv
+tests
+
+# Design specs -- documentation, not part of the app
+specs
 
 # Seed for the cpf-methodology repository -- authored here, deployed elsewhere.
 # The app reads the published context.json at runtime; it needs none of this.

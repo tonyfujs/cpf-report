@@ -1,0 +1,473 @@
+# mod_theme.R — one theme's dashboard, as a Shiny module.
+#
+# theme_ui() / theme_server() hold everything that belongs to one theme: the
+# sidebar, the Sectors and Indicators sub-tabs, and the data drawer. The app
+# creates one instance per theme, so each theme keeps its own sector, sub-tab
+# and drawer state.
+#
+# Every output lives inside the theme's tab. Shiny suspends outputs in hidden
+# tabs, so a theme calls /get_data only once its tab is shown. Keep it that
+# way: no output outside the tab, and no observer that reads the data.
+
+# One panel per sector: a header with the sector name and a button that opens
+# its indicators, above its bar chart. Ids use the sector's position, because
+# sector names are free text.
+#' @keywords internal
+sector_grid_ui <- function(ns, sectors) {
+  shiny::div(
+    class = "sector-grid",
+    lapply(seq_along(sectors), function(i) {
+      shiny::div(
+        class = "sector-panel",
+        shiny::div(
+          class = "sector-panel-header",
+          shiny::h4(sectors[[i]]),
+          shiny::actionButton(
+            ns(paste0("open_sector_", i)),
+            label = "View indicators →",
+            class = "sector-link",
+            `aria-label` = paste("View", sectors[[i]], "indicators")
+          )
+        ),
+        shinycssloaders::withSpinner(
+          shiny::plotOutput(
+            ns(paste0("sector_plot_", i)),
+            height = "230px",
+            click = ns(paste0("sector_click_", i))
+          ),
+          type = 8,
+          color = cpf_palette$wb_blue_mid
+        )
+      )
+    })
+  )
+}
+
+#' Theme dashboard UI
+#'
+#' @param id Module id: the theme id.
+#' @param theme One entry of `themes_master` (see [build_themes_master()]).
+#' @return A [shiny::tagList()].
+#' @keywords internal
+theme_ui <- function(id, theme) {
+  ns <- shiny::NS(id)
+
+  shiny::tagList(
+    shiny::sidebarLayout(
+      shiny::sidebarPanel(
+        width = 3,
+        class = "sidebar",
+        # Controls for the Indicators view
+        shiny::conditionalPanel(
+          condition = "input.view == 'indicators'",
+          ns = ns,
+          shiny::tags$label(class = "sidebar-label", `for` = ns("sector"), "Sector"),
+          shiny::selectInput(
+            inputId = ns("sector"),
+            label = NULL,
+            choices = theme$sectors,
+            selected = theme$sectors[[1]]
+          ),
+          shiny::helpText("Choose a sector to view its indicators."),
+          shiny::actionButton(
+            inputId = ns("toggle_data_drawer"),
+            label = "View Data",
+            class = "btn btn-primary",
+            style = "width: 100%;"
+          )
+        ),
+        # Description section for the Sectors view.
+        # The prose orients the reader to this view; the term list below it
+        # carries the methodology, sourced from the published bundle.
+        shiny::conditionalPanel(
+          condition = "input.view == 'sectors'",
+          ns = ns,
+          shiny::tags$label(
+            class = "sidebar-label",
+            "About this view"
+          ),
+          shiny::div(
+            class = "help-text",
+            paste0(
+              "The bars show scores for each ", theme$name, " sector for the selected country, ",
+              "its regional group, and income groups. A higher score indicates better performance ",
+              "and shows how the selected country compares with these groups. The scores are ",
+              "calculated using a set of indicators for each sector."
+            )
+          ),
+          ctx_term_list(
+            keys = c(
+              "score",
+              "sector-average",
+              "income-group-benchmark",
+              "region-benchmark",
+              "peer-comparison"
+            ),
+            labels = c(
+              "What a score means",
+              "How a sector bar is built",
+              "The income-group bar",
+              "The region bar",
+              "Reading against peers"
+            )
+          ),
+          ctx_doc_link()
+        ),
+        # Description section for the Indicators view
+        shiny::conditionalPanel(
+          condition = "input.view == 'indicators'",
+          ns = ns,
+          shiny::hr(),
+          shiny::tags$label(
+            class = "sidebar-label",
+            "About this view"
+          ),
+          shiny::div(
+            class = "help-text",
+            "The bars show scores for each indicator for the selected country, its regional group, and income groups. Bar length is the score, so a longer bar is better performance. Indicators where a lower value is better are drawn downwards to set them apart — a long downward bar is still a good result."
+          ),
+          ctx_term_list(
+            keys = c(
+              "score",
+              "direction",
+              "reference-year",
+              "coverage-window",
+              "data-availability"
+            ),
+            labels = c(
+              "What a score means",
+              "Why some bars point down",
+              "Which year is compared",
+              "Rows marked >2010",
+              "Missing indicators"
+            )
+          ),
+          ctx_doc_link()
+        )
+      ),
+      shiny::mainPanel(
+        class = "main-panel",
+        # Empty state, shown when the theme has no data for the country
+        shiny::uiOutput(ns("status")),
+        shiny::tabsetPanel(
+          id = ns("view"),
+          shiny::tabPanel(
+            "Sectors",
+            value = "sectors",
+            shiny::div(
+              class = "sectors-view",
+              shiny::div(
+                class = "sectors-main",
+                style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px;"),
+                shiny::textOutput(ns("grid_title"), container = shiny::h3),
+                sector_grid_ui(ns, theme$sectors),
+                shiny::div(
+                  class = "grid-footnote",
+                  shiny::span("* Indicates the country's income group"),
+                  shiny::span("Higher percentile →")
+                )
+              ),
+              shiny::div(
+                class = "sectors-side",
+                shiny::uiOutput(ns("sector_summary_text")),
+                shiny::uiOutput(ns("performance_legend_box"))
+              )
+            )
+          ),
+          shiny::tabPanel(
+            "Indicators",
+            value = "indicators",
+            shiny::div(
+              style = paste0(
+                "min-width: ",
+                PLOT_MIN_WIDTH_PX,
+                "px; overflow-x: auto; overflow-y: clip; margin: 0px -12px; padding: 16px 12px;"
+              ),
+              shinycssloaders::withSpinner(
+                ggiraph::girafeOutput(ns("plot_indicators"), height = "600px"),
+                type = 8,
+                color = cpf_palette$wb_blue_mid
+              )
+            )
+          )
+        )
+      )
+    ),
+    # Slide-out drawer for the indicator values. It stays inside the theme's
+    # tab, so it is hidden, and its table suspended, while another theme shows.
+    shiny::div(
+      id = ns("data_drawer"),
+      class = "data-drawer",
+      shiny::div(
+        class = "drawer-header",
+        shiny::h4(
+          style = "margin: 0;",
+          ctx_info("reference-year", label = "Indicator Values")
+        ),
+        shiny::actionButton(
+          inputId = ns("close_data_drawer"),
+          label = "×",
+          class = "drawer-close-btn"
+        )
+      ),
+      DT::DTOutput(ns("table_indicators"))
+    )
+  )
+}
+
+#' Theme dashboard server
+#'
+#' @param id Module id: the theme id.
+#' @param theme One entry of `themes_master` (see [build_themes_master()]).
+#' @param country_r Reactive returning the selected ISO3 code.
+#' @param countries Countries master (`country_code`, `country_name`).
+#' @param regions_master Regions master (`region_id`), used to colour region bars.
+#' @param income_group_codes Income-group codes to show, in bar order.
+#' @param fetch_data Function `(country_code, theme)` returning the `/get_data`
+#'   response. Tests replace it.
+#' @keywords internal
+theme_server <- function(
+  id,
+  theme,
+  country_r,
+  countries,
+  regions_master,
+  income_group_codes,
+  fetch_data = fetch_cpf_api_data
+) {
+  shiny::moduleServer(id, function(input, output, session) {
+    country_name_r <- shiny::reactive({
+      iso3 <- country_r()
+      name <- countries$country_name[countries$country_code == iso3][1]
+      if (is.na(name)) iso3 else name
+    })
+
+    # --- Data -----------------------------------------------------------------
+    # NULL when the API has no data for this theme and country (HTTP 404).
+    api_data_r <- shiny::reactive({
+      tryCatch(
+        fetch_data(country_r(), theme = theme$id),
+        # A 422 (unknown theme: the API restarted with another theme list) is
+        # deliberately not caught, so it shows as an error until the app restarts.
+        httr2_http_404 = function(e) NULL
+      )
+    })
+
+    # Stops the calling output quietly when there is no data; output$status
+    # explains why.
+    theme_data_r <- shiny::reactive({
+      api_data <- api_data_r()
+      shiny::validate(shiny::need(!is.null(api_data), message = FALSE))
+      api_data
+    })
+
+    output$status <- shiny::renderUI({
+      if (!is.null(api_data_r())) {
+        return(NULL)
+      }
+      shiny::div(
+        class = "empty-state",
+        paste0("No ", theme$name, " data is available for ", country_name_r(), ".")
+      )
+    })
+
+    # --- Sectors view ---------------------------------------------------------
+    # One bar set per sector, in list order. NULL for a sector the API left
+    # out because the country has no data in it.
+    sector_bar_data_r <- shiny::reactive({
+      api_data <- theme_data_r()
+      iso3 <- country_r()
+
+      all_groups <- available_groups_from_api(api_data)
+      income_groups <- intersect(income_group_codes, all_groups)
+      region_groups <- setdiff(all_groups, income_group_codes)
+
+      sector_means <- tibble::as_tibble(
+        api_data$percentile_rank_sector_mean %||% tibble::tibble()
+      )
+      sectors_present <- .norm_sector(sector_means$sector %||% character())
+
+      bar_data <- lapply(theme$sectors, function(sec) {
+        if (!.norm_sector(sec) %in% sectors_present) {
+          return(NULL)
+        }
+        prep_bar_input_country_vs_groups(
+          api_data = api_data,
+          sector = sec,
+          country_code = iso3,
+          include_groups = c(income_groups, region_groups),
+          prefer_sector_means = TRUE,
+          performance_tier = .get_sector_performance_tier(api_data, sec)
+        )
+      })
+
+      list(
+        bar_data = bar_data,
+        region_groups = region_groups,
+        income_code = get_income_code_from_api(api_data)
+      )
+    })
+
+    # Shared by every panel, so bars compare across sectors: 20% headroom above
+    # the highest value, capped at 1.
+    x_limits_r <- shiny::reactive({
+      values <- suppressWarnings(
+        as.numeric(unlist(lapply(sector_bar_data_r()$bar_data, `[[`, "value")))
+      )
+      values <- values[is.finite(values)]
+      c(0, if (length(values)) min(1, max(values) * 1.2) else 1)
+    })
+
+    output$grid_title <- shiny::renderText({
+      paste0(country_name_r(), " vs Income Groups & Region — Sector Averages")
+    })
+
+    lapply(seq_along(theme$sectors), function(i) {
+      sector <- theme$sectors[[i]]
+
+      output[[paste0("sector_plot_", i)]] <- shiny::renderPlot(
+        {
+          bdr <- sector_bar_data_r()
+          bar_data <- bdr$bar_data[[i]]
+          shiny::validate(
+            shiny::need(!is.null(bar_data), paste("No", sector, "data for this country."))
+          )
+          limits <- x_limits_r()
+          plot_bar_chart_comparison_against_groups(
+            data = bar_data,
+            subcategory = sector,
+            country_name = country_r(),
+            country_income_code = bdr$income_code %||% NA_character_,
+            regions_master = regions_master,
+            value_accuracy = 1,
+            reorder = TRUE,
+            y_min = limits[[1]],
+            y_max = limits[[2]]
+          ) +
+            # The panel header already names the sector
+            ggplot2::labs(title = NULL)
+        },
+        res = 96
+      )
+
+      open_sector <- function() {
+        shiny::updateSelectInput(session, "sector", selected = sector)
+        shiny::updateTabsetPanel(session, "view", selected = "indicators")
+      }
+      shiny::observeEvent(input[[paste0("open_sector_", i)]], open_sector())
+      shiny::observeEvent(input[[paste0("sector_click_", i)]], open_sector())
+    })
+
+    output$sector_summary_text <- shiny::renderUI({
+      bdr <- sector_bar_data_r()
+      has_data <- !vapply(bdr$bar_data, is.null, logical(1))
+
+      outperformance <- compute_sector_outperformance(
+        bar_data_list = bdr$bar_data[has_data],
+        sectors = theme$sectors[has_data],
+        income_group_code = bdr$income_code %||% NA_character_,
+        region_codes = bdr$region_groups
+      )
+
+      shiny::div(
+        class = "sector-summary-box",
+        shiny::tags$h5(
+          class = "sector-summary-title",
+          ctx_info("sector-average", label = "Performance summary")
+        ),
+        shiny::HTML(paste0(
+          "<p>", format_sector_summary_html(country_name_r(), outperformance), "</p>"
+        ))
+      )
+    })
+
+    output$performance_legend_box <- shiny::renderUI({
+      legend_html <- paste0(
+        "<ul class='performance-legend-list'>",
+        "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_none, ";'></span>",
+        "Does not outperform income group or region</li>",
+        "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_one, ";'></span>",
+        "Outperforms income group or region</li>",
+        "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_both, ";'></span>",
+        "Outperforms both income group and region</li>",
+        "</ul>"
+      )
+
+      shiny::div(
+        class = "performance-legend-box",
+        # Titled so the info marker has somewhere to sit: this legend is where
+        # "why is the country bar that colour?" actually gets asked.
+        shiny::tags$h5(
+          class = "sector-summary-title",
+          ctx_info("peer-comparison", label = "Country bar colour")
+        ),
+        shiny::HTML(legend_html)
+      )
+    })
+
+    # --- Indicators view and data drawer ---------------------------------------
+    selected_sector_r <- shiny::reactive({
+      input$sector %||% theme$sectors[[1]]
+    })
+
+    # One table for the chart and the drawer: raw values and percentile ranks,
+    # in the theme's list order.
+    df_ind_unified <- shiny::reactive({
+      sector <- selected_sector_r()
+      d <- prep_indicator_wide_merged_three_groups(
+        api_data = theme_data_r(),
+        sector = sector,
+        country_code = country_r()
+      )
+      shiny::validate(shiny::need(nrow(d) > 0, paste("No", sector, "data for this country.")))
+      d |>
+        apply_indicator_ordering(indicator_order = theme$indicators[[sector]]) |>
+        apply_subcategory_ordering(subcategory_order = theme$sub_categories[[sector]])
+    })
+
+    output$plot_indicators <- ggiraph::renderGirafe({
+      # clientData is not namespaced: the key carries the output's full id
+      width_key <- paste0("output_", session$ns("plot_indicators"), "_width")
+      plot_indicator_bars_three_groups(
+        data = extract_data_for_plot(df_ind_unified()),
+        subcategory = selected_sector_r(),
+        country_code = country_r(),
+        bar_width = 0.70,
+        plot_width_px = session$clientData[[width_key]] %||% PLOT_MIN_WIDTH_PX,
+        interactive = TRUE
+      )
+    })
+
+    output$table_indicators <- DT::renderDT(
+      {
+        df_ind_table <- extract_data_for_table(df_ind_unified())
+
+        # Attach the Data360 indicator id so the renderer can link each name
+        if (!is.null(theme$indicator_ids)) {
+          df_ind_table <- df_ind_table |>
+            dplyr::mutate(indicator_short = as.character(.data$indicator_short)) |>
+            dplyr::left_join(theme$indicator_ids, by = "indicator_short")
+        }
+
+        render_indicator_table_three_groups(df_ind_table, plot_width_px = 400)
+      }
+    )
+
+    drawer_open <- shiny::reactiveVal(FALSE)
+
+    shiny::observeEvent(input$toggle_data_drawer, {
+      # shinyjs namespaces the id itself inside a module
+      if (drawer_open()) {
+        shinyjs::removeClass(id = "data_drawer", class = "open")
+      } else {
+        shinyjs::addClass(id = "data_drawer", class = "open")
+      }
+      drawer_open(!drawer_open())
+    })
+
+    shiny::observeEvent(input$close_data_drawer, {
+      shinyjs::removeClass(id = "data_drawer", class = "open")
+      drawer_open(FALSE)
+    })
+  })
+}

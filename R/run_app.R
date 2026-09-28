@@ -5,5 +5,11 @@
 run_app <- function() {
   # Contextual help; falls back to the bundled snapshot if the fetch fails.
   load_methodology_context()
-  shiny::shinyApp(ui = app_ui, server = app_server)
+  masters <- load_app_masters()
+  shiny::shinyApp(
+    ui = function(request) app_ui(request, masters = masters),
+    server = function(input, output, session) {
+      app_server(input, output, session, masters = masters)
+    }
+  )
 }

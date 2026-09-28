@@ -8,7 +8,6 @@ plot_indicator_bars_three_groups(
   data,
   subcategory,
   country_code,
-  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.45,
   plot_width_px = 750,
   interactive = TRUE
@@ -24,11 +23,10 @@ plot_indicator_bars_three_groups(
 \item sub_category: character (subcategory label; values can be NULL, will be coalesced to "Other")
 }}
 
-\item{subcategory}{Character, e.g. "Environment", "Water"}
+\item{subcategory}{Character: the sector's display label, used in the title
+exactly as written, e.g. "Environment" or "ICT and digital"}
 
 \item{country_code}{Character, ISO3 code (for display purposes)}
-
-\item{subcategory_colors}{Named vector assigning hex colors}
 
 \item{bar_width}{Numeric bar width}
 
@@ -59,7 +57,7 @@ df_three <- tibble::tibble(
 
 plot_indicator_bars_three_groups(
   df_three,
-  subcategory = "environment",
+  subcategory = "Environment",
   country_code = "MEX",
   interactive = FALSE
 )

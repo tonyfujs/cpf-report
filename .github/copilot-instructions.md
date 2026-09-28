@@ -9,7 +9,7 @@ Cross-repo architecture (the `cpf-indicator-selection` → `cpf-data360-sync` �
 
 ## Project Context
 
-This is an **R package** that serves a **Shiny web application** for the World Bank's CPF (Climate, Planet, Food) programme. The app compares country-level Planet indicators against income-group and regional peer benchmarks using percentile-ranked scores, visualised as ggplot2 bar charts.
+This is an **R package** that serves a **Shiny web application** for the World Bank's CPF (Climate, Planet, Food) programme. The app compares country-level indicators, one tab per theme (Planet, Infrastructure, …), against income-group and regional peer benchmarks using percentile-ranked scores, visualised as ggplot2 bar charts.
 
 **Stack**: R, Shiny, ggplot2, dplyr/tidyr/purrr (tidyverse), httr2, pins (Posit Connect), renv.
 
@@ -68,15 +68,12 @@ ggplot2::ggplot(d, ggplot2::aes(x = name, y = value, fill = fill_key)) +
 
 | Role | Hex | Variable |
 |------|-----|----------|
-| Country bar | `#E74C3C` | `cpf_palette$country` |
-| Region benchmark | `#9B59B6` | `cpf_palette$region` |
-| Agriculture sector | `#4CAF50` | `cpf_subcategory_colors[["Agriculture"]]` |
-| Water sector | `#5DA5DA` | `cpf_subcategory_colors[["Water"]]` |
-| Environment sector | `#F4D35E` | `cpf_subcategory_colors[["Environment"]]` |
-| Climate Change sector | `#F4A261` | `cpf_subcategory_colors[["Climate Change"]]` |
+| Country bar, by tier (beat both / one / neither) | `#f1959bff` / `#ea4c46ff` / `#a32c1fff` | `cpf_palette$country_beat_both` / `$country_beat_one` / `$country_beat_none` |
+| Income-group benchmark (every theme and sector) | `#5DA5DA` | `cpf_palette$income_group` |
+| Region benchmark | `#BFBD3Bff` | `cpf_palette$region` |
 | Fallback | `#A0CBE8` | `cpf_palette$fallback` |
 
-**Source all colours from `cpf_palette` or `cpf_subcategory_colors`** (both defined in `R/viz_design.R`). Do not hard-code hex strings in new functions.
+**Source all colours from `cpf_palette`** (defined in `R/viz_design.R`). Do not hard-code hex strings in new functions, and never key a colour by sector name: sector names differ per theme.
 
 ### Minimum bar visibility
 
@@ -89,7 +86,7 @@ Values with `abs(value) < 0.03` must be displayed at `sign(value) * 0.03` (for v
 
 ### Text wrapping
 
-Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the number of indicators is variable. Calculate `wrap_width` from pixel width supplied by Shiny (`session$clientData$output_<id>_width`).
+Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the number of indicators is variable. Calculate `wrap_width` from pixel width supplied by Shiny (`session$clientData[[paste0("output_", session$ns(id), "_width")]]` inside a module).
 
 ---
 
@@ -99,12 +96,14 @@ Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the nu
 |------|---------------|
 | `R/constants.R` | Scalar constants shared across modules |
 | `R/utils.R` | API calls, pin reads, data preparation/transformation |
+| `R/themes_master.R` | Theme registry and startup reference data (`load_app_masters()`) |
 | `R/excel_plots.R` | Exported ggplot2 plotting functions |
 | `R/viz_design.R` | Themes, palettes, colour helpers — **no data logic** |
 | `R/methodology.R` | Contextual-help bundle: fetch, cache, fallback, `ctx_*()` UI helpers |
 | `R/methodology_assets.R` | `CTX_CSS` / `CTX_JS` string constants only — no R logic |
-| `R/app_ui.R` | Shiny UI only — no business logic |
-| `R/app_server.R` | Reactive pipeline, `renderPlot` calls — no plotting logic |
+| `R/mod_theme.R` | One theme's dashboard as a Shiny module — UI and reactive pipeline |
+| `R/app_ui.R` | Page shell only — CSS, header, one tab per theme |
+| `R/app_server.R` | Country reactive and one `theme_server()` per theme — no plotting logic |
 | `R/_disable_autoload.R` | Guard file only — turns off Shiny's auto-sourcing of `R/`. Never put code here. |
 
 ### Loading model — `app.R` is the source of truth
@@ -114,8 +113,7 @@ Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the nu
 
 **When suggesting a new file under `R/`, always also add a matching `source()` line to
 `app.R`.** Omitting it fails silently — an undefined object at first use, not a load error.
-`app.R` currently sources, in order: `constants.R`, `viz_design.R`, `utils.R`,
-`methodology_assets.R`, `methodology.R`, `excel_plots.R`, `app_ui.R`, `app_server.R`.
+`app.R` currently sources, in order: `constants.R`, `viz_design.R`, `utils.R`, `themes_master.R`, `methodology_assets.R`, `methodology.R`, `excel_plots.R`, `mod_theme.R`, `app_ui.R`, `app_server.R`.
 
 `R/TMP.R` is a gitignored scratchpad that is never loaded — never suggest wiring it in.
 
@@ -124,15 +122,20 @@ Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the nu
 ## Shiny Patterns
 
 ```r
-# Reactive data fetching
-data_income <- shiny::reactive({
-  fetch_cpf_api_data(input$country, env = "prod", type = "income_group")
+# Inside theme_server(): data for one theme at a time
+api_data_r <- shiny::reactive({
+  fetch_data(country_r(), theme = theme$id)
 })
 
-# Responsive plot width
-output$plot_indicators <- shiny::renderPlot({
-  w <- session$clientData$output_plot_indicators_width
-  plot_indicator_bars_three_groups(data(), country_code = input$country, plot_width_px = w)
+# Responsive plot width inside a module: clientData is not namespaced
+output$plot_indicators <- ggiraph::renderGirafe({
+  width_key <- paste0("output_", session$ns("plot_indicators"), "_width")
+  plot_indicator_bars_three_groups(
+    data = extract_data_for_plot(df_ind_unified()),
+    subcategory = selected_sector_r(),
+    country_code = country_r(),
+    plot_width_px = session$clientData[[width_key]] %||% PLOT_MIN_WIDTH_PX
+  )
 })
 ```
 
@@ -166,9 +169,10 @@ my_plot + cpf_scale_fill_sectors()
 
 ## API & Data
 
-- CPF API base URLs are defined in `utils.R`; `env = "dev"` / `"prod"` switches endpoints.
+- The CPF API base URL comes from `get_cpf_base_url()`, which reads `CPF_USE_DEV_API` (prod by default). Off prod, `is_dev_api()` makes `app_ui()` show the `DEV — test data` badge.
+- Branch from `DEV` and open PRs into `DEV`; the DEV Connect content (`CPF_USE_DEV_API=true`) tracks `DEV`, the PROD content tracks `main`. Promotion is a PR `DEV` → `main`, after the DEV app has been checked.
+- Every data call names a theme: `fetch_cpf_api_data(country_code, theme)`, `get_indicators_master(theme)`. Display order always comes from `/indicators` (`themes_master`), never from `/get_data` row order.
 - Authentication uses the `CONNECT_API_KEY` environment variable.
-- Country metadata comes from the `jwalzergoldfeld/WBG_Countries` Posit Connect pin.
 - Percentile scores: `higher_is_better` → mapped to `[0, 1]`; `lower_is_better` → `[0, −1]`. See `transform_percentile_by_polarity()`.
 
 ---
@@ -184,4 +188,6 @@ my_plot + cpf_scale_fill_sectors()
 - A new file under `R/` without a corresponding `source()` line in `app.R` (see *Loading model*).
 - Code inside `R/_disable_autoload.R` — it is a marker file, not a module.
 - Bare `rsconnect::writeManifest()` — this project needs `writeManifest(dependencyResolution = "library")`, because `renv.lock` has drifted from the installed library and plain `writeManifest()` aborts.
+- Hard-coded sector or theme names in app code — they come from `themes_master`.
+- `devtools::test()` / `load_all()` for running tests — they source the gitignored `R/TMP.R`; use `testthat::test_dir('tests/testthat')`.
 - Adding secrets-bearing files (`.Renviron`, `.env`) to the deployment bundle. `rsconnect` reads `.rscignore`, **not** `.gitignore`; both are already listed in `.rscignore` and must stay there.
