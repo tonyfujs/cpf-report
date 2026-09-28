@@ -486,7 +486,6 @@ If that build is what runs in production, promoting the pins-based API to PROD c
   describe the mean of the group's percentile ranks. The methodology text should match the code.
 - In `cpf-report`, `sector_color()` and `palette_sequential()` have the same colour-lookup crash as the plot functions; the
   app doesn't call them.
-- In `cpf-report`, the performance summary inserts sector and country names into HTML without escaping.
 - `cpf-api` local runs fail on the owner-prefixed pin-name defaults, which a folder board rejects (the test failures this
   causes are fixed under §3 → Tests).
 - How today's sync job publishes on Connect is undocumented: its default pin names are bare, which pins-python rejects on

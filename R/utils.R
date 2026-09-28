@@ -1095,10 +1095,12 @@ format_sector_summary_html <- function(country_name, outperformance) {
 
   .sector_noun <- function(n) if (n == 1) "sector" else "sectors"
 
-  income_code <- outperformance$income_code
-  region_code <- outperformance$region_code
-  income <- outperformance$income_outperform
-  region <- outperformance$region_outperform
+  # Names and codes come from the API: escape them before they meet the markup
+  country_name <- htmltools::htmlEscape(country_name)
+  income_code <- htmltools::htmlEscape(outperformance$income_code)
+  region_code <- htmltools::htmlEscape(outperformance$region_code)
+  income <- htmltools::htmlEscape(outperformance$income_outperform)
+  region <- htmltools::htmlEscape(outperformance$region_outperform)
 
   # Income sentence
   income_sentence <- if (!is.na(income_code)) {
