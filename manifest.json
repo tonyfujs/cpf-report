@@ -1102,37 +1102,6 @@
         "RemoteSha": "1.8.1"
       }
     },
-    "gridExtra": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "gridExtra",
-        "Authors@R": "c(person(\"Baptiste\", \"Auguie\",\n    email = \"baptiste.auguie@vuw.ac.nz\",\n    role = c(\"aut\", \"cre\")), person(\"Anton\", \"Antonov\",\n    email = \"tonytonov@gmail.com\",\n    role = c(\"ctb\")))",
-        "License": "GPL (>= 2)",
-        "Title": "Miscellaneous Functions for \"Grid\" Graphics",
-        "Type": "Package",
-        "Description": "Provides a number of user-level functions to work with \"grid\"\n    graphics, notably to arrange multiple grid-based plots on a page, and draw\n    tables.",
-        "Version": "2.3.1",
-        "VignetteBuilder": "knitr",
-        "Imports": "gtable, grid, grDevices, graphics, utils",
-        "Suggests": "ggplot2, egg, lattice, knitr, testthat",
-        "RoxygenNote": "6.0.1",
-        "NeedsCompilation": "no",
-        "Packaged": "2026-06-25 06:16:42 UTC; hornik",
-        "Author": "Baptiste Auguie [aut, cre],\n  Anton Antonov [ctb]",
-        "Maintainer": "Baptiste Auguie <baptiste.auguie@vuw.ac.nz>",
-        "Repository": "CRAN",
-        "Date/Publication": "2026-06-25 08:54:51 UTC",
-        "Built": "R 4.6.1; ; 2026-09-09 02:40:22 UTC; windows",
-        "RemoteType": "standard",
-        "RemoteRef": "gridExtra",
-        "RemotePkgRef": "gridExtra",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteReposName": "CRAN",
-        "RemotePkgPlatform": "x86_64-w64-mingw32",
-        "RemoteSha": "2.3.1"
-      }
-    },
     "gridtext": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -3139,22 +3108,22 @@
   },
   "files": {
     ".github/copilot-instructions.md": {
-      "checksum": "b6a2b7a570e5eca8f4656f8f10a34488"
+      "checksum": "3c3864e5cf0b53f0471a720f26ffd40c"
     },
     ".Rbuildignore": {
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "6e6b531ca7a9472fa1c1f0e71d788881"
+      "checksum": "b5526d7292b2e0fe5994fc685866c516"
     },
     "app.R": {
-      "checksum": "56e704b18b8fabf0297c6faebe5b4191"
+      "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "5b59e3c99ad75405141fd405a635b4e8"
+      "checksum": "57c782711ef7603788f2179ecd53e9c0"
     },
     "DESCRIPTION": {
-      "checksum": "3f49d0b68e46f279b39b95c59cd18539"
+      "checksum": "05cb4966ac788f5c396de6485531ecc4"
     },
     "inst/methodology-context.json": {
       "checksum": "c500bf62ecf7949da1c5c1e070baa3ca"
@@ -3163,10 +3132,13 @@
       "checksum": "277297674b0d5514bd02ffdfa5d07027"
     },
     "man/app_server.Rd": {
-      "checksum": "787d69821e85c7f4c8f1229ac1d5335f"
+      "checksum": "3bd03ab29967f1fc483f65a1c0d966b4"
     },
     "man/app_ui.Rd": {
-      "checksum": "81cf9338a4e0fd867ed3b2d960c5761f"
+      "checksum": "9d2e77c6db0f2f488a8c2d2420a78e03"
+    },
+    "man/build_themes_master.Rd": {
+      "checksum": "4ca52e95c6c98bdcf51cd6f473b432d5"
     },
     "man/bundle_problems.Rd": {
       "checksum": "33dc9a729b96ecc91d50f521a8d7bee4"
@@ -3187,7 +3159,7 @@
       "checksum": "fb1411032493aeca3b9d33ad95bf3700"
     },
     "man/cpf_subcategory_colors.Rd": {
-      "checksum": "592fea2cf76aa48887bd10fbe6ab4d77"
+      "checksum": "d6306e75ebb45f4a69b91959e5a987a8"
     },
     "man/cpf_theme.Rd": {
       "checksum": "714e4d1bf47c1ea6e7d5683b8aac391e"
@@ -3214,19 +3186,19 @@
       "checksum": "e3b0aca5059013ecd0fe63690c4f702c"
     },
     "man/fetch_cpf_api_data.Rd": {
-      "checksum": "6c022b891a6196fade6a762e87eafe72"
+      "checksum": "88be1267909e0a0e0b1fbd384a7eedc7"
     },
     "man/get_country_income_level.Rd": {
       "checksum": "e5704da4550eaf883aa7f38e55c1386b"
     },
     "man/get_cpf_base_url.Rd": {
-      "checksum": "95ba8c846f9adda18ac803be07f56e21"
+      "checksum": "bf950dfd3f60abcb3b1be12f1e8c15ca"
     },
     "man/get_income_groups.Rd": {
       "checksum": "994585ec1587c37bddde9df5e56ae6fb"
     },
     "man/get_indicators_master.Rd": {
-      "checksum": "f5b452de1fd213afd1d560d11119b7de"
+      "checksum": "90dbe25e6d1e4cc364b887d0ac078af3"
     },
     "man/get_methodology_url.Rd": {
       "checksum": "ba28e8565d2e70c83526c0be95979858"
@@ -3234,11 +3206,23 @@
     "man/get_regions_master.Rd": {
       "checksum": "7fbf534d316025e548c0ffa9fad9cafd"
     },
+    "man/get_themes.Rd": {
+      "checksum": "d93a5ce3cda1df76786ad8e0f6093a6a"
+    },
+    "man/is_dev_api.Rd": {
+      "checksum": "ddd236b764c60e71aa1f03ba22fcec3e"
+    },
     "man/iso3_to_tables_api_code.Rd": {
       "checksum": "cae77e5df244d90e5f1aeecb76ab73ac"
     },
+    "man/load_app_masters.Rd": {
+      "checksum": "086ee46041ba280e8b22b7aaa0795265"
+    },
     "man/load_methodology_context.Rd": {
       "checksum": "3d821e8926e9e9c4866a25832905433d"
+    },
+    "man/load_themes_master.Rd": {
+      "checksum": "5f1a012e29415c6e04ced0b68738df8b"
     },
     "man/methodology-assets.Rd": {
       "checksum": "ea74cd5bec985ae3a713f71b511b06f8"
@@ -3271,10 +3255,10 @@
       "checksum": "b771538829b971ce23a29c2ade70dc02"
     },
     "man/plot_bar_chart_comparison_against_groups.Rd": {
-      "checksum": "6a2b11ec5b8cf320341c841f0e85f358"
+      "checksum": "1b51c53c7a6cdbf38187cf62975fe941"
     },
     "man/plot_indicator_bars_three_groups.Rd": {
-      "checksum": "331ccc45b73fd7a830fbcd94954569b5"
+      "checksum": "5caf734d65ecc97ace9ca7e35f547a6d"
     },
     "man/PLOT_MIN_WIDTH_PX.Rd": {
       "checksum": "7963176c1ef3f4858d61abe1c8de3d6f"
@@ -3297,26 +3281,32 @@
     "man/show_cpf_palette.Rd": {
       "checksum": "16d1b2e9b88648693c0d9489772cee12"
     },
+    "man/theme_server.Rd": {
+      "checksum": "d0a1b76bc8d6759ce54f60c91c5c8b18"
+    },
+    "man/theme_ui.Rd": {
+      "checksum": "c698b6ac55de8aa14b95653b706e937f"
+    },
     "man/transform_percentile_by_polarity.Rd": {
       "checksum": "850811d40d3dbfe703c7ab2c704cc92c"
     },
     "NAMESPACE": {
-      "checksum": "fc92bdc7dfbbd768902587bbea6de1c2"
+      "checksum": "0342fa5f11cf260ec21b102a4bb5237c"
     },
     "R/_disable_autoload.R": {
       "checksum": "3d1520c969215d6d0f01de5878071675"
     },
     "R/app_server.R": {
-      "checksum": "37f0c114487bded0a9076d2a0ccd7517"
+      "checksum": "4531f16d60ef29189f74dbca45f472fe"
     },
     "R/app_ui.R": {
-      "checksum": "9efa9a135b64cb08d5ca0f7623fd74e0"
+      "checksum": "6ac5f6b516adf1859a158c76ade79dc1"
     },
     "R/constants.R": {
-      "checksum": "e9ac6e36d970c119a48aea4765992c2b"
+      "checksum": "8071d19b80bbdc610349a3108618ab9c"
     },
     "R/excel_plots.R": {
-      "checksum": "e61f4eff3e525d0f68ca99ff5e7d445f"
+      "checksum": "ab8daa0d0695ddb701afab2472761e66"
     },
     "R/methodology.R": {
       "checksum": "c371a2fb29d4ddd7bca30dcf0e8a4314"
@@ -3324,20 +3314,23 @@
     "R/methodology_assets.R": {
       "checksum": "af79aeca43d085ed183a99cbac60cf95"
     },
+    "R/mod_theme.R": {
+      "checksum": "140e57d4919231a48dedbf34f149065b"
+    },
     "R/run_app.R": {
-      "checksum": "ec6fadfd3d95c0f05432bf66bfa9335b"
+      "checksum": "84f293f43cfa9931859cbbfb6a13b74e"
+    },
+    "R/themes_master.R": {
+      "checksum": "52c8bbe90ffcba2c129996662508d0c6"
     },
     "R/utils.R": {
-      "checksum": "967bc49ba14a1c4d9e0ec47be2a3f26c"
+      "checksum": "3872ac51071a4e11696b0acee00aac30"
     },
     "R/viz_design.R": {
-      "checksum": "69f032f9ba193e94ad1ba0eb9f27e5fe"
+      "checksum": "e5f7e145c1f4a79cb02552891067e70d"
     },
     "README.md": {
-      "checksum": "a94b6ca09efdffb106f93c97e034e95c"
-    },
-    "renv.lock": {
-      "checksum": "57f629984a0dd0b2032fee7b1bc0163b"
+      "checksum": "395568d15de8ffb659ec88f8ce48398d"
     }
   },
   "users": null
