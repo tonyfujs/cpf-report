@@ -47,6 +47,11 @@ test_that("the summary leads the sidebar and the legend follows the grid", {
   expect_gt(legend, max(plots))
 })
 
+test_that("the main panel fills the row beside the 3-column sidebar", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  expect_match(html, 'class="col-sm-9 main-panel"', fixed = TRUE)
+})
+
 test_that("the legend explains every bar colour", {
   shiny::testServer(theme_server, args = theme_args(), {
     html <- output$performance_legend_box$html

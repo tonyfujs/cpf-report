@@ -146,7 +146,9 @@ theme_ui <- function(id, theme) {
           ctx_doc_link()
         )
       ),
+      # 9 columns, filling the row beside the 3-column sidebar (the default is 8)
       shiny::mainPanel(
+        width = 9,
         class = "main-panel",
         # Empty state, shown when the theme has no data for the country
         shiny::uiOutput(ns("status")),
