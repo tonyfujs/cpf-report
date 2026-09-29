@@ -160,17 +160,15 @@ theme_ui <- function(id, theme) {
                 class = "sectors-main",
                 style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px;"),
                 shiny::textOutput(ns("grid_title"), container = shiny::h3),
+                # The takeaway and the colour key, read before the charts
+                shiny::uiOutput(ns("sector_summary_text")),
+                shiny::uiOutput(ns("performance_legend_box")),
                 sector_grid_ui(ns, theme$sectors),
                 shiny::div(
                   class = "grid-footnote",
                   shiny::span("* Indicates the country's income group"),
                   shiny::span("Higher percentile →")
                 )
-              ),
-              shiny::div(
-                class = "sectors-side",
-                shiny::uiOutput(ns("sector_summary_text")),
-                shiny::uiOutput(ns("performance_legend_box"))
               )
             )
           ),
@@ -385,11 +383,15 @@ theme_server <- function(
       legend_html <- paste0(
         "<ul class='performance-legend-list'>",
         "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_none, ";'></span>",
-        "Does not outperform income group or region</li>",
+        "Country: does not outperform income group or region</li>",
         "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_one, ";'></span>",
-        "Outperforms income group or region</li>",
+        "Country: outperforms income group or region</li>",
         "<li><span class='legend-color' style='background-color: ", cpf_palette$country_beat_both, ";'></span>",
-        "Outperforms both income group and region</li>",
+        "Country: outperforms both income group and region</li>",
+        "<li><span class='legend-color' style='background-color: ", cpf_palette$region, ";'></span>",
+        "Region</li>",
+        "<li><span class='legend-color' style='background-color: ", cpf_palette$income_group, ";'></span>",
+        "Income groups</li>",
         "</ul>"
       )
 
@@ -399,7 +401,7 @@ theme_server <- function(
         # "why is the country bar that colour?" actually gets asked.
         shiny::tags$h5(
           class = "sector-summary-title",
-          ctx_info("peer-comparison", label = "Country bar colour")
+          ctx_info("peer-comparison", label = "Bar colours")
         ),
         shiny::HTML(legend_html)
       )

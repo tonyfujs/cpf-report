@@ -36,6 +36,30 @@ test_that("sector_grid_ui() gives each sector a panel and a named button", {
   expect_match(html, 'aria-label="View ICT and digital indicators"', fixed = TRUE)
 })
 
+test_that("the Sectors view puts the summary and the legend above the grid", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  summary <- regexpr('id="infrastructure-sector_summary_text"', html, fixed = TRUE)
+  legend <- regexpr('id="infrastructure-performance_legend_box"', html, fixed = TRUE)
+  grid <- regexpr('id="infrastructure-sector_plot_1"', html, fixed = TRUE)
+  expect_gt(summary, 0)
+  expect_gt(legend, summary)
+  expect_gt(grid, legend)
+})
+
+test_that("the legend explains every bar colour", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    html <- output$performance_legend_box$html
+    fills <- c(
+      cpf_palette$country_beat_none, cpf_palette$country_beat_one,
+      cpf_palette$country_beat_both, cpf_palette$region, cpf_palette$income_group
+    )
+    for (fill in fills) expect_match(html, fill, fixed = TRUE)
+    # Anchored: the info button's label carries methodology prose
+    expect_match(html, "Region</li>", fixed = TRUE)
+    expect_match(html, "Income groups</li>", fixed = TRUE)
+  })
+})
+
 test_that("a theme fetches its own data and builds one bar set per sector", {
   fetch <- fake_fetch()
   shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {

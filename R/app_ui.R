@@ -242,30 +242,28 @@ app_ui <- function(request, masters) {
           border-left: 4px solid #95A5A6;
           border-radius: 4px;
           padding: 14px 16px;
-          margin-top: 8px;
+          margin: 8px 0 12px 0;
           font-size: 14px;
         }
-        
+
         .performance-legend-list {
           list-style: none;
           padding: 0;
           margin: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 20px;
         }
-        
+
         .performance-legend-list li {
           display: flex;
           align-items: center;
           gap: 8px;
           font-size: 13px;
           color: #616161;
-          margin-bottom: 8px;
           line-height: 1.4;
         }
-        
-        .performance-legend-list li:last-child {
-          margin-bottom: 0;
-        }
-        
+
         .legend-color {
           display: inline-block;
           width: 16px;
@@ -336,13 +334,6 @@ app_ui <- function(request, masters) {
           font-weight: 700;
           text-align: center;
           margin: 0 0 12px 0;
-        }
-
-        .sectors-side {
-          flex: 1;
-          min-width: 200px;
-          max-width: 260px;
-          padding-top: 4px;
         }
 
         .sector-grid {
