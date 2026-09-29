@@ -181,7 +181,7 @@ API, `/themes` returns 404 and the app runs with Planet only.
 | `GET /get_data?country=<ISO3>&theme=<id>` | `fetch_cpf_api_data()` | everything in a theme's tab; returns `values`, `percentile_rank`, `percentile_rank_sector_mean`, `distance`, and a `theme` echo the app checks |
 | `GET /themes` | `get_themes()` | the theme tabs and their order |
 | `GET /indicators?theme=<id>` | `get_indicators_master()` | each theme's sectors, sub-categories and display order; Data360 links |
-| `GET /countries` | `read_countries_api()` | the country dropdown |
+| `GET /countries` | `read_countries_api()` | the country dropdown, and the income group and region under it (`region_code`, `region`, `income_group_code`, `income_group`) |
 | `GET /regions` | `get_regions_master()` | telling region bars from income-group bars (colouring) |
 | `GET /income_groups` | `get_income_groups()` | ordering income bars HIC → UMC → LMC → LIC |
 

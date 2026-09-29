@@ -101,8 +101,12 @@ fx_get_data <- function(theme_id, drop_sector = NULL) {
 fx_masters <- function() {
   list(
     countries = tibble::tibble(
-      country_code = c("KEN", "SEN"),
-      country_name = c("Kenya", "Senegal")
+      country_code = c("KEN", "MEX", "SEN"),
+      country_name = c("Kenya", "Mexico", "Senegal"),
+      region_code = c("SSF", "LCN", "SSF"),
+      region = c("Sub-Saharan Africa", "Latin America & Caribbean", "Sub-Saharan Africa"),
+      income_group_code = c("LMC", "UMC", "LMC"),
+      income_group = c("Lower middle income", "Upper middle income", "Lower middle income")
     ),
     regions_master = tibble::tibble(
       region_id = c("LCN", "SSF"),

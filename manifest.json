@@ -3108,22 +3108,22 @@
   },
   "files": {
     ".github/copilot-instructions.md": {
-      "checksum": "3c3864e5cf0b53f0471a720f26ffd40c"
+      "checksum": "fef7dc77bedb67943a1dab487776d0fd"
     },
     ".Rbuildignore": {
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "b5526d7292b2e0fe5994fc685866c516"
+      "checksum": "0612019de54ddbcb6676ea4c232c4a0e"
     },
     "app.R": {
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "57c782711ef7603788f2179ecd53e9c0"
+      "checksum": "adba47a05bdbbae70f710429cef95126"
     },
     "DESCRIPTION": {
-      "checksum": "05cb4966ac788f5c396de6485531ecc4"
+      "checksum": "604a3237b0d7b25569556036fbf52b83"
     },
     "inst/methodology-context.json": {
       "checksum": "c500bf62ecf7949da1c5c1e070baa3ca"
@@ -3297,10 +3297,10 @@
       "checksum": "3d1520c969215d6d0f01de5878071675"
     },
     "R/app_server.R": {
-      "checksum": "4531f16d60ef29189f74dbca45f472fe"
+      "checksum": "9260e035b3600db546ee1ba2e0cf52ff"
     },
     "R/app_ui.R": {
-      "checksum": "6ac5f6b516adf1859a158c76ade79dc1"
+      "checksum": "96af9dba7621f064dea32d324d8a7b7f"
     },
     "R/constants.R": {
       "checksum": "8071d19b80bbdc610349a3108618ab9c"
@@ -3315,7 +3315,7 @@
       "checksum": "af79aeca43d085ed183a99cbac60cf95"
     },
     "R/mod_theme.R": {
-      "checksum": "140e57d4919231a48dedbf34f149065b"
+      "checksum": "8ee1b3a8d297b61ad9d0912fb2bf324a"
     },
     "R/run_app.R": {
       "checksum": "84f293f43cfa9931859cbbfb6a13b74e"
@@ -3330,7 +3330,7 @@
       "checksum": "e5f7e145c1f4a79cb02552891067e70d"
     },
     "README.md": {
-      "checksum": "395568d15de8ffb659ec88f8ce48398d"
+      "checksum": "1f1929281b33b5796236261d0cd60e9d"
     }
   },
   "users": null

@@ -183,6 +183,7 @@ app_ui <- function(request, masters) {
         .nav-tabs > li.active > a:focus {
           color: #1E4D8C;
           background-color: transparent;
+          border: none; /* Bootstrap 3 boxes the active tab; the underline is enough */
           border-bottom: 3px solid #1E4D8C;
         }
         
@@ -213,11 +214,11 @@ app_ui <- function(request, masters) {
         
         /* === Sector Summary Box === */
         .sector-summary-box {
-          background-color: #F5F5F5;
+          background-color: white; /* a card on the grey sidebar */
           border-left: 4px solid #1E4D8C;
           border-radius: 4px;
           padding: 14px 16px;
-          margin-top: 8px;
+          margin: 0 0 16px 0;
           font-size: 14px;
           line-height: 1.6;
           color: #616161;
@@ -242,30 +243,28 @@ app_ui <- function(request, masters) {
           border-left: 4px solid #95A5A6;
           border-radius: 4px;
           padding: 14px 16px;
-          margin-top: 8px;
+          margin: 12px 0 0 0;
           font-size: 14px;
         }
-        
+
         .performance-legend-list {
           list-style: none;
           padding: 0;
           margin: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 20px;
         }
-        
+
         .performance-legend-list li {
           display: flex;
           align-items: center;
           gap: 8px;
           font-size: 13px;
           color: #616161;
-          margin-bottom: 8px;
           line-height: 1.4;
         }
-        
-        .performance-legend-list li:last-child {
-          margin-bottom: 0;
-        }
-        
+
         .legend-color {
           display: inline-block;
           width: 16px;
@@ -275,14 +274,26 @@ app_ui <- function(request, masters) {
           border: 1px solid rgba(0, 0, 0, 0.1);
         }
 
-        /* === Header: title and the shared country selection === */
+        /* === Header, one row: the shared country selection, then the title on the right === */
         .page-header {
           display: flex;
+          flex-wrap: wrap;
           align-items: center;
-          justify-content: space-between;
-          gap: 16px;
+          gap: 8px 24px;
           position: relative;
-          z-index: 20; /* country dropdown above the plots, below the drawer */
+          z-index: 20; /* country dropdown above the theme tabs and plots, below the drawer */
+        }
+
+        /* Right-aligned, and still right when it wraps onto its own line */
+        .page-header h1 {
+          margin-left: auto;
+        }
+
+        .header-country {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px 16px;
         }
 
         .header-country .form-group {
@@ -292,10 +303,21 @@ app_ui <- function(request, masters) {
           margin: 0;
         }
 
+        /* Without this the select's wrapper shrinks to the selected name, and */
+        /* selectize sizes its dropdown to match, so long names wrapped. */
+        .header-country .form-group > div {
+          flex: 1;
+          min-width: 0;
+        }
+
         .header-country label {
           color: white;
           font-weight: 600;
           margin: 0;
+        }
+
+        .country-groups {
+          color: rgba(255, 255, 255, 0.85);
         }
 
         /* === Sectors view: one panel per sector === */
@@ -318,13 +340,6 @@ app_ui <- function(request, masters) {
           font-weight: 700;
           text-align: center;
           margin: 0 0 12px 0;
-        }
-
-        .sectors-side {
-          flex: 1;
-          min-width: 200px;
-          max-width: 260px;
-          padding-top: 4px;
         }
 
         .sector-grid {
@@ -445,14 +460,10 @@ app_ui <- function(request, masters) {
       # Contextual-help layer: the methodology bundle plus its CSS/JS
       methodology_context_tags()
     ),
-    # Header: title, and the country selection every theme shares
+    # Header, one row: the country selection every theme shares, first, where
+    # reading starts; the title on the right
     shiny::div(
       class = "page-header",
-      shiny::h1(
-        ctx_info("overview", label = "Country Diagnostics - World Bank"),
-        # Test data must never pass for production: see is_dev_api()
-        if (is_dev_api()) shiny::span(class = "env-badge", "DEV — test data")
-      ),
       shiny::div(
         class = "header-country",
         shiny::selectInput(
@@ -463,8 +474,19 @@ app_ui <- function(request, masters) {
             masters$countries$country_name # Country names as labels
           ),
           selected = "SEN",
-          width = "260px"
+          width = "360px"
+        ),
+        # The selected country's income group and region, from app_server()
+        shiny::div(
+          class = "country-groups",
+          `aria-live` = "polite",
+          shiny::textOutput("country_groups", inline = TRUE)
         )
+      ),
+      shiny::h1(
+        ctx_info("overview", label = "Country Diagnostics - World Bank"),
+        # Test data must never pass for production: see is_dev_api()
+        if (is_dev_api()) shiny::span(class = "env-badge", "DEV — test data")
       )
     ),
     # One tab per theme, in the registry's order; each holds a whole dashboard
