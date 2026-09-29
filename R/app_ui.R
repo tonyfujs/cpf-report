@@ -275,14 +275,21 @@ app_ui <- function(request, masters) {
           border: 1px solid rgba(0, 0, 0, 0.1);
         }
 
-        /* === Header: title and the shared country selection === */
+        /* === Header: the title, then the shared country selection on its own row === */
         .page-header {
           display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 8px;
           position: relative;
-          z-index: 20; /* country dropdown above the plots, below the drawer */
+          z-index: 20; /* country dropdown above the theme tabs and plots, below the drawer */
+        }
+
+        .header-country {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px 16px;
         }
 
         .header-country .form-group {
@@ -292,10 +299,21 @@ app_ui <- function(request, masters) {
           margin: 0;
         }
 
+        /* Without this the select's wrapper shrinks to the selected name, and */
+        /* selectize sizes its dropdown to match, so long names wrapped. */
+        .header-country .form-group > div {
+          flex: 1;
+          min-width: 0;
+        }
+
         .header-country label {
           color: white;
           font-weight: 600;
           margin: 0;
+        }
+
+        .country-groups {
+          color: rgba(255, 255, 255, 0.85);
         }
 
         /* === Sectors view: one panel per sector === */
@@ -445,7 +463,8 @@ app_ui <- function(request, masters) {
       # Contextual-help layer: the methodology bundle plus its CSS/JS
       methodology_context_tags()
     ),
-    # Header: title, and the country selection every theme shares
+    # Header: title, then the country selection every theme shares, on its own
+    # row so it reads as the subject of every theme
     shiny::div(
       class = "page-header",
       shiny::h1(
@@ -463,7 +482,13 @@ app_ui <- function(request, masters) {
             masters$countries$country_name # Country names as labels
           ),
           selected = "SEN",
-          width = "260px"
+          width = "360px"
+        ),
+        # The selected country's income group and region, from app_server()
+        shiny::div(
+          class = "country-groups",
+          `aria-live` = "polite",
+          shiny::textOutput("country_groups", inline = TRUE)
         )
       )
     ),
