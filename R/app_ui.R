@@ -274,14 +274,19 @@ app_ui <- function(request, masters) {
           border: 1px solid rgba(0, 0, 0, 0.1);
         }
 
-        /* === Header: the title, then the shared country selection on its own row === */
+        /* === Header, one row: the shared country selection, then the title on the right === */
         .page-header {
           display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 8px;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px 24px;
           position: relative;
           z-index: 20; /* country dropdown above the theme tabs and plots, below the drawer */
+        }
+
+        /* Right-aligned, and still right when it wraps onto its own line */
+        .page-header h1 {
+          margin-left: auto;
         }
 
         .header-country {
@@ -455,15 +460,10 @@ app_ui <- function(request, masters) {
       # Contextual-help layer: the methodology bundle plus its CSS/JS
       methodology_context_tags()
     ),
-    # Header: title, then the country selection every theme shares, on its own
-    # row so it reads as the subject of every theme
+    # Header, one row: the country selection every theme shares, first, where
+    # reading starts; the title on the right
     shiny::div(
       class = "page-header",
-      shiny::h1(
-        ctx_info("overview", label = "Country Diagnostics - World Bank"),
-        # Test data must never pass for production: see is_dev_api()
-        if (is_dev_api()) shiny::span(class = "env-badge", "DEV — test data")
-      ),
       shiny::div(
         class = "header-country",
         shiny::selectInput(
@@ -482,6 +482,11 @@ app_ui <- function(request, masters) {
           `aria-live` = "polite",
           shiny::textOutput("country_groups", inline = TRUE)
         )
+      ),
+      shiny::h1(
+        ctx_info("overview", label = "Country Diagnostics - World Bank"),
+        # Test data must never pass for production: see is_dev_api()
+        if (is_dev_api()) shiny::span(class = "env-badge", "DEV — test data")
       )
     ),
     # One tab per theme, in the registry's order; each holds a whole dashboard

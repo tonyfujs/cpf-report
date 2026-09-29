@@ -32,6 +32,15 @@ test_that("the country's peer groups sit in the header, above the theme tabs", {
   expect_match(html, '<div class="country-groups" aria-live="polite">', fixed = TRUE)
 })
 
+test_that("the country selection leads the header, before the title", {
+  html <- page_html()
+  header <- regexpr('class="page-header"', html, fixed = TRUE)
+  selection <- regexpr('id="iso"', html, fixed = TRUE)
+  title <- regexpr("<h1", html, fixed = TRUE)
+  expect_gt(selection, header)
+  expect_gt(title, selection)
+})
+
 test_that("each theme gets a tab, in the registry's order", {
   html <- page_html()
   planet <- regexpr('data-value="planet"', html, fixed = TRUE)
