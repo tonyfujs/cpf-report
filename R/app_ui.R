@@ -183,6 +183,7 @@ app_ui <- function(request, masters) {
         .nav-tabs > li.active > a:focus {
           color: #1E4D8C;
           background-color: transparent;
+          border: none; /* Bootstrap 3 boxes the active tab; the underline is enough */
           border-bottom: 3px solid #1E4D8C;
         }
         
