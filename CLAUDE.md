@@ -82,7 +82,7 @@ Every request is an `httr2` call carrying `Authorization: Key <CONNECT_API_KEY>`
 
 | Call | Endpoint | Used for |
 |------|----------|----------|
-| `read_countries_api()` | `/countries` | The country dropdown in the header |
+| `read_countries_api()` | `/countries` | The country dropdown in the header, and the income group and region shown under it |
 | `get_regions_master()` | `/regions` | Telling region bars apart from income-group bars (colouring) |
 | `get_income_groups()` | `/income_groups` | Income bars HIC → UMC → LMC → LIC, dropping `INX` |
 | `load_themes_master()` → `get_themes()` | `/themes` | The theme tabs, in order. A 404 (the API predates themes) falls back to Planet only |
@@ -114,9 +114,9 @@ The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `ge
 
 ### UI shape
 
-- **Header**: the title "Country Diagnostics - World Bank" and the country `selectInput("iso")`, shared by every theme.
+- **Header**: the title "Country Diagnostics - World Bank", then, on its own row, the country `selectInput("iso")` shared by every theme and the country's income group and region (`output$country_groups`, from `masters$countries`).
 - **Theme tabs** (`tabsetPanel(id = "theme")`): one tab per theme in `themes_master`, each holding `theme_ui()`:
-  - **Sub-tab "Sectors"** (`sectors`): one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button — plus a narrative summary and a legend, both `renderUI`.
+  - **Sub-tab "Sectors"** (`sectors`): the grid title, a narrative summary and a legend of every bar colour (both `renderUI`), then one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button.
   - **Sub-tab "Indicators"** (`indicators`): the interactive `girafe` chart for the sector chosen in the sidebar.
   - **Data drawer**: a slide-out panel holding the raw-values `DT` table, toggled via `shinyjs::addClass` / `removeClass`; one per theme, inside the theme's tab.
 
@@ -172,7 +172,7 @@ All share the arguments `base_url = get_cpf_base_url()`, `api_key = Sys.getenv("
 | `fetch_cpf_api_data(country_code, theme = "planet", ...)` | `/get_data?country=&theme=` | list with `$values`, `$percentile_rank`, `$percentile_rank_sector_mean`, `$distance`, `$theme`; errors if the echoed theme differs (a missing echo is accepted only for `planet`) |
 | `get_themes()` | `/themes` | `theme_id`, `theme_name`, `order`; `NULL` when the API predates themes |
 | `get_indicators_master(theme = NULL)` | `/indicators?theme=` | one theme's indicator list, in list order |
-| `read_countries_api()` | `/countries` | `country_code`, `country_name` |
+| `read_countries_api()` | `/countries` | `country_code`, `country_name`, `region_code`, `region`, `income_group_code`, `income_group` |
 | `get_regions_master()` | `/regions` | `region_id`, `region_name` |
 | `get_income_groups()` | `/income_groups` | `income_group_id`, `income_group_name` |
 | `get_cpf_base_url(use_dev)` | — | base URL; reads `CPF_USE_DEV_API`, defaults to **prod** |
@@ -324,7 +324,7 @@ Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the D
 - **Roxygen2 docs** on every exported function: `@param`, `@return`, `@examples`, `@export`.
 - **`@examples` must be runnable** without a live API — use `tibble::tibble(...)` mock data, or wrap API calls in `\dontrun{}`.
 - After adding or changing a function signature, run `devtools::document()`.
-- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.2.0`).
+- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.3.0`).
 
 ---
 
@@ -340,7 +340,7 @@ Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the D
 
 ## Common Pitfalls
 
-- **Lazy fetching depends on layout.** A theme calls `/get_data` only once its tab is shown, because Shiny suspends hidden outputs. An output placed outside the theme's tab, an `observe()` that reads the data reactive, or `outputOptions(suspendWhenHidden = FALSE)` makes every theme fetch at page load.
+- **Lazy fetching depends on layout.** A theme calls `/get_data` only once its tab is shown, because Shiny suspends hidden outputs. An output placed outside the theme's tab that reads the theme's data, an `observe()` that reads the data reactive, or `outputOptions(suspendWhenHidden = FALSE)` makes every theme fetch at page load.
 - **`session$clientData` is not namespaced.** Inside a module, read an output's width as `session$clientData[[paste0("output_", session$ns(id), "_width")]]`. `shinyjs` does the opposite: it namespaces ids itself, so pass the bare id.
 - **`testServer()` renders every output**, hidden or not, and `update*()` calls do nothing there. It cannot show that fetching is lazy — check the request log by hand — and a test of an `update*()` call must replace it with `testthat::local_mocked_bindings(..., .package = "shiny")`.
 - **`income_group_code` / `region_code` columns** must be present before calling `plot_indicator_bars_three_groups()` — it builds legend labels from them. `prep_indicator_wide_merged_three_groups()` → `extract_data_for_plot()` supplies them.

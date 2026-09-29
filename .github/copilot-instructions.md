@@ -103,7 +103,7 @@ Use `stringr::str_wrap(label, width = wrap_width)` for x-axis labels when the nu
 | `R/methodology_assets.R` | `CTX_CSS` / `CTX_JS` string constants only — no R logic |
 | `R/mod_theme.R` | One theme's dashboard as a Shiny module — UI and reactive pipeline |
 | `R/app_ui.R` | Page shell only — CSS, header, one tab per theme |
-| `R/app_server.R` | Country reactive and one `theme_server()` per theme — no plotting logic |
+| `R/app_server.R` | Country reactive, the header's income-group and region text, and one `theme_server()` per theme — no plotting logic |
 | `R/_disable_autoload.R` | Guard file only — turns off Shiny's auto-sourcing of `R/`. Never put code here. |
 
 ### Loading model — `app.R` is the source of truth
