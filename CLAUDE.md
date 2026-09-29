@@ -114,9 +114,9 @@ The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `ge
 
 ### UI shape
 
-- **Header**: the title "Country Diagnostics - World Bank", then, on its own row, the country `selectInput("iso")` shared by every theme and the country's income group and region (`output$country_groups`, from `masters$countries`).
+- **Header**, one row: on the left the country `selectInput("iso")`, shared by every theme, and the country's income group and region (`output$country_groups`, from `masters$countries`); on the right the title "Country Diagnostics - World Bank".
 - **Theme tabs** (`tabsetPanel(id = "theme")`): one tab per theme in `themes_master`, each holding `theme_ui()`:
-  - **Sub-tab "Sectors"** (`sectors`): the grid title, a narrative summary and a legend of every bar colour (both `renderUI`), then one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button.
+  - **Sub-tab "Sectors"** (`sectors`): the grid title, then one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button — then the footnotes and a legend of every bar colour (`renderUI`). The narrative summary (`renderUI`) heads the sidebar.
   - **Sub-tab "Indicators"** (`indicators`): the interactive `girafe` chart for the sector chosen in the sidebar.
   - **Data drawer**: a slide-out panel holding the raw-values `DT` table, toggled via `shinyjs::addClass` / `removeClass`; one per theme, inside the theme's tab.
 

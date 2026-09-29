@@ -1,6 +1,6 @@
 # Country selector and Sectors-view UX — design
 
-**Status:** approved design · 2026-09-29
+**Status:** approved design · 2026-09-29, revised the same day after the DEV review
 **Repository:** `cpf-report` only (no API or data change)
 **Builds on:** [Multi-theme design](2026-09-25-multi-theme-design.md) §4
 
@@ -33,12 +33,12 @@ its dropdown to the control, so the options wrap.
 
 | Topic | Decision |
 |---|---|
-| Placement | The selector gets its own row inside the dark header, under the title, left-aligned, above the theme tabs. The page hierarchy then matches the data: country, then theme, then view, then sector. |
+| Placement | The header is one row, led by the selector and its peer groups on the left, where reading starts, with the title on the right. It stays above the theme tabs, so the page hierarchy matches the data: country, then theme, then view, then sector. |
 | Width | The select's wrapper fills the input container (`flex: 1`), which is 360px wide. The longest of the 218 names, "St. Vincent and the Grenadines", fits on one line. |
 | Control | Stays `shiny::selectInput()`. It sets selectize's `nonempty`, so the selection can't be cleared; a placeholder would never show. |
 | Peer groups | Under the selector: "Lower middle income (LMC) · Sub-Saharan Africa (SSF)". It reads `masters$countries`, which already carries `/countries`'s `income_group`, `income_group_code`, `region` and `region_code`. No new API call. The line is `aria-live="polite"`, so a country change is announced. Countries the API does not classify read "Not classified (INX)", as the API names them. |
-| Sectors view | The grid title, then the Performance summary, then the legend, then the grid. The right-hand column goes, so the grid takes the full width. |
-| Legend | Titled "Bar colours". It covers all five fills: the three country tiers ("Country: …"), "Region" and "Income groups", in the bars' top-to-bottom order. It stays free of data. |
+| Sectors view | The Performance summary heads the sidebar as a white card. The main area holds the grid title, the grid, its footnotes and the legend. The right-hand column goes, and the main panel takes 9 columns, so the grid fills the row. |
+| Legend | Below the grid, after the footnotes. Titled "Bar colours". It covers all five fills: the three country tiers ("Country: …"), "Region" and "Income groups", in the bars' top-to-bottom order. It stays free of data. |
 | Tabs | Active tabs lose Bootstrap's border box and keep only the underline. |
 
 ## Invariants kept
@@ -49,18 +49,35 @@ its dropdown to the control, so the options wrap.
   theme's data, so no theme fetches for it.
 - **No new colours.** The header text reuses `rgba(255, 255, 255, …)`, and the legend reuses `cpf_palette` tokens.
 
+## Revised after the DEV review
+
+The first version put the selector on a second header row under the title, and the summary and legend above the grid.
+On DEV:
+
+- the selector row looked cramped against the theme tabs;
+- the top of the Sectors view was too busy, and the grid started about 470px down;
+- the sidebar left the bottom left of the page empty.
+
+A fourth issue predates this change. `shiny::mainPanel()` defaults to 8 columns, so beside the 3-column sidebar every
+theme used 11 of 12, leaving an empty strip on the right.
+
+The decisions above are the revised ones.
+
 ## Costs
 
-The header grows by about 40px. The summary and legend add 150–200px above the grid. On a 1366×768 screen, the second
-row of sector panels falls below the fold. If that proves too much, the fallback is a one-line legend with shorter
-labels.
+- **Wrapping on laptops.** The title block is about 600px wide with the DEV badge. At 1366px wide the header wraps
+  onto two rows whenever the peer line is long, with the title kept right-aligned. Without the badge, as in PROD, it
+  stays on one row for typical peer lines.
+- **Sidebar length.** The summary card lengthens the sidebar by about 150–190px.
 
 ## Tests
 
 - **`fx_masters()$countries`** gains the four classification columns and a third country (Mexico: LCN, UMC).
 - **`app_server`** names the selected country's peer groups, for Senegal and then Mexico, with the data fetch stubbed.
-- **`app_ui`** renders the peer-group output once, between the header and the theme tabs, with `aria-live`.
-- **`theme_ui`** places the summary and the legend before the first sector panel.
+- **`app_ui`** renders the peer-group output once, between the header and the theme tabs, with `aria-live`, and
+  puts the country selection before the title.
+- **`theme_ui`** places the summary in the sidebar, the legend after the last sector panel, and the main panel in
+  9 columns.
 - **The legend** shows all five `cpf_palette` fills and the "Region" and "Income groups" labels.
 
 **Manual checks, on DEV:**
