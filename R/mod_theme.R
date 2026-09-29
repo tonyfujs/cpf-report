@@ -76,12 +76,13 @@ theme_ui <- function(id, theme) {
             style = "width: 100%;"
           )
         ),
-        # Description section for the Sectors view.
+        # Description section for the Sectors view, led by the takeaway.
         # The prose orients the reader to this view; the term list below it
         # carries the methodology, sourced from the published bundle.
         shiny::conditionalPanel(
           condition = "input.view == 'sectors'",
           ns = ns,
+          shiny::uiOutput(ns("sector_summary_text")),
           shiny::tags$label(
             class = "sidebar-label",
             "About this view"
@@ -160,15 +161,14 @@ theme_ui <- function(id, theme) {
                 class = "sectors-main",
                 style = paste0("min-width: ", PLOT_MIN_WIDTH_PX, "px;"),
                 shiny::textOutput(ns("grid_title"), container = shiny::h3),
-                # The takeaway and the colour key, read before the charts
-                shiny::uiOutput(ns("sector_summary_text")),
-                shiny::uiOutput(ns("performance_legend_box")),
                 sector_grid_ui(ns, theme$sectors),
                 shiny::div(
                   class = "grid-footnote",
                   shiny::span("* Indicates the country's income group"),
                   shiny::span("Higher percentile →")
-                )
+                ),
+                # The colour key, below the charts so the top stays uncluttered
+                shiny::uiOutput(ns("performance_legend_box"))
               )
             )
           ),

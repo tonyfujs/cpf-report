@@ -214,11 +214,11 @@ app_ui <- function(request, masters) {
         
         /* === Sector Summary Box === */
         .sector-summary-box {
-          background-color: #F5F5F5;
+          background-color: white; /* a card on the grey sidebar */
           border-left: 4px solid #1E4D8C;
           border-radius: 4px;
           padding: 14px 16px;
-          margin-top: 8px;
+          margin: 0 0 16px 0;
           font-size: 14px;
           line-height: 1.6;
           color: #616161;
@@ -243,7 +243,7 @@ app_ui <- function(request, masters) {
           border-left: 4px solid #95A5A6;
           border-radius: 4px;
           padding: 14px 16px;
-          margin: 8px 0 12px 0;
+          margin: 12px 0 0 0;
           font-size: 14px;
         }
 

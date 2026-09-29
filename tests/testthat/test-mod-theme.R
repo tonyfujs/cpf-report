@@ -36,14 +36,15 @@ test_that("sector_grid_ui() gives each sector a panel and a named button", {
   expect_match(html, 'aria-label="View ICT and digital indicators"', fixed = TRUE)
 })
 
-test_that("the Sectors view puts the summary and the legend above the grid", {
+test_that("the summary leads the sidebar and the legend follows the grid", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
   summary <- regexpr('id="infrastructure-sector_summary_text"', html, fixed = TRUE)
+  main <- regexpr('role="main"', html, fixed = TRUE)
+  plots <- gregexpr('id="infrastructure-sector_plot_', html, fixed = TRUE)[[1]]
   legend <- regexpr('id="infrastructure-performance_legend_box"', html, fixed = TRUE)
-  grid <- regexpr('id="infrastructure-sector_plot_1"', html, fixed = TRUE)
   expect_gt(summary, 0)
-  expect_gt(legend, summary)
-  expect_gt(grid, legend)
+  expect_gt(main, summary)
+  expect_gt(legend, max(plots))
 })
 
 test_that("the legend explains every bar colour", {
