@@ -406,7 +406,7 @@ plot_indicator_bars_three_groups <- function(
   title_wrap_width <- max(as.integer(title_available_width_px / 8), 30)
 
   title_text <- stringr::str_wrap(
-    paste0(subcategory, " Indicators vs. Peer Countries by Percentile"),
+    paste0(subcategory, " Indicators vs. Peer Countries — Benchmarking scores"),
     width = title_wrap_width
   )
 
