@@ -1012,7 +1012,8 @@ extract_data_for_table <- function(df_unified) {
 
 # 8b) Build an HTML anchor linking an indicator label to its Data360 page.
 # Vectorised and NA-safe: rows without an id fall back to the plain label.
-# The label is HTML-escaped because the table renders with escape = FALSE.
+# The label and the id are HTML-escaped because the table renders with
+# escape = FALSE.
 #' @keywords internal
 data360_indicator_link <- function(label, indicator_id) {
   label_safe <- htmltools::htmlEscape(label)
@@ -1024,7 +1025,7 @@ data360_indicator_link <- function(label, indicator_id) {
     paste0(
       '<a href="',
       DATA360_INDICATOR_URL_BASE,
-      indicator_id,
+      htmltools::htmlEscape(indicator_id, attribute = TRUE),
       '" target="_blank" rel="noopener noreferrer">',
       label_safe,
       "</a>"
