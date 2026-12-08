@@ -165,7 +165,7 @@ the two identical.
 
 ### `R/utils.R` — API clients
 
-All share the arguments `base_url = get_cpf_base_url()`, `api_key = Sys.getenv("CONNECT_API_KEY")`, `auth_scheme = c("Key", "Bearer")`, `timeout_sec = 20`.
+All share the arguments `base_url = get_cpf_base_url()`, `api_key = Sys.getenv("CONNECT_API_KEY")`, `auth_scheme = c("Key", "Bearer")`, `timeout_sec = 20`. Each call is tried twice: the second attempt follows an HTTP 429/503 and also a timeout or failed connection (`retry_on_failure = TRUE`), so an API that hangs fails after about 42 s, not 20.
 
 | Function | Endpoint | Returns |
 |----------|----------|---------|
@@ -324,7 +324,7 @@ Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the D
 - **Roxygen2 docs** on every exported function: `@param`, `@return`, `@examples`, `@export`.
 - **`@examples` must be runnable** without a live API — use `tibble::tibble(...)` mock data, or wrap API calls in `\dontrun{}`.
 - After adding or changing a function signature, run `devtools::document()`.
-- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.3.0`).
+- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.3.1`).
 
 ---
 
