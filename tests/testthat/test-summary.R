@@ -9,5 +9,5 @@ test_that("the performance summary escapes the names it is given", {
     )
   )
   expect_match(html, "<strong>&lt;i&gt;Senegal&lt;/i&gt;</strong>", fixed = TRUE)
-  expect_match(html, "in the Energy and Water &amp; sanitation sectors.", fixed = TRUE)
+  expect_match(html, "in the Energy and Water &amp; sanitation topics.", fixed = TRUE)
 })

@@ -61,14 +61,14 @@ theme_ui <- function(id, theme) {
         shiny::conditionalPanel(
           condition = "input.view == 'indicators'",
           ns = ns,
-          shiny::tags$label(class = "sidebar-label", `for` = ns("sector"), "Sector"),
+          shiny::tags$label(class = "sidebar-label", `for` = ns("sector"), "Topic"),
           shiny::selectInput(
             inputId = ns("sector"),
             label = NULL,
             choices = theme$sectors,
             selected = theme$sectors[[1]]
           ),
-          shiny::helpText("Choose a sector to view its indicators."),
+          shiny::helpText("Choose a topic to view its indicators."),
           shiny::actionButton(
             inputId = ns("toggle_data_drawer"),
             label = "View Data",
@@ -90,10 +90,10 @@ theme_ui <- function(id, theme) {
           shiny::div(
             class = "help-text",
             paste0(
-              "The bars show scores for each ", theme$name, " sector for the selected country, ",
+              "The bars show scores for each ", theme$name, " topic for the selected country, ",
               "its regional group, and income groups. A higher score indicates better performance ",
               "and shows how the selected country compares with these groups. The scores are ",
-              "calculated using a set of indicators for each sector."
+              "calculated using a set of indicators for each topic."
             )
           ),
           ctx_term_list(
@@ -106,7 +106,7 @@ theme_ui <- function(id, theme) {
             ),
             labels = c(
               "What a score means",
-              "How a sector bar is built",
+              "How a topic bar is built",
               "The income-group bar",
               "The region bar",
               "Reading against peers"
@@ -154,8 +154,10 @@ theme_ui <- function(id, theme) {
         shiny::uiOutput(ns("status")),
         shiny::tabsetPanel(
           id = ns("view"),
+          # A pillar with one topic opens on its indicators: one panel would add nothing
+          selected = if (length(theme$sectors) == 1) "indicators" else "sectors",
           shiny::tabPanel(
-            "Sectors",
+            "Topics",
             value = "sectors",
             shiny::div(
               class = "sectors-view",
@@ -320,7 +322,7 @@ theme_server <- function(
     })
 
     output$grid_title <- shiny::renderText({
-      paste0(country_name_r(), " vs Income Groups & Region — Sector Averages")
+      paste0(country_name_r(), " vs Income Groups & Region — Topic Averages")
     })
 
     lapply(seq_along(theme$sectors), function(i) {

@@ -1094,7 +1094,7 @@ format_sector_summary_html <- function(country_name, outperformance) {
     paste0(paste(sectors[-n], collapse = ", "), ", and ", sectors[n])
   }
 
-  .sector_noun <- function(n) if (n == 1) "sector" else "sectors"
+  .sector_noun <- function(n) if (n == 1) "topic" else "topics"
 
   # Names and codes come from the API: escape them before they meet the markup
   country_name <- htmltools::htmlEscape(country_name)
@@ -1108,7 +1108,7 @@ format_sector_summary_html <- function(country_name, outperformance) {
     if (length(income) == 0) {
       paste0(
         "<strong>", country_name, "</strong> does not outperform its ",
-        "peer income group (<strong>", income_code, "</strong>) in any sector."
+        "peer income group (<strong>", income_code, "</strong>) in any topic."
       )
     } else {
       paste0(
@@ -1124,7 +1124,7 @@ format_sector_summary_html <- function(country_name, outperformance) {
     if (length(region) == 0) {
       paste0(
         "It does not outperform its regional group (<strong>", region_code,
-        "</strong>) in any sector."
+        "</strong>) in any topic."
       )
     } else {
       paste0(

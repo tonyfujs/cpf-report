@@ -1,6 +1,6 @@
 # cpf-report
 
-The user-facing **Shiny app** for the World Bank's CPF diagnostics. For a selected
+The user-facing **Shiny app** for the World Bank's Systematic Country Diagnostic (SCD). For a selected
 country it renders each theme's indicators — Planet today, Infrastructure next, one tab per
 theme — against income-group and regional peer benchmarks: a grid of sector panels, an
 interactive per-indicator chart, and a slide-out drawer holding the underlying values.

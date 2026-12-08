@@ -11,7 +11,9 @@ truth for anything spanning more than one repository.
 
 ## Project Overview
 
-**PlanetDiagnosticsApp** is an R package that powers a Shiny web application for the World Bank's CPF (Climate, Planet, Food) program. It visualises each **theme**'s indicators (Planet today, Infrastructure next) for a selected country, comparing performance against income-group and regional peer benchmarks. Each theme is a tab with the same views, built from that theme's own indicator list — see [specs/2026-09-25-multi-theme-design.md](specs/2026-09-25-multi-theme-design.md).
+**PlanetDiagnosticsApp** is an R package that powers a Shiny web application for the World Bank's Systematic Country Diagnostic (SCD). It visualises each **theme**'s indicators (Planet today, Infrastructure next) for a selected country, comparing performance against income-group and regional peer benchmarks. Each theme is a tab with the same views, built from that theme's own indicator list — see [specs/2026-09-25-multi-theme-design.md](specs/2026-09-25-multi-theme-design.md).
+
+**Naming:** the UI says *pillar* and *topic*; the code and API say *theme* and *sector*. Only user-visible text uses "topic" — ids, CSS classes, function names and the API's `sector` field keep "sector". The `cpf_*` / `CPF_*` names (code, env vars, `cpf-api`, `cpf-methodology`) also stay: only the app's title and prose say SCD.
 
 All data comes from the internal CPF REST **API v2** — indicator values, percentile ranks, and the master lists of countries, regions, income groups, themes and indicators. Posit Connect pins are no longer used.
 
@@ -114,10 +116,10 @@ The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `ge
 
 ### UI shape
 
-- **Header**, one row: on the left the country `selectInput("iso")`, shared by every theme, and the country's income group and region (`output$country_groups`, from `masters$countries`); on the right the title "Country Diagnostics - World Bank".
+- **Header**, one row: on the left the country `selectInput("iso")`, shared by every theme, and the country's income group and region (`output$country_groups`, from `masters$countries`); on the right the title "Systematic Country Diagnostic", which is also the browser-tab title.
 - **Theme tabs** (`tabsetPanel(id = "theme")`): one tab per theme in `themes_master`, each holding `theme_ui()`:
-  - **Sub-tab "Sectors"** (`sectors`): the grid title, then one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button — then the footnotes and a legend of every bar colour (`renderUI`). The narrative summary (`renderUI`) heads the sidebar.
-  - **Sub-tab "Indicators"** (`indicators`): the interactive `girafe` chart for the sector chosen in the sidebar.
+  - **Sub-tab "Topics"** (`sectors`): the grid title, then one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button — then the footnotes and a legend of every bar colour (`renderUI`). The narrative summary (`renderUI`) heads the sidebar. The default sub-tab, unless the theme has a single sector.
+  - **Sub-tab "Indicators"** (`indicators`): the interactive `girafe` chart for the sector chosen in the sidebar. A theme with a single sector opens here: one panel would add nothing.
   - **Data drawer**: a slide-out panel holding the raw-values `DT` table, toggled via `shinyjs::addClass` / `removeClass`; one per theme, inside the theme's tab.
 
 ### Contextual help
@@ -207,7 +209,7 @@ The new and changed clients go through the internal `cpf_api_get(path, query)`; 
 
 | Function | Purpose |
 |----------|---------|
-| `theme_ui(id, theme)` | One theme's sidebar, Sectors / Indicators sub-tabs and data drawer |
+| `theme_ui(id, theme)` | One theme's sidebar, Topics / Indicators sub-tabs and data drawer |
 | `theme_server(id, theme, country_r, countries, regions_master, income_group_codes, fetch_data)` | Its reactive pipeline; `fetch_data` defaults to `fetch_cpf_api_data` and is replaced in tests |
 | `sector_grid_ui(ns, sectors)` | The sector panels; ids use the sector's position because names are free text |
 
@@ -324,7 +326,7 @@ Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the D
 - **Roxygen2 docs** on every exported function: `@param`, `@return`, `@examples`, `@export`.
 - **`@examples` must be runnable** without a live API — use `tibble::tibble(...)` mock data, or wrap API calls in `\dontrun{}`.
 - After adding or changing a function signature, run `devtools::document()`.
-- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.3.1`).
+- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.4.0`).
 
 ---
 

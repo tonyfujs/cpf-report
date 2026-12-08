@@ -47,6 +47,25 @@ test_that("the summary leads the sidebar and the legend follows the grid", {
   expect_gt(legend, max(plots))
 })
 
+test_that("a pillar with several topics opens on the Topics view", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  expect_match(html, 'class="tab-pane active"[^>]*data-value="sectors"')
+})
+
+test_that("a pillar with one topic opens on the Indicators view", {
+  theme <- fx_masters()$themes_master$infrastructure
+  theme$sectors <- theme$sectors[1]
+  html <- as.character(theme_ui("infrastructure", theme))
+  expect_match(html, 'class="tab-pane active"[^>]*data-value="indicators"')
+})
+
+test_that("the UI calls a sector a topic", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  expect_match(html, '>Topics</a>', fixed = TRUE)
+  expect_match(html, '>Topic</label>', fixed = TRUE)
+  expect_no_match(html, "Sector")
+})
+
 test_that("the main panel fills the row beside the 3-column sidebar", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
   expect_match(html, 'class="col-sm-9 main-panel"', fixed = TRUE)

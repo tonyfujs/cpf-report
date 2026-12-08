@@ -50,7 +50,9 @@ test_that("each theme gets a tab, in the registry's order", {
 })
 
 test_that("the page title names no theme", {
-  expect_match(page_html(), "Country Diagnostics - World Bank", fixed = TRUE)
+  html <- page_html()
+  expect_match(html, ">Systematic Country Diagnostic<", fixed = TRUE)
+  expect_match(html, "<title>Systematic Country Diagnostic</title>", fixed = TRUE)
 })
 
 test_that("the methodology bundle is included once", {

@@ -1,6 +1,6 @@
 Package: PlanetDiagnosticsApp
-Title: Country Diagnostics Shiny App
-Version: 0.3.1
+Title: Systematic Country Diagnostic Shiny App
+Version: 0.4.0
 Authors@R: 
     person(given="Jules", family="W-G", email="jwalzergoldfeld@worldbank.org", role = c("aut", "cre"))
 Description: A Shiny app that shows a country's indicators for each theme (Planet, Infrastructure, ...) against income-group and regional peer benchmarks, using data from the CPF API.

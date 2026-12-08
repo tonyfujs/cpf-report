@@ -2,6 +2,7 @@
 #' @keywords internal
 app_ui <- function(request, masters) {
   shiny::fluidPage(
+    title = "Systematic Country Diagnostic",
     shinyjs::useShinyjs(),
     # Custom CSS for enhanced visual polish
     shiny::tags$head(
@@ -484,7 +485,7 @@ app_ui <- function(request, masters) {
         )
       ),
       shiny::h1(
-        ctx_info("overview", label = "Country Diagnostics - World Bank"),
+        ctx_info("overview", label = "Systematic Country Diagnostic"),
         # Test data must never pass for production: see is_dev_api()
         if (is_dev_api()) shiny::span(class = "env-badge", "DEV — test data")
       )

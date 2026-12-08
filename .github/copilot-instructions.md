@@ -9,7 +9,9 @@ Cross-repo architecture (the `cpf-indicator-selection` → `cpf-data360-sync` �
 
 ## Project Context
 
-This is an **R package** that serves a **Shiny web application** for the World Bank's CPF (Climate, Planet, Food) programme. The app compares country-level indicators, one tab per theme (Planet, Infrastructure, …), against income-group and regional peer benchmarks using percentile-ranked scores, visualised as ggplot2 bar charts.
+This is an **R package** that serves a **Shiny web application** for the World Bank's Systematic Country Diagnostic (SCD). The app compares country-level indicators, one tab per theme (Planet, Infrastructure, …), against income-group and regional peer benchmarks using percentile-ranked scores, visualised as ggplot2 bar charts.
+
+**Naming:** the UI says *pillar* and *topic*; the code and API say *theme* and *sector*. Only user-visible text uses "topic" — ids, CSS classes, function names and the API's `sector` field keep "sector". The `cpf_*` / `CPF_*` names (code, env vars, `cpf-api`, `cpf-methodology`) also stay: only the app's title and prose say SCD. A theme with a single sector opens on its Indicators sub-tab.
 
 **Stack**: R, Shiny, ggplot2, dplyr/tidyr/purrr (tidyverse), httr2, pins (Posit Connect), renv.
 
