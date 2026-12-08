@@ -255,7 +255,7 @@ Income-group bars use `cpf_palette$income_group` in every theme and sector. The 
 - Source every colour from `cpf_palette` / `cpf_subcategory_colors` — never hardcode a hex literal in plot code.
 - Prefer `cpf_theme()` over ad-hoc `theme()` calls.
 - Bars with `abs(value) < 0.03` are drawn at 0.03 **in the bar's own direction** (sign preserved) but labelled with the true value.
-- Neither plot family has a fixed y-axis any more. The indicator plot scales values ×100 and picks adaptive limits inside `[−100, 100]`, always spanning zero and never narrower than 40 units. Each theme's sector panels share x-limits `[0, max × 1.2]` (capped at 1), computed in `theme_server()` across all of that theme's panels, and every panel shows its y-axis labels, so bar lengths compare across panels. Left unset, `plot_bar_chart_comparison_against_groups()` falls back to its own adaptive range.
+- Neither plot family has a fixed y-axis any more. The indicator plot scales values ×100 and picks adaptive limits inside `[−100, 100]`, always spanning zero and never narrower than 40 units. Each theme's sector panels share x-limits `[0, max × 1.2]` (at least 0.3, capped at 1), computed in `theme_server()` across all of that theme's panels, and every panel shows its y-axis labels, so bar lengths compare across panels. Left unset, `plot_bar_chart_comparison_against_groups()` falls back to its own adaptive range.
 - `show_cpf_palette()` previews a palette before you commit it.
 
 ---

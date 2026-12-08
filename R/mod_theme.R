@@ -309,13 +309,14 @@ theme_server <- function(
     })
 
     # Shared by every panel, so bars compare across sectors: 20% headroom above
-    # the highest value, capped at 1.
+    # the highest value, capped at 1. Never below 0.3: the scale drops what
+    # falls outside it, and a value label sits 0.045 beyond its bar.
     x_limits_r <- shiny::reactive({
       values <- suppressWarnings(
         as.numeric(unlist(lapply(sector_bar_data_r()$bar_data, `[[`, "value")))
       )
       values <- values[is.finite(values)]
-      c(0, if (length(values)) min(1, max(values) * 1.2) else 1)
+      c(0, if (length(values)) min(1, max(0.3, max(values) * 1.2)) else 1)
     })
 
     output$grid_title <- shiny::renderText({
