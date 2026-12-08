@@ -101,6 +101,29 @@ test_that("every panel shares one x-axis range", {
   })
 })
 
+test_that("the shared range keeps short bars and their value labels in view", {
+  # Every bar at 10: 20% headroom alone would end the axis at 0.12, short of
+  # the value labels, which sit 0.045 beyond their bars
+  fetch <- function(country_code, theme) {
+    api_data <- fx_get_data(theme)
+    means <- api_data$percentile_rank_sector_mean
+    means[grep("^mean_pr_|^country_pr$", names(means))] <- 10
+    api_data$percentile_rank_sector_mean <- means
+    api_data
+  }
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    limits <- x_limits_r()
+    expect_equal(limits, c(0, 0.3))
+    p <- plot_bar_chart_comparison_against_groups(
+      sector_bar_data_r()$bar_data[[1]],
+      subcategory = "Energy",
+      y_min = limits[[1]],
+      y_max = limits[[2]]
+    )
+    expect_false(anyNA(ggplot2::layer_data(p, 2)$x)) # layer 2 is the value labels
+  })
+})
+
 test_that("indicators follow the theme's list order, not the API's row order", {
   shiny::testServer(theme_server, args = theme_args(), {
     session$setInputs(sector = "Energy")

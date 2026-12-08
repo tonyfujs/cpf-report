@@ -3120,7 +3120,7 @@
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "adba47a05bdbbae70f710429cef95126"
+      "checksum": "244ff37aee938e1d0b6499cb307db2fa"
     },
     "DESCRIPTION": {
       "checksum": "604a3237b0d7b25569556036fbf52b83"
@@ -3315,7 +3315,7 @@
       "checksum": "af79aeca43d085ed183a99cbac60cf95"
     },
     "R/mod_theme.R": {
-      "checksum": "8ee1b3a8d297b61ad9d0912fb2bf324a"
+      "checksum": "03d28e0f6207fd5001cfded1b7f5ab50"
     },
     "R/run_app.R": {
       "checksum": "84f293f43cfa9931859cbbfb6a13b74e"
@@ -3324,7 +3324,7 @@
       "checksum": "52c8bbe90ffcba2c129996662508d0c6"
     },
     "R/utils.R": {
-      "checksum": "3872ac51071a4e11696b0acee00aac30"
+      "checksum": "5f0208a0a0a12d8cc18b4a364ac6ae2c"
     },
     "R/viz_design.R": {
       "checksum": "e5f7e145c1f4a79cb02552891067e70d"
