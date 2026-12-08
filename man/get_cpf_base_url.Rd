@@ -4,7 +4,7 @@
 \alias{get_cpf_base_url}
 \title{Determine CPF API base URL based on environment variable}
 \usage{
-get_cpf_base_url(use_dev = Sys.getenv("CPF_USE_DEV_API", "TRUE"))
+get_cpf_base_url(use_dev = Sys.getenv("CPF_USE_DEV_API", "FALSE"))
 }
 \arguments{
 \item{use_dev}{character or logical. If not provided, reads from \code{CPF_USE_DEV_API} env var.
@@ -15,5 +15,8 @@ character: the root base URL for the CPF API (no endpoint path appended)
 }
 \description{
 Reads the \code{CPF_USE_DEV_API} environment variable to determine whether to use
-the dev or production API. Defaults to "TRUE" (use dev API) for backward compatibility.
+the dev or production API. Defaults to production when the variable is unset.
+
+\code{CPF_API_URL}, when set, overrides both endpoints — e.g. a local cpf-api for
+the end-to-end check in the spec's Verification section.
 }

@@ -1,6 +1,7 @@
 .Rproj.user
 .Rhistory
 .RData
+.Renviron
 .httr-oauth
 .DS_Store
 .quarto
@@ -10,6 +11,7 @@ cpf-slides_files/
 cpf-charts-prep_files/
 *.html
 .venv/
+.claude/settings.local.json
 
 *.csv
 

@@ -1,0 +1,28 @@
+# rsconnect bundle exclusions. NOTE: rsconnect does NOT read .gitignore,
+# so secrets must be listed here explicitly. Top-level entries only --
+# nested paths (e.g. R/TMP.R) are not matched.
+
+# Credentials -- never deploy these
+.Renviron
+.env
+
+# Local working directories (gitignored, not part of the app)
+docs
+inputs
+plots
+.venv
+tests
+
+# Design specs -- documentation, not part of the app
+specs
+
+# Seed for the cpf-methodology repository -- authored here, deployed elsewhere.
+# The app reads the published context.json at runtime; it needs none of this.
+methodology-source
+
+# Editor / tooling state
+.Rproj.user
+.posit
+.claude
+.git
+cpf-report.Rproj

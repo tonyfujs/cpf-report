@@ -2,10 +2,11 @@
 % Please edit documentation in R/utils.R
 \name{fetch_cpf_api_data}
 \alias{fetch_cpf_api_data}
-\title{Fetch CPF API v2 data with httr2 and an Authorization header}
+\title{Fetch CPF API data for one country and one theme}
 \usage{
 fetch_cpf_api_data(
   country_code,
+  theme = FALLBACK_THEME$theme_id,
   base_url = get_cpf_base_url(),
   api_key = Sys.getenv("CONNECT_API_KEY"),
   auth_scheme = c("Key", "Bearer"),
@@ -14,6 +15,9 @@ fetch_cpf_api_data(
 }
 \arguments{
 \item{country_code}{ISO3, e.g. "USA"}
+
+\item{theme}{Theme id, e.g. \code{"planet"}. Defaults to the theme an API that
+predates themes serves.}
 
 \item{base_url}{API root URL (no endpoint path). Defaults to URL determined by CPF_USE_DEV_API env var.}
 
@@ -24,8 +28,10 @@ fetch_cpf_api_data(
 \item{timeout_sec}{request timeout in seconds}
 }
 \value{
-parsed JSON list with elements: $values, $percentile_rank, $percentile_rank_sector_mean, $distance
+parsed JSON list with elements: $values, $percentile_rank,
+$percentile_rank_sector_mean, $distance, and $theme when the API echoes it.
+Errors when the API serves a different theme than the one requested.
 }
 \description{
-Fetch CPF API v2 data with httr2 and an Authorization header
+Fetch CPF API data for one country and one theme
 }

@@ -4,7 +4,7 @@
 \alias{app_ui}
 \title{App UI}
 \usage{
-app_ui(request)
+app_ui(request, masters)
 }
 \description{
 App UI

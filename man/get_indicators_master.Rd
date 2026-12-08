@@ -5,6 +5,7 @@
 \title{Fetch the master list of indicators from the CPF API}
 \usage{
 get_indicators_master(
+  theme = NULL,
   base_url = get_cpf_base_url(),
   api_key = Sys.getenv("CONNECT_API_KEY"),
   auth_scheme = c("Key", "Bearer"),
@@ -12,6 +13,9 @@ get_indicators_master(
 )
 }
 \arguments{
+\item{theme}{Theme id, e.g. \code{"planet"}. \code{NULL} (the default) sends no
+\code{theme} parameter, which an API that predates themes requires.}
+
 \item{base_url}{API root URL (no endpoint path). Defaults to URL determined by
 \code{CPF_USE_DEV_API} env var.}
 
@@ -22,16 +26,18 @@ get_indicators_master(
 \item{timeout_sec}{request timeout in seconds.}
 }
 \value{
-tibble with one row per indicator (columns depend on API response,
-typically including \code{indicator_short}, \code{indicator_full}, \code{sector},
-and \code{direction}).
+tibble with one row per indicator, in the theme's list order
+(columns depend on API response, typically including \code{short_name},
+\code{full_name}, \code{sector}, \code{sub_category}, \code{direction} and \code{label}, plus
+\code{indicator_id} (the Data360 indicator id used to build indicator page
+links) where the API provides it).
 }
 \description{
 Fetch the master list of indicators from the CPF API
 }
 \examples{
 \dontrun{
-indicators <- get_indicators_master()
+indicators <- get_indicators_master(theme = "planet")
 }
 
 }

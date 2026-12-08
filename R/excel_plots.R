@@ -13,19 +13,18 @@ library(scales)
 #'     - value-like: one of c("value","agg_value","score","y","val")
 #'   Optional:
 #'     - is_country: logical; if absent, set via `country_name`.
-#' @param subcategory Character: sub-category to color non-country bars, e.g.,
-#'   "Agriculture", "Water", "Environment", "Climate change".
-#'   Variants like "climate_change" are accepted.
+#' @param subcategory Character: the sector's display label, used as the plot
+#'   title exactly as written, e.g. "Climate change" or "ICT and digital".
 #' @param country_name Character or NULL: which row name is the country to highlight (red).
 #'   Ignored if `is_country` column is present.
 #' @param country_income_code Character or NULL: the country's income group code
 #'   (e.g., "HIC", "UMC", "LMC", "LIC"). When provided, a star (★) is added to
 #'   the matching income group bar label to indicate it is the country's peer income group.
-#' @param regions_master A data frame with at least a `region_code` column listing
+#' @param regions_master A data frame with at least a `region_id` column listing
 #'   all valid region codes (as returned by `get_regions_master()`). When provided,
-#'   any bar whose `name` matches a value in `region_code` is coloured with
-#'   `cpf_palette$region` instead of the subcategory colour.
-#' @param subcategory_colors Named character vector mapping subcategory -> hex color.
+#'   any bar whose `name` matches a value in `region_id` is coloured with
+#'   `cpf_palette$region` instead of the income-group colour
+#'   (`cpf_palette$income_group`).
 #' @param bar_width Numeric: bar width (default 0.72).
 #' @param show_values Logical: print values above bars (default TRUE).
 #' @param show_y_axis Logical: print y-axis labels (row group names) (default TRUE).
@@ -34,10 +33,7 @@ library(scales)
 #'   and the country last (default TRUE).
 #' @param y_min Numeric or NULL: minimum y-axis limit (default NULL for adaptive).
 #' @param y_max Numeric or NULL: maximum y-axis limit (default NULL for adaptive).
-#' @param bar_slot_pt Numeric or NULL: when set, pins each bar row (bar + gap) to this
-#'   many points of height, making the plot more compact. Returns a gtable instead of a
-#'   ggplot when this is set. Default NULL returns a plain ggplot.
-#' @return ggplot object (or gtable when bar_slot_pt is set)
+#' @return ggplot object
 #'
 #' @examples
 #' df <- tibble::tibble(
@@ -59,7 +55,6 @@ plot_bar_chart_comparison_against_groups <- function(
   country_name = NULL,
   country_income_code = NULL,
   regions_master = NULL,
-  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.9,
   show_values = TRUE,
   show_y_axis = TRUE,
@@ -67,19 +62,11 @@ plot_bar_chart_comparison_against_groups <- function(
   reorder = TRUE,
   y_min = NULL,
   y_max = NULL,
-  bar_slot_pt = NULL,
   plot_margin_top_pt = 6,
   plot_margin_bottom_pt = 4
 ) {
-  # --- Resolve subcategory label & color --------------------------------------
-  subcat_clean <- subcategory %>%
-    stringr::str_replace_all("_", " ") %>%
-    stringr::str_to_title()
-
-  fill_default <- subcategory_colors[[subcat_clean]]
-  if (is.null(fill_default)) {
-    fill_default <- cpf_palette$fallback
-  }
+  # Income-group bars share one colour in every theme and sector
+  fill_default <- cpf_palette$income_group
   country_fill <- cpf_palette$country
   region_fill <- cpf_palette$region
 
@@ -117,8 +104,13 @@ plot_bar_chart_comparison_against_groups <- function(
   # Mark which bar is the country's income group
   d <- d %>%
     dplyr::mutate(
-      is_country_income_group = !is.null(country_income_code) &
-        .data$name == country_income_code
+      is_country_income_group = if (
+        length(country_income_code) == 1 && !is.na(country_income_code)
+      ) {
+        dplyr::coalesce(.data$name == country_income_code, FALSE)
+      } else {
+        FALSE
+      }
     )
 
   # --- Minimum bar height for visibility ----------------------------------------
@@ -258,7 +250,7 @@ plot_bar_chart_comparison_against_groups <- function(
     ggplot2::labs(
       x = NULL,
       y = NULL,
-      title = subcat_clean,
+      title = subcategory,
       subtitle = NULL,
       caption = NULL
     ) +
@@ -277,13 +269,6 @@ plot_bar_chart_comparison_against_groups <- function(
       }
     )
 
-  if (!is.null(bar_slot_pt)) {
-    g <- ggplot2::ggplotGrob(p)
-    panel_row <- g$layout$t[g$layout$name == "panel"]
-    g$heights[panel_row] <- grid::unit(nrow(d) * bar_slot_pt, "pt")
-    return(g)
-  }
-
   return(p)
 }
 
@@ -295,9 +280,9 @@ plot_bar_chart_comparison_against_groups <- function(
 #'   - income_group: numeric (expected range [-1,1], will be scaled to [-100,100])
 #'   - region: numeric (expected range [-1,1], will be scaled to [-100,100])
 #'   - sub_category: character (subcategory label; values can be NULL, will be coalesced to "Other")
-#' @param subcategory Character, e.g. "Environment", "Water"
+#' @param subcategory Character: the sector's display label, used in the title
+#'   exactly as written, e.g. "Environment" or "ICT and digital"
 #' @param country_code Character, ISO3 code (for display purposes)
-#' @param subcategory_colors Named vector assigning hex colors
 #' @param bar_width Numeric bar width
 #' @param plot_width_px Numeric: actual pixel width of the plot area (from Shiny). Used to calculate smart wrapping.
 #' @param interactive Logical: if TRUE (default), returns a `girafe` interactive
@@ -319,7 +304,7 @@ plot_bar_chart_comparison_against_groups <- function(
 #'
 #' plot_indicator_bars_three_groups(
 #'   df_three,
-#'   subcategory = "environment",
+#'   subcategory = "Environment",
 #'   country_code = "MEX",
 #'   interactive = FALSE
 #' )
@@ -330,20 +315,12 @@ plot_indicator_bars_three_groups <- function(
   data,
   subcategory,
   country_code,
-  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.45,
   plot_width_px = 750,
   interactive = TRUE
 ) {
-  # ...existing code...
-  subcat_clean <- subcategory %>%
-    stringr::str_replace_all("_", " ") %>%
-    stringr::str_to_title()
-
-  group_fill <- subcategory_colors[[subcat_clean]]
-  if (is.null(group_fill)) {
-    group_fill <- cpf_palette$fallback
-  }
+  # Income-group bars share one colour in every theme and sector
+  group_fill <- cpf_palette$income_group
   country_fill <- cpf_palette$country
   region_fill <- cpf_palette$region
 
@@ -429,7 +406,7 @@ plot_indicator_bars_three_groups <- function(
   title_wrap_width <- max(as.integer(title_available_width_px / 8), 30)
 
   title_text <- stringr::str_wrap(
-    paste0(subcat_clean, " Indicators vs. Peer Countries by Percentile"),
+    paste0(subcategory, " Indicators vs. Peer Countries by Percentile"),
     width = title_wrap_width
   )
 
@@ -466,7 +443,7 @@ plot_indicator_bars_three_groups <- function(
       ),
       fill_key = group_type,
       # Preserve factor levels when replacing NA values with "Other"
-      sub_category = forcats::fct_explicit_na(sub_category, na_level = "Other")
+      sub_category = forcats::fct_na_value_to_level(sub_category, level = "Other")
     )
 
   # Determine if we should use faceting (only if we have multiple distinct subcategories)
@@ -638,6 +615,9 @@ plot_indicator_bars_three_groups <- function(
 #' @param data A tibble with columns: indicator_full, country_value, income_group_code,
 #'   income_group_value, region_code, region_value (from extract_data_for_table())
 #'   Expected to already have sub_category as a factor with desired ordering applied.
+#'   An optional `indicator_id` column (the Data360 indicator id) turns each
+#'   indicator name into a link to its Data360 page; rows with a missing id, and
+#'   data without the column at all, render as plain text.
 #' @param plot_width_px Optional width in pixels for responsive sizing (default: 400)
 #'
 #' @return A DT::datatable object ready for Shiny `renderDT()`
@@ -659,8 +639,23 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
 
   # Prepare display columns (raw values, no formatting)
   # Sort by sub_category then indicator_full to match the plot's facet grouping order.
+  # Sort first, then link: the arrange relies on indicator_full still being the
+  # ordered factor set up by extract_data_for_table(), so overwriting it with
+  # anchor HTML any earlier would silently change row order.
   display_data <- data %>%
-    dplyr::arrange(.data$sub_category, .data$indicator_full) %>%
+    dplyr::arrange(.data$sub_category, .data$indicator_full)
+
+  if ("indicator_id" %in% names(display_data)) {
+    display_data <- display_data %>%
+      dplyr::mutate(
+        indicator_full = data360_indicator_link(
+          as.character(.data$indicator_full),
+          .data$indicator_id
+        )
+      )
+  }
+
+  display_data <- display_data %>%
     dplyr::select(
       indicator_full,
       country_best_year,
@@ -669,8 +664,17 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
       region_value
     ) %>%
     dplyr::mutate(
+      # ">2010" marks a row whose reference year failed the coverage test and
+      # was replaced by a post-2010 average. Tag it so the contextual-help layer
+      # can explain that in place — it is the table's least self-evident value.
+      # The plain year needs no annotation, but the table renders with
+      # escape = FALSE, so it is escaped here like every other cell.
+      country_best_year = dplyr::if_else(
+        trimws(as.character(.data$country_best_year)) == ">2010",
+        ctx_annotation("coverage-window", ">2010"),
+        htmltools::htmlEscape(as.character(.data$country_best_year))
+      ),
       # Format numeric values: decimals if <1000, ones place if >=1000
-      # Note: country_best_year is left as-is (can be numeric or string like ">2010")
       dplyr::across(
         c(country_value, income_group_value, region_value),
         ~ dplyr::case_when(
@@ -704,14 +708,33 @@ render_indicator_table_three_groups <- function(data, plot_width_px = 400) {
         list(
           targets = 0,
           width = "45%",
+          # Only wrap for display. For sort/filter/type, strip the anchor markup
+          # so DataTables searches and sorts on the visible indicator name rather
+          # than on the Data360 URL.
           render = DT::JS(
             "function(data, type, row, meta) {",
+            "  if (type !== 'display') { return String(data).replace(/<[^>]*>/g, ''); }",
             "  return '<div style=\"word-wrap: break-word; white-space: normal;\">' + data + '</div>';",
             "}"
           )
         ),
-        # Year column: centered
-        list(targets = 1, className = "dt-center"),
+        # Year column: centered. As with the indicator column, sort and filter
+        # on the bare year rather than on the annotation markup.
+        list(
+          targets = 1,
+          className = "dt-center",
+          render = DT::JS(
+            "function(data, type, row, meta) {",
+            "  if (type !== 'display') {",
+            "    // Strip the annotation markup, then decode the entities it carries",
+            "    // (&amp; last, so &amp;gt; is not decoded twice).",
+            "    return String(data).replace(/<[^>]*>/g, '')",
+            "      .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');",
+            "  }",
+            "  return data;",
+            "}"
+          )
+        ),
         # Numeric columns: right-aligned
         list(targets = 2L:4L, className = "dt-right")
       )

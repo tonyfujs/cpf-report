@@ -10,7 +10,6 @@ plot_bar_chart_comparison_against_groups(
   country_name = NULL,
   country_income_code = NULL,
   regions_master = NULL,
-  subcategory_colors = cpf_subcategory_colors,
   bar_width = 0.9,
   show_values = TRUE,
   show_y_axis = TRUE,
@@ -18,7 +17,6 @@ plot_bar_chart_comparison_against_groups(
   reorder = TRUE,
   y_min = NULL,
   y_max = NULL,
-  bar_slot_pt = NULL,
   plot_margin_top_pt = 6,
   plot_margin_bottom_pt = 4
 )
@@ -26,14 +24,15 @@ plot_bar_chart_comparison_against_groups(
 \arguments{
 \item{data}{A data frame with one row per bar.
 Required columns (flexible):
-- name-like: one of c("name","group_code","group","Group","code","id","label")
-- value-like: one of c("value","agg_value","score","y","val")
+\itemize{
+\item name-like: one of c("name","group_code","group","Group","code","id","label")
+\item value-like: one of c("value","agg_value","score","y","val")
 Optional:
-- is_country: logical; if absent, set via \code{country_name}.}
+\item is_country: logical; if absent, set via \code{country_name}.
+}}
 
-\item{subcategory}{Character: sub-category to color non-country bars, e.g.,
-"Agriculture", "Water", "Environment", "Climate change".
-Variants like "climate_change" are accepted.}
+\item{subcategory}{Character: the sector's display label, used as the plot
+title exactly as written, e.g. "Climate change" or "ICT and digital".}
 
 \item{country_name}{Character or NULL: which row name is the country to highlight (red).
 Ignored if \code{is_country} column is present.}
@@ -42,12 +41,11 @@ Ignored if \code{is_country} column is present.}
 (e.g., "HIC", "UMC", "LMC", "LIC"). When provided, a star (★) is added to
 the matching income group bar label to indicate it is the country's peer income group.}
 
-\item{regions_master}{A data frame with at least a \code{region_code} column listing
+\item{regions_master}{A data frame with at least a \code{region_id} column listing
 all valid region codes (as returned by \code{get_regions_master()}). When provided,
-any bar whose \code{name} matches a value in \code{region_code} is coloured with
-\code{cpf_palette$region} instead of the subcategory colour.}
-
-\item{subcategory_colors}{Named character vector mapping subcategory -> hex color.}
+any bar whose \code{name} matches a value in \code{region_id} is coloured with
+\code{cpf_palette$region} instead of the income-group colour
+(\code{cpf_palette$income_group}).}
 
 \item{bar_width}{Numeric: bar width (default 0.72).}
 
@@ -63,13 +61,9 @@ and the country last (default TRUE).}
 \item{y_min}{Numeric or NULL: minimum y-axis limit (default NULL for adaptive).}
 
 \item{y_max}{Numeric or NULL: maximum y-axis limit (default NULL for adaptive).}
-
-\item{bar_slot_pt}{Numeric or NULL: when set, pins each bar row (bar + gap) to this
-many points of height, making the plot more compact. Returns a gtable instead of a
-ggplot when this is set. Default NULL returns a plain ggplot.}
 }
 \value{
-ggplot object (or gtable when bar_slot_pt is set)
+ggplot object
 }
 \description{
 Bar chart comparing country vs groups (income/region/others)

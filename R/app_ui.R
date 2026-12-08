@@ -1,11 +1,11 @@
 #' @title App UI
 #' @keywords internal
-app_ui <- function(request) {
+app_ui <- function(request, masters) {
   shiny::fluidPage(
     shinyjs::useShinyjs(),
     # Custom CSS for enhanced visual polish
-    tags$head(
-      tags$style(HTML(
+    shiny::tags$head(
+      shiny::tags$style(shiny::HTML(
         "
         /* === Sidebar Styling === */
         .sidebar {
@@ -83,6 +83,15 @@ app_ui <- function(request) {
         
         .data-drawer.open {
           right: 0;
+        }
+        
+        /* Indicator names in the drawer table link to their Data360 page */
+        .data-drawer table a {
+          text-decoration: none;
+        }
+        
+        .data-drawer table a:hover {
+          text-decoration: underline;
         }
         
         .drawer-header {
@@ -174,6 +183,7 @@ app_ui <- function(request) {
         .nav-tabs > li.active > a:focus {
           color: #1E4D8C;
           background-color: transparent;
+          border: none; /* Bootstrap 3 boxes the active tab; the underline is enough */
           border-bottom: 3px solid #1E4D8C;
         }
         
@@ -204,11 +214,11 @@ app_ui <- function(request) {
         
         /* === Sector Summary Box === */
         .sector-summary-box {
-          background-color: #F5F5F5;
+          background-color: white; /* a card on the grey sidebar */
           border-left: 4px solid #1E4D8C;
           border-radius: 4px;
           padding: 14px 16px;
-          margin-top: 8px;
+          margin: 0 0 16px 0;
           font-size: 14px;
           line-height: 1.6;
           color: #616161;
@@ -233,30 +243,28 @@ app_ui <- function(request) {
           border-left: 4px solid #95A5A6;
           border-radius: 4px;
           padding: 14px 16px;
-          margin-top: 8px;
+          margin: 12px 0 0 0;
           font-size: 14px;
         }
-        
+
         .performance-legend-list {
           list-style: none;
           padding: 0;
           margin: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 20px;
         }
-        
+
         .performance-legend-list li {
           display: flex;
           align-items: center;
           gap: 8px;
           font-size: 13px;
           color: #616161;
-          margin-bottom: 8px;
           line-height: 1.4;
         }
-        
-        .performance-legend-list li:last-child {
-          margin-bottom: 0;
-        }
-        
+
         .legend-color {
           display: inline-block;
           width: 16px;
@@ -265,169 +273,234 @@ app_ui <- function(request) {
           flex-shrink: 0;
           border: 1px solid rgba(0, 0, 0, 0.1);
         }
+
+        /* === Header, one row: the shared country selection, then the title on the right === */
+        .page-header {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px 24px;
+          position: relative;
+          z-index: 20; /* country dropdown above the theme tabs and plots, below the drawer */
+        }
+
+        /* Right-aligned, and still right when it wraps onto its own line */
+        .page-header h1 {
+          margin-left: auto;
+        }
+
+        .header-country {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px 16px;
+        }
+
+        .header-country .form-group {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 0;
+        }
+
+        /* Without this the select's wrapper shrinks to the selected name, and */
+        /* selectize sizes its dropdown to match, so long names wrapped. */
+        .header-country .form-group > div {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .header-country label {
+          color: white;
+          font-weight: 600;
+          margin: 0;
+        }
+
+        .country-groups {
+          color: rgba(255, 255, 255, 0.85);
+        }
+
+        /* === Sectors view: one panel per sector === */
+        .sectors-view {
+          display: flex;
+          align-items: flex-start;
+          gap: 20px;
+          margin: 0px -12px;
+          padding: 16px 12px 24px 12px;
+        }
+
+        .sectors-main {
+          flex: 3;
+          overflow-x: auto;
+        }
+
+        .sectors-main h3 {
+          color: #002244;
+          font-size: 16px;
+          font-weight: 700;
+          text-align: center;
+          margin: 0 0 12px 0;
+        }
+
+        .sector-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px 16px;
+        }
+
+        .sector-panel {
+          border: 1px solid #BDBDBD;
+          border-radius: 4px;
+          padding: 8px 8px 0 8px;
+          background: white;
+        }
+
+        .sector-panel:hover,
+        .sector-panel:focus-within {
+          border-color: #1E4D8C;
+        }
+
+        .sector-panel-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+
+        .sector-panel-header h4 {
+          color: #002244;
+          font-size: 15px;
+          font-weight: 700;
+          margin: 0;
+        }
+
+        .sector-link {
+          background: none;
+          border: none;
+          color: #1E4D8C;
+          font-weight: 600;
+          padding: 2px 4px;
+        }
+
+        .sector-link:hover {
+          text-decoration: underline;
+        }
+
+        .sector-link:focus-visible {
+          outline: 2px solid #1E4D8C;
+          outline-offset: 2px;
+        }
+
+        .sector-panel .shiny-plot-output {
+          cursor: pointer;
+        }
+
+        .grid-footnote {
+          display: flex;
+          justify-content: space-between;
+          font-size: 11px;
+          color: #616161;
+          margin-top: 8px;
+        }
+
+        /* === Empty state: the theme has no data for the country === */
+        .empty-state {
+          background-color: #F5F5F5;
+          border-left: 4px solid #95A5A6;
+          border-radius: 4px;
+          padding: 12px 16px;
+          margin: 12px 0;
+          color: #616161;
+        }
+
+        /* === Theme tabs: the top navigation level, on a dark band === */
+        /* Scoped with child selectors so the Sectors / Indicators sub-tabs */
+        /* inside each theme keep the .nav-tabs styles above. */
+        .theme-tabs > .tabbable > .nav-tabs {
+          background-color: #002244;
+          border-bottom: none;
+          margin: -6px -12px 12px -12px;
+          padding: 0 20px;
+        }
+
+        .theme-tabs > .tabbable > .nav-tabs > li > a {
+          color: rgba(255, 255, 255, 0.75);
+          border-bottom: 3px solid transparent;
+        }
+
+        .theme-tabs > .tabbable > .nav-tabs > li > a:hover,
+        .theme-tabs > .tabbable > .nav-tabs > li > a:focus {
+          color: white;
+          background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .theme-tabs > .tabbable > .nav-tabs > li.active > a,
+        .theme-tabs > .tabbable > .nav-tabs > li.active > a:hover,
+        .theme-tabs > .tabbable > .nav-tabs > li.active > a:focus {
+          color: white;
+          background-color: transparent;
+          border-bottom: 3px solid #4A90D9;
+        }
+
+        /* === DEV badge: the page is served from a non-production API === */
+        .env-badge {
+          display: inline-block;
+          margin-left: 12px;
+          padding: 2px 8px;
+          border-radius: 4px;
+          background-color: #F39C12;
+          color: #002244;
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 0;
+          vertical-align: middle;
+        }
       "
-      ))
+      )),
+      # Contextual-help layer: the methodology bundle plus its CSS/JS
+      methodology_context_tags()
     ),
-    # Enhanced title panel using custom header
+    # Header, one row: the country selection every theme shares, first, where
+    # reading starts; the title on the right
     shiny::div(
       class = "page-header",
-      shiny::h1("Planet Diagnostics - World Bank"),
-    ),
-    shiny::sidebarLayout(
-      shiny::sidebarPanel(
-        width = 3,
-        class = "sidebar",
-        # Country dropdown rendered from server with data from countries pin
-        shiny::uiOutput("country_selector_ui"),
-        shiny::conditionalPanel(
-          condition = "input.tabs == 'tab_indicators'",
-          shiny::hr()
+      shiny::div(
+        class = "header-country",
+        shiny::selectInput(
+          inputId = "iso",
+          label = "Country",
+          choices = stats::setNames(
+            masters$countries$country_code, # ISO3 codes as values
+            masters$countries$country_name # Country names as labels
+          ),
+          selected = "SEN",
+          width = "360px"
         ),
-        # Controls for the second tab (hidden on 2x2 tab)
-        shiny::conditionalPanel(
-          condition = "input.tabs == 'tab_indicators'",
-          shiny::tags$label(
-            class = "sidebar-label",
-            "Subcategory"
-          ),
-          shiny::selectInput(
-            inputId = "sector_ind",
-            label = NULL,
-            choices = c(
-              "Agriculture",
-              "Climate change",
-              "Environment",
-              "Water"
-            ),
-            selected = "Agriculture"
-          ),
-          shiny::helpText(
-            "Choose a subcategory to view its indicators."
-          ),
-          shiny::actionButton(
-            inputId = "toggle_data_drawer",
-            label = "View Data",
-            class = "btn btn-primary",
-            style = "width: 100%;"
-          )
-        ),
-        # Description section for Subcategory Aggregates tab
-        shiny::conditionalPanel(
-          condition = "input.tabs == 'tab_2x2'",
-          shiny::hr(),
-          shiny::tags$label(
-            class = "sidebar-label",
-            "About this view"
-          ),
-          shiny::div(
-            class = "help-text",
-            "The bars show scores for each Planet sector for the selected country, its regional group, and income groups. A higher score indicates better performance and shows how the selected country compares with these groups. The scores are calculated using a set of indicators for each sector."
-          )
-        ),
-        # Description section for Indicators tab
-        shiny::conditionalPanel(
-          condition = "input.tabs == 'tab_indicators'",
-          shiny::hr(),
-          shiny::tags$label(
-            class = "sidebar-label",
-            "About this view"
-          ),
-          shiny::div(
-            class = "help-text",
-            "The bars show scores for each indicator for the selected country, its regional group, and income groups. A higher score indicates better performance and shows how the selected country compares with these groups. For indicators that represent harmful outcomes, the bar values are reversed so that a higher score still reflects better performance."
-          )
+        # The selected country's income group and region, from app_server()
+        shiny::div(
+          class = "country-groups",
+          `aria-live` = "polite",
+          shiny::textOutput("country_groups", inline = TRUE)
         )
       ),
-      shiny::mainPanel(
-        class = "main-panel",
-        shiny::tabsetPanel(
-          id = "tabs",
-          shiny::tabPanel(
-            "Sectors",
-            value = "tab_2x2",
-            shiny::div(
-              style = "display: flex; align-items: flex-start; gap: 20px; margin: 0px -12px; padding: 16px 12px 24px 12px;",
-              # 2x2 plot with clickable overlays — scrollable if too narrow
-              shiny::div(
-                style = paste0(
-                  "flex: 3; min-width: ",
-                  PLOT_MIN_WIDTH_PX,
-                  "px; overflow-x: auto; overflow-y: clip; position: relative;"
-                ),
-                # Plot with loader
-                shinycssloaders::withSpinner(
-                  shiny::plotOutput("plot_sector_grid", height = "660px"),
-                  type = 8,
-                  color = "#1E4D8C"
-                ),
-                # Invisible clickable overlays for each sector (2x2 grid)
-                # Top-left (Agriculture)
-                shiny::actionButton(
-                  "click_agriculture",
-                  "",
-                  style = "position: absolute; top: 10%; left: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
-                ),
-                # Top-right (Climate Change)
-                shiny::actionButton(
-                  "click_climate_change",
-                  "",
-                  style = "position: absolute; top: 10%; right: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
-                ),
-                # Bottom-left (Environment)
-                shiny::actionButton(
-                  "click_environment",
-                  "",
-                  style = "position: absolute; bottom: 7.5%; left: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
-                ),
-                # Bottom-right (Water)
-                shiny::actionButton(
-                  "click_water",
-                  "",
-                  style = "position: absolute; bottom: 7.5%; right: 0; width: 50%; height: 40%; background: transparent; border: none; cursor: pointer; z-index: 10;"
-                )
-              ),
-              # Summary text panel
-              shiny::div(
-                style = "flex: 1; min-width: 200px; max-width: 260px; padding-top: 4px;",
-                shiny::uiOutput("sector_summary_text"),
-                shiny::uiOutput("performance_legend_box")
-              )
-            )
-          ),
-          shiny::tabPanel(
-            "Indicators",
-            value = "tab_indicators",
-            # Full-width plot
-            shiny::div(
-              style = paste0(
-                "min-width: ",
-                PLOT_MIN_WIDTH_PX,
-                "px; overflow-x: auto; overflow-y: clip; margin: 0px -12px; padding: 16px 12px;"
-              ),
-              shinycssloaders::withSpinner(
-                ggiraph::girafeOutput("plot_indicators", height = "600px"),
-                type = 8,
-                color = "#1E4D8C"
-              )
-            )
-          )
-        )
+      shiny::h1(
+        ctx_info("overview", label = "Country Diagnostics - World Bank"),
+        # Test data must never pass for production: see is_dev_api()
+        if (is_dev_api()) shiny::span(class = "env-badge", "DEV — test data")
       )
     ),
-    # Hidden side drawer for table data
+    # One tab per theme, in the registry's order; each holds a whole dashboard
     shiny::div(
-      id = "data_drawer",
-      class = "data-drawer",
-      shiny::div(
-        class = "drawer-header",
-        shiny::h4("Indicator Values", style = "margin: 0;"),
-        shiny::actionButton(
-          inputId = "close_data_drawer",
-          label = "×",
-          class = "drawer-close-btn"
+      class = "theme-tabs",
+      do.call(
+        shiny::tabsetPanel,
+        c(
+          list(id = "theme"),
+          unname(lapply(masters$themes_master, function(theme) {
+            shiny::tabPanel(theme$name, value = theme$id, theme_ui(theme$id, theme))
+          }))
         )
-      ),
-      DT::DTOutput("table_indicators")
+      )
     )
   )
 }
