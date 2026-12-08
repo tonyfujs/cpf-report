@@ -44,6 +44,26 @@ test_that("fetch_cpf_api_data() rejects data for another theme", {
   )
 })
 
+test_that("every API client retries a timed-out or failed connection", {
+  # httr2 answers a mocked request before its retry loop, so a mock cannot fail
+  # once and then succeed. Check the policy each client puts on its request.
+  reqs <- list()
+  httr2::local_mocked_responses(function(req) {
+    reqs[[length(reqs) + 1]] <<- req
+    httr2::response_json(url = req$url, body = list())
+  })
+  suppressMessages({
+    do.call(read_countries_api, TEST_API)
+    do.call(get_regions_master, TEST_API)
+    do.call(get_income_groups, TEST_API)
+    do.call(get_themes, TEST_API)
+  })
+  expect_length(reqs, 4)
+  for (req in reqs) {
+    expect_true(isTRUE(req$policies$retry_on_failure), label = paste("retry on failure for", req$url))
+  }
+})
+
 test_that("assert_theme_echo() accepts a missing echo only for the fallback theme", {
   expect_no_error(assert_theme_echo(list(values = list()), "planet"))
   expect_error(assert_theme_echo(list(values = list()), "infrastructure"), "did not confirm theme")

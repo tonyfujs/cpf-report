@@ -112,7 +112,7 @@ cpf_api_get <- function(
     httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
     httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
     httr2::req_timeout(timeout_sec) |>
-    httr2::req_retry(max_tries = 2)
+    httr2::req_retry(max_tries = 2, retry_on_failure = TRUE)
 
   message("[CPF API] GET ", req$url)
   httr2::resp_body_json(httr2::req_perform(req), simplifyVector = TRUE)
@@ -247,7 +247,7 @@ get_income_groups <- function(
     httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
     httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
     httr2::req_timeout(timeout_sec) |>
-    httr2::req_retry(max_tries = 2)
+    httr2::req_retry(max_tries = 2, retry_on_failure = TRUE)
 
   message("[CPF API] Fetching /income_groups -> ", req$url)
   resp <- httr2::req_perform(req)
@@ -302,7 +302,7 @@ get_regions_master <- function(
     httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
     httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
     httr2::req_timeout(timeout_sec) |>
-    httr2::req_retry(max_tries = 2)
+    httr2::req_retry(max_tries = 2, retry_on_failure = TRUE)
 
   message("[CPF API] Fetching /regions -> ", req$url)
   resp <- httr2::req_perform(req)
@@ -362,7 +362,7 @@ read_countries_api <- function(
     httr2::req_headers(Authorization = paste(auth_scheme, api_key)) |>
     httr2::req_user_agent("PlanetDiagnostics/1.0 (+R httr2)") |>
     httr2::req_timeout(timeout_sec) |>
-    httr2::req_retry(max_tries = 2)
+    httr2::req_retry(max_tries = 2, retry_on_failure = TRUE)
 
   message("[CPF API] Fetching /countries -> ", req$url)
   resp <- httr2::req_perform(req)
