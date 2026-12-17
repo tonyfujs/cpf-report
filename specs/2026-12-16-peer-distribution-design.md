@@ -1,6 +1,7 @@
 # Peer distribution view — design
 
-**Status:** draft for review · 2026-12-16
+**Status:** draft for review · 2026-12-16. §1 is implemented on `cpf-api` branch `feat/peer-values` (2026-12-17), not
+yet merged.
 **Repositories:** `cpf-api` (one additive change to `/get_data`), then `cpf-report`
 **Builds on:** [Multi-theme design](2026-09-25-multi-theme-design.md) §3 and §4
 
@@ -57,7 +58,7 @@ be fetched once per theme and reused across countries.
   percentile rank, so this can be added later without another API change.
 - **A separate endpoint**, fetched only when the tab opens. It keeps `/get_data` lean, but adds a seventh endpoint, a
   second fetch with its own failure mode, and a second place where the reference year is computed. The extra payload
-  on `/get_data` is estimated at 0.4 MB (see Costs).
+  on `/get_data` is about 0.9 MB before compression (see Costs).
 - **One `/get_data` call per peer.** About a hundred calls per view. Rejected.
 - **Medians instead of means.** A median sits inside the mass of dots on a skewed indicator, where a mean does not.
   But the existing group bars rank the group's *mean* value, so a median line would disagree with the other two
@@ -208,8 +209,11 @@ not the value means drawn here. A dedicated entry can follow once the view survi
 ## Costs
 
 - **Payload.** `peer_values` adds one row per indicator and country with data. For Planet (26 indicators, up to 218
-  countries) that is at most about 5,600 rows, estimated at 0.4 MB of JSON before compression, on every `/get_data`
-  call — including calls from users who never open the tab. To be measured on dev (see Verification).
+  countries) that is at most about 5,600 rows, on every `/get_data` call — including calls from users who never open
+  the tab. Measured on a synthetic Planet-sized dataset (26 indicators, 200 countries): 0.89 MB of JSON, against about
+  30 KB for the other four tables together, and 79 KB when gzipped. The API does not compress its responses today;
+  whether Connect does is to be checked on dev (see Verification). If it does not, FastAPI's `GZipMiddleware` is a
+  one-line mitigation.
 - **Skewed indicators.** On a linear axis, an indicator with a few very large values pushes most dots into a corner,
   as the Cereal yield panel of the mockup shows. Version 1 accepts this and the review will show which indicators
   suffer. A log scale needs a per-indicator flag in `cpf-indicator-selection`.
@@ -242,7 +246,8 @@ On the DEV app, against `dev-cpf-api`:
 - A high-income European country (large groups), an `INX` country (no income strip), and a theme with a single topic.
 - Switching Indicators ↔ Distribution keeps the topic; "View indicators →" on the Topics view still opens Indicators.
 - The request log shows one `/get_data` call per theme and country, and none for a theme whose tab was never opened.
-- Response size and time of `/get_data` before and after the API change, for Planet and for the largest theme.
+- Response size and time of `/get_data` before and after the API change, for Planet and for the largest theme, and
+  whether the response arrives compressed.
 
 ## Out of scope
 
