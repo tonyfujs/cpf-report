@@ -516,12 +516,16 @@ theme_server <- function(
     })
 
     output$plot_distribution <- ggiraph::renderGirafe({
+      # The width is read once per draw, not depended on. This output has no fixed
+      # height, so its spinner swaps it for a placeholder while it redraws; that
+      # moves a scrollbar and changes the width, and depending on the width would
+      # redraw forever. rescale = TRUE fits the chart to any later width.
       width_key <- paste0("output_", session$ns("plot_distribution"), "_width")
       plot_peer_distribution(
         data = peer_distribution_r(),
         subcategory = selected_sector_r(),
         country_name = country_name_r(),
-        plot_width_px = session$clientData[[width_key]] %||% PLOT_MIN_WIDTH_PX,
+        plot_width_px = shiny::isolate(session$clientData[[width_key]]) %||% PLOT_MIN_WIDTH_PX,
         interactive = TRUE
       )
     })

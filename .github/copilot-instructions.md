@@ -141,6 +141,8 @@ output$plot_indicators <- ggiraph::renderGirafe({
 })
 ```
 
+Read the width reactively only when the output has a fixed height. For one with `height = NULL` (`plot_distribution`), use `shiny::isolate(session$clientData[[width_key]])`: `withSpinner()` swaps it for a placeholder while it redraws, which changes its width, so a reactive read redraws forever.
+
 ---
 
 ## Design System (`R/viz_design.R`)
