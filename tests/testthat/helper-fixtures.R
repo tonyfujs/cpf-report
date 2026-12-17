@@ -45,15 +45,16 @@ fx_indicators <- list(
 # A /get_data response for one theme and one Senegal-like country (LMC, SSF).
 # Rows are sorted by sector then indicator, as the API sorts them. A sector in
 # `drop_sector` is left out entirely, as the API does when the country has no
-# data in it.
-fx_get_data <- function(theme_id, drop_sector = NULL) {
+# data in it. `peers = FALSE` gives the response of an API that predates
+# `peer_values`.
+fx_get_data <- function(theme_id, drop_sector = NULL, peers = TRUE) {
   ind <- fx_indicators[[theme_id]]
   ind <- ind[!ind$sector %in% drop_sector, , drop = FALSE]
   ind <- ind[order(ind$sector, ind$short_name), , drop = FALSE]
   country_pr <- seq(0.2, 0.6, length.out = nrow(ind))
   sectors <- unique(ind$sector)
 
-  list(
+  api_data <- list(
     theme = theme_id,
     values = tibble::tibble(
       sector = ind$sector,
@@ -64,7 +65,8 @@ fx_get_data <- function(theme_id, drop_sector = NULL) {
       country_best_year = "2022",
       country_value = country_pr * 100,
       group_mean_income_group = 45,
-      group_mean_region = 40
+      group_mean_region = 40,
+      group_mean_world = 50
     ),
     percentile_rank = tibble::tibble(
       sector = ind$sector,
@@ -94,6 +96,23 @@ fx_get_data <- function(theme_id, drop_sector = NULL) {
     ),
     distance = tibble::tibble()
   )
+  if (!peers) {
+    api_data$values$group_mean_world <- NULL
+    return(api_data)
+  }
+
+  # The pool behind the means, per indicator: Senegal itself, Kenya (in both
+  # of Senegal's groups), Mali (region only), India (income group only) and
+  # Mexico (neither). Mali and India are not in fx_masters()$countries.
+  api_data$peer_values <- tibble::tibble(
+    indicator_short = rep(ind$short_name, each = 5),
+    country_code = rep(c("SEN", "KEN", "MLI", "IND", "MEX"), times = nrow(ind)),
+    value = as.vector(rbind(country_pr * 100, 35, 10, 60, 90)),
+    percentile_rank = as.vector(rbind(country_pr, 0.4, 0.1, 0.7, 0.95)),
+    region_code = rep(c("SSF", "SSF", "SSF", "SAS", "LCN"), times = nrow(ind)),
+    income_group_code = rep(c("LMC", "LMC", "LIC", "LMC", "UMC"), times = nrow(ind))
+  )
+  api_data
 }
 
 # What load_app_masters() returns, built from the fixtures. A function because

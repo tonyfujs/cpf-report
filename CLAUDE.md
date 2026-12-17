@@ -95,7 +95,7 @@ Every request is an `httr2` call carrying `Authorization: Key <CONNECT_API_KEY>`
 
 ```
 fetch_cpf_api_data(country_code, theme)
-   └─► list($values, $percentile_rank, $percentile_rank_sector_mean, $distance, $theme)
+   └─► list($values, $percentile_rank, $percentile_rank_sector_mean, $distance, $peer_values, $theme)
             │
    ┌────────┴──────────────────────────────────┐
    ▼                                           ▼
@@ -112,6 +112,16 @@ output$sector_plot_<i>        ▼                                 ▼
    sector panel)           (renderGirafe)                   (renderDT)
 ```
 
+The same response also carries `$peer_values`, every country's value at the selected country's reference year. The Distribution view reads it — no second request:
+
+```
+theme_data_r()$peer_values + $values (group and world means)
+   └─► prep_peer_distribution()  + apply_*_ordering() from themes_master
+          └─► plot_peer_distribution() ─► output$plot_distribution (renderGirafe)
+```
+
+An API that predates `peer_values` makes `prep_peer_distribution()` return `NULL`, and the view shows "Peer distributions need a newer version of the API."
+
 The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `get_cpf_base_url()` from the `CPF_USE_DEV_API` env var, and every call logs which endpoint it hit.
 
 ### UI shape
@@ -120,6 +130,7 @@ The v1 `env = "dev" | "prod"` argument is gone — the endpoint is chosen by `ge
 - **Theme tabs** (`tabsetPanel(id = "theme")`): one tab per theme in `themes_master`, each holding `theme_ui()`:
   - **Sub-tab "Topics"** (`sectors`): the grid title, then one panel per sector in a two-column CSS grid — each its own `plotOutput` with a "View indicators →" button — then the footnotes and a legend of every bar colour (`renderUI`). The narrative summary (`renderUI`) heads the sidebar. The default sub-tab, unless the theme has a single sector.
   - **Sub-tab "Indicators"** (`indicators`): the interactive `girafe` chart for the sector chosen in the sidebar. A theme with a single sector opens here: one panel would add nothing.
+  - **Sub-tab "Distribution"** (`distribution`): for the same sector, one panel per indicator showing every regional and income-group peer as a dot on the indicator's own value axis, the selected country marked, and the region, income-group and world means as labelled lines. Added beside the other two views for comparison — see [specs/2026-12-16-peer-distribution-design.md](specs/2026-12-16-peer-distribution-design.md). The sidebar's topic selector shows on both this and the Indicators view.
   - **Data drawer**: a slide-out panel holding the raw-values `DT` table, toggled via `shinyjs::addClass` / `removeClass`; one per theme, inside the theme's tab.
 
 ### Contextual help
@@ -171,7 +182,7 @@ All share the arguments `base_url = get_cpf_base_url()`, `api_key = Sys.getenv("
 
 | Function | Endpoint | Returns |
 |----------|----------|---------|
-| `fetch_cpf_api_data(country_code, theme = "planet", ...)` | `/get_data?country=&theme=` | list with `$values`, `$percentile_rank`, `$percentile_rank_sector_mean`, `$distance`, `$theme`; errors if the echoed theme differs (a missing echo is accepted only for `planet`) |
+| `fetch_cpf_api_data(country_code, theme = "planet", ...)` | `/get_data?country=&theme=` | list with `$values`, `$percentile_rank`, `$percentile_rank_sector_mean`, `$distance`, `$peer_values` (absent from an older API), `$theme`; errors if the echoed theme differs (a missing echo is accepted only for `planet`) |
 | `get_themes()` | `/themes` | `theme_id`, `theme_name`, `order`; `NULL` when the API predates themes |
 | `get_indicators_master(theme = NULL)` | `/indicators?theme=` | one theme's indicator list, in list order |
 | `read_countries_api()` | `/countries` | `country_code`, `country_name`, `region_code`, `region`, `income_group_code`, `income_group` |
@@ -189,6 +200,7 @@ The new and changed clients go through the internal `cpf_api_get(path, query)`; 
 | `prep_bar_input_country_vs_groups()` | One sector → one row per bar (income groups, region, country). Picks the country bar's fill from `performance_tier`. |
 | `prep_indicator_wide_merged_three_groups()` | Unified wide table carrying **both** raw values and percentile ranks for country / income group / region |
 | `prep_indicator_wide_from_tables()` | Older single-group variant (country vs one group). Still exported; the app no longer calls it. |
+| `prep_peer_distribution()` | One sector → the Distribution view's input: `indicators`, `dots` (one row per peer country and strip) and `lines` (the API's region, income-group and world means). `NULL` when the response has no `peer_values` |
 | `extract_data_for_plot()` / `extract_data_for_table()` | Split the unified table into plot input (percentiles) and table input (raw values), preserving indicator order |
 | `transform_percentile_by_polarity()` | `higher_is_better` → percentile, in [0,1]; `lower_is_better` → percentile − 1, in [−1,0] |
 | `iso3_to_tables_api_code()` | Applies `COUNTRY_CODE_TO_TABLES_API` (ROU→ROM, COD→ZAR, AND→ADO, IMN→IMY, TLS→TMP) |
@@ -209,7 +221,7 @@ The new and changed clients go through the internal `cpf_api_get(path, query)`; 
 
 | Function | Purpose |
 |----------|---------|
-| `theme_ui(id, theme)` | One theme's sidebar, Topics / Indicators sub-tabs and data drawer |
+| `theme_ui(id, theme)` | One theme's sidebar, Topics / Indicators / Distribution sub-tabs and data drawer |
 | `theme_server(id, theme, country_r, countries, regions_master, income_group_codes, fetch_data)` | Its reactive pipeline; `fetch_data` defaults to `fetch_cpf_api_data` and is replaced in tests |
 | `sector_grid_ui(ns, sectors)` | The sector panels; ids use the sector's position because names are free text |
 
@@ -219,6 +231,7 @@ The new and changed clients go through the internal `cpf_api_get(path, query)`; 
 |----------|---------|-------|
 | `plot_bar_chart_comparison_against_groups()` | ggplot | One bar per group; values in [0,1]; limits adaptive via `y_min` / `y_max` |
 | `plot_indicator_bars_three_groups()` | `girafe` when `interactive = TRUE` (default), else ggplot | Three dodged bars per indicator, faceted by `sub_category`; values in [−1,1], scaled to [−100,100] for display |
+| `plot_peer_distribution()` | `girafe` when `interactive = TRUE` (default), else ggplot | One panel per indicator with a free value axis; two dot strips (region, income group); labelled mean lines. Height grows with the number of indicators |
 | `render_indicator_table_three_groups()` | `DT::datatable` | Raw indicator values for the data drawer; internal |
 
 `plot_indicator_bars_country_vs_single_group()` no longer exists.
@@ -326,7 +339,7 @@ Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the D
 - **Roxygen2 docs** on every exported function: `@param`, `@return`, `@examples`, `@export`.
 - **`@examples` must be runnable** without a live API — use `tibble::tibble(...)` mock data, or wrap API calls in `\dontrun{}`.
 - After adding or changing a function signature, run `devtools::document()`.
-- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.4.0`).
+- Increment `DESCRIPTION` `Version:` following semver for any meaningful change (currently `0.5.0`).
 
 ---
 
@@ -345,6 +358,8 @@ Branch from `DEV` and open the PR into `DEV` (CI green); Connect redeploys the D
 - **Lazy fetching depends on layout.** A theme calls `/get_data` only once its tab is shown, because Shiny suspends hidden outputs. An output placed outside the theme's tab that reads the theme's data, an `observe()` that reads the data reactive, or `outputOptions(suspendWhenHidden = FALSE)` makes every theme fetch at page load.
 - **`session$clientData` is not namespaced.** Inside a module, read an output's width as `session$clientData[[paste0("output_", session$ns(id), "_width")]]`. `shinyjs` does the opposite: it namespaces ids itself, so pass the bare id.
 - **`testServer()` renders every output**, hidden or not, and `update*()` calls do nothing there. It cannot show that fetching is lazy — check the request log by hand — and a test of an `update*()` call must replace it with `testthat::local_mocked_bindings(..., .package = "shiny")`.
+- **The Distribution chart lays dots out in pixels.** `plot_peer_distribution()` treats its y scale as pixels (a panel is drawn about 144px tall) and needs the real `plot_width_px` to keep close dots apart. Changing the panel height, the margins or `height_svg` without the layout constants at the top of the function makes dots overlap or spill out of their strips.
+- **The app draws the API's means, it does not compute them.** The lines in the Distribution view come from `$values` (`group_mean_region`, `group_mean_income_group`, `group_mean_world`), not from averaging `$peer_values`.
 - **`income_group_code` / `region_code` columns** must be present before calling `plot_indicator_bars_three_groups()` — it builds legend labels from them. `prep_indicator_wide_merged_three_groups()` → `extract_data_for_plot()` supplies them.
 - **`regions_master` is matched on `region_id`**, not `region_code`. A data frame lacking `region_id` silently disables region colouring instead of erroring.
 - **`DESCRIPTION` Imports drift**: `grDevices` is used in `R/` but absent from `Imports:` (`gridExtra` and `grid` are no longer used); `pins` and `purrr` are declared but unused. (`httr2`, `jsonlite` and `htmltools` were declared in 0.1.0. `arrow` was removed — it was a leftover from a deleted `.arrow` data file and broke `rsconnect::writeManifest()`.) Reconcile before treating `DESCRIPTION` as the dependency truth.

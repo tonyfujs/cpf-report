@@ -1,7 +1,7 @@
 # Peer distribution view — design
 
-**Status:** draft for review · 2026-12-16. §1 is implemented on `cpf-api` branch `feat/peer-values` (2026-12-17), not
-yet merged.
+**Status:** implemented 2026-12-17, pending review on DEV. §1 is `cpf-api` PR #2 (`feat/peer-values` into `DEV`), not yet
+merged; §2 is on `cpf-report` branch `new-viz`.
 **Repositories:** `cpf-api` (one additive change to `/get_data`), then `cpf-report`
 **Builds on:** [Multi-theme design](2026-09-25-multi-theme-design.md) §3 and §4
 
@@ -121,13 +121,14 @@ No new file in `R/`, so `app.R`'s `source()` list does not change.
 - Indicators are filtered by sector with `.norm_sector()`, like the other prep functions. The caller applies
   `apply_indicator_ordering()` and `apply_subcategory_ordering()`.
 
-**Plot** — `R/excel_plots.R`, new `plot_peer_distribution(data, country_name, plot_width_px, interactive = TRUE)`:
+**Plot** — `R/excel_plots.R`, new `plot_peer_distribution(data, subcategory, country_name, plot_width_px, interactive = TRUE)`:
 
 - Returns a `girafe` object, or a ggplot when `interactive = FALSE`, like `plot_indicator_bars_three_groups()`.
 - One panel per indicator, stacked in one column, in the theme's list order (sub-category, then indicator). Each has a
   free x-scale.
-- Panel header: the indicator's label, its full name (which usually carries the unit), the reference year
-  (`>2010 average` for the coverage window), and the direction cue ("higher is better →" or "← lower is better").
+- Panel header, two lines: the sub-category, the indicator's label, the reference year (`>2010 average` for the
+  coverage window) and the direction cue ("higher is better →" or "← lower is better"); then the indicator's full name,
+  which usually carries the unit, cut to the panel's width.
 - Strip labels sit to the left of each strip and give the group's name and how many countries have data:
   "Region peers — Sub-Saharan Africa · n = 41". The count includes the selected country.
 - Dots keep their exact x position. A small internal helper offsets them vertically so that equal or close values
@@ -136,11 +137,13 @@ No new file in `R/`, so `app.R`'s `source()` list does not change.
   "SSF mean 1,480", "LMC mean 2,890", "World mean 4,120". The world label sits in its own lane above the strips, the
   group labels directly above their strips, and the country label below the strips, so labels for different lines
   never share a lane.
-- Values are formatted like the data drawer: no decimals from 1,000 up, two decimals below.
-- Tooltip: country name, value, reference year, score (`percentile_rank × 100`, no decimals), and the groups it
-  belongs to. This is the plotted value plus identification — no methodology text, per the tooltip rule.
+- Values are rounded like the data drawer (no decimals from 1,000 up, two below), without trailing zeros.
+- Tooltip: country name, value, reference year and score (`percentile_rank × 100`, no decimals). This is the plotted
+  value plus identification — no methodology text, per the tooltip rule. The strip already names the group, and the
+  hover highlight shows whether the country is in the other one.
+- No legend: every strip, line and the country marker is labelled directly. Clicking a dot does nothing.
 - `data_id = country_code`, so one hover highlights the same country in every strip and panel.
-- Height grows with the number of indicators, about 150px per panel. The page scrolls; the chart is not squeezed into
+- Height grows with the number of indicators, about 225px per panel. The page scrolls; the chart is not squeezed into
   the Indicators view's fixed 600px.
 
 **Colour** — no new token, no hex literal in plot code:
@@ -221,7 +224,7 @@ not the value means drawn here. A dedicated entry can follow once the view survi
   (0 or 100 on a share), dots reach the offset cap and overlap.
 - **Mean lines off-centre.** On a skewed indicator the mean sits away from most dots. That is accurate, and it is the
   quantity the other views score, but readers used to medians may question it.
-- **Page length.** A topic with eight indicators is about 1,300px tall.
+- **Page length.** A topic with eight indicators is about 1,850px tall.
 
 ## Rollout
 

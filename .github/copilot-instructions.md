@@ -174,6 +174,7 @@ my_plot + cpf_scale_fill_sectors()
 - The CPF API base URL comes from `get_cpf_base_url()`, which reads `CPF_USE_DEV_API` (prod by default). Off prod, `is_dev_api()` makes `app_ui()` show the `DEV — test data` badge.
 - Branch from `DEV` and open PRs into `DEV`; the DEV Connect content (`CPF_USE_DEV_API=true`) tracks `DEV`, the PROD content tracks `main`. Promotion is a PR `DEV` → `main`, after the DEV app has been checked.
 - Every data call names a theme: `fetch_cpf_api_data(country_code, theme)`, `get_indicators_master(theme)`. Display order always comes from `/indicators` (`themes_master`), never from `/get_data` row order.
+- The Distribution sub-tab reads `peer_values` from the same `/get_data` response (`prep_peer_distribution()` → `plot_peer_distribution()`): no second request. Its mean lines are the API's `group_mean_*` values — never recompute a mean from the peer values.
 - Authentication uses the `CONNECT_API_KEY` environment variable.
 - Percentile scores: `higher_is_better` → mapped to `[0, 1]`; `lower_is_better` → `[0, −1]`. See `transform_percentile_by_polarity()`.
 

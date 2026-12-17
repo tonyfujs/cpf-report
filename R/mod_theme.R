@@ -1,7 +1,7 @@
 # mod_theme.R — one theme's dashboard, as a Shiny module.
 #
 # theme_ui() / theme_server() hold everything that belongs to one theme: the
-# sidebar, the Sectors and Indicators sub-tabs, and the data drawer. The app
+# sidebar, the Sectors, Indicators and Distribution sub-tabs, and the data drawer. The app
 # creates one instance per theme, so each theme keeps its own sector, sub-tab
 # and drawer state.
 #
@@ -57,9 +57,9 @@ theme_ui <- function(id, theme) {
       shiny::sidebarPanel(
         width = 3,
         class = "sidebar",
-        # Controls for the Indicators view
+        # Controls for the Indicators and Distribution views
         shiny::conditionalPanel(
-          condition = "input.view == 'indicators'",
+          condition = "input.view != 'sectors'",
           ns = ns,
           shiny::tags$label(class = "sidebar-label", `for` = ns("sector"), "Topic"),
           shiny::selectInput(
@@ -144,6 +144,35 @@ theme_ui <- function(id, theme) {
             )
           ),
           ctx_doc_link()
+        ),
+        # Description section for the Distribution view
+        shiny::conditionalPanel(
+          condition = "input.view == 'distribution'",
+          ns = ns,
+          shiny::hr(),
+          shiny::tags$label(
+            class = "sidebar-label",
+            "About this view"
+          ),
+          shiny::div(
+            class = "help-text",
+            "Each dot is a country: the selected country's regional peers on one strip, its income-group peers on the other. The axis shows the indicator's actual values, so each indicator has its own scale. The vertical lines are the means of country values for the region, the income group and the world. Hover a dot to name the country and find it in the other strips."
+          ),
+          ctx_term_list(
+            keys = c(
+              "reference-year",
+              "coverage-window",
+              "data-availability",
+              "score"
+            ),
+            labels = c(
+              "Which year is compared",
+              "Indicators marked >2010",
+              "Countries without a dot",
+              "The score in the tooltip"
+            )
+          ),
+          ctx_doc_link()
         )
       ),
       # 9 columns, filling the row beside the 3-column sidebar (the default is 8)
@@ -187,6 +216,23 @@ theme_ui <- function(id, theme) {
               ),
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput(ns("plot_indicators"), height = "600px"),
+                type = 8,
+                color = cpf_palette$wb_blue_mid
+              )
+            )
+          ),
+          shiny::tabPanel(
+            "Distribution",
+            value = "distribution",
+            shiny::div(
+              style = paste0(
+                "min-width: ",
+                PLOT_MIN_WIDTH_PX,
+                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+              ),
+              # The chart's height follows its number of indicators
+              shinycssloaders::withSpinner(
+                ggiraph::girafeOutput(ns("plot_distribution"), height = NULL),
                 type = 8,
                 color = cpf_palette$wb_blue_mid
               )
@@ -440,6 +486,41 @@ theme_server <- function(
         subcategory = selected_sector_r(),
         country_code = country_r(),
         bar_width = 0.70,
+        plot_width_px = session$clientData[[width_key]] %||% PLOT_MIN_WIDTH_PX,
+        interactive = TRUE
+      )
+    })
+
+    # --- Distribution view ------------------------------------------------------
+    # Every peer country's value for the selected sector, in the theme's list
+    # order. Reads the same response as the other views: no extra request.
+    peer_distribution_r <- shiny::reactive({
+      sector <- selected_sector_r()
+      d <- prep_peer_distribution(
+        api_data = theme_data_r(),
+        sector = sector,
+        country_code = country_r(),
+        countries = countries
+      )
+      shiny::validate(
+        shiny::need(!is.null(d), "Peer distributions need a newer version of the API.")
+      )
+      shiny::validate(
+        shiny::need(nrow(d$indicators) > 0, paste("No", sector, "data for this country."))
+      )
+      d$indicators <- d$indicators |>
+        apply_indicator_ordering(indicator_order = theme$indicators[[sector]]) |>
+        apply_subcategory_ordering(subcategory_order = theme$sub_categories[[sector]]) |>
+        dplyr::arrange(.data$sub_category, .data$indicator_short)
+      d
+    })
+
+    output$plot_distribution <- ggiraph::renderGirafe({
+      width_key <- paste0("output_", session$ns("plot_distribution"), "_width")
+      plot_peer_distribution(
+        data = peer_distribution_r(),
+        subcategory = selected_sector_r(),
+        country_name = country_name_r(),
         plot_width_px = session$clientData[[width_key]] %||% PLOT_MIN_WIDTH_PX,
         interactive = TRUE
       )

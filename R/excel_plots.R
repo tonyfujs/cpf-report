@@ -600,6 +600,432 @@ plot_indicator_bars_three_groups <- function(
   )
 }
 
+# Vertical offsets that keep dots with close x positions apart. Works in
+# pixels: `x` is each dot's position, `r` the dot radius, `max_offset` how far
+# a centre may sit from the strip's centre line. Dots keep their x; a dot that
+# fits nowhere stays on the centre line and overlaps. `fixed` dots are placed
+# first, so they stay on the centre line.
+#' @keywords internal
+.swarm_offsets <- function(x, r, max_offset, fixed = rep(FALSE, length(x))) {
+  steps <- seq_len(floor(max_offset / r)) * r
+  candidates <- c(0, as.vector(rbind(steps, -steps)))
+  offsets <- numeric(length(x))
+  placed <- integer()
+  for (i in order(!fixed, x)) {
+    near <- placed[abs(x[placed] - x[i]) < 2 * r]
+    is_free <- vapply(
+      candidates,
+      function(o) all((x[near] - x[i])^2 + (offsets[near] - o)^2 >= (2 * r)^2),
+      logical(1)
+    )
+    if (any(is_free)) {
+      offsets[i] <- candidates[which(is_free)[1]]
+    }
+    placed <- c(placed, i)
+  }
+  offsets
+}
+
+# Values rounded as the data drawer rounds them (no decimals from 1,000 up,
+# two below), without trailing zeros
+#' @keywords internal
+.format_peer_value <- function(x) {
+  ifelse(
+    abs(x) >= 1000,
+    scales::comma(x, accuracy = 1),
+    scales::comma(x, accuracy = 0.01, drop0trailing = TRUE)
+  )
+}
+
+#' Peer distributions for the indicators of one sector
+#'
+#' One panel per indicator, each on its own value axis. Every country in the
+#' selected country's region, and every country in its income group, is a dot
+#' on that group's strip. The selected country is marked in both strips, and
+#' labelled vertical lines mark the region, income-group and world means.
+#'
+#' @param data The list [prep_peer_distribution()] returns. Panels follow the
+#'   row order of `data$indicators`.
+#' @param subcategory Character: the sector's display label, used in the title
+#'   exactly as written.
+#' @param country_name Character: the selected country's name, used in the
+#'   title and on its label.
+#' @param plot_width_px Numeric: pixel width of the plot area (from Shiny).
+#'   Used to space dots that would otherwise overlap.
+#' @param interactive Logical: if TRUE (default), returns a `girafe` object in
+#'   which hovering a dot names the country and highlights it in every strip
+#'   and panel. If FALSE, returns a plain ggplot object.
+#'
+#' @examples
+#' peers <- list(
+#'   indicators = tibble::tibble(
+#'     indicator_short = "safe_water", indicator_label = "Safe water",
+#'     indicator_full = "Safely managed drinking water (% of population)",
+#'     sub_category = "WASH", direction = "higher_is_better",
+#'     country_best_year = "2022", country_value = 30
+#'   ),
+#'   dots = tibble::tibble(
+#'     indicator_short = "safe_water",
+#'     strip = rep(c("region", "income_group"), each = 3),
+#'     group_code = rep(c("SSF", "LMC"), each = 3),
+#'     group_name = rep(c("Sub-Saharan Africa", "Lower middle income"), each = 3),
+#'     country_code = c("SEN", "KEN", "MLI", "SEN", "KEN", "IND"),
+#'     country_name = c("Senegal", "Kenya", "Mali", "Senegal", "Kenya", "India"),
+#'     value = c(30, 20, 10, 30, 20, 60),
+#'     score = c(40, 30, 10, 40, 30, 70),
+#'     is_selected = c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE)
+#'   ),
+#'   lines = tibble::tibble(
+#'     indicator_short = "safe_water",
+#'     kind = c("region", "income_group", "world"),
+#'     group_code = c("SSF", "LMC", "World"),
+#'     value = c(20, 37, 50)
+#'   )
+#' )
+#' plot_peer_distribution(peers, "Water", "Senegal", interactive = FALSE)
+#'
+#' @return A `girafe` object when `interactive = TRUE`, otherwise a ggplot object.
+#' @export
+plot_peer_distribution <- function(
+  data,
+  subcategory,
+  country_name,
+  plot_width_px = 750,
+  interactive = TRUE
+) {
+  # --- Layout, in pixels from the bottom of a panel --------------------------
+  # The y scale runs 0-144 and a panel is drawn about that many pixels tall,
+  # so a pixel offset is also a y offset.
+  panel_px <- 144
+  band_mid <- c(region = 92, income_group = 36) # centre line of each strip
+  band_half <- 20
+  label_y <- c(country = 7, income_group = 64, region = 120, world = 136)
+  dot_r <- 4.5
+  gutter_px <- 190 # left margin holding the strip labels
+
+  indicators <- data$indicators |>
+    dplyr::mutate(indicator_short = as.character(.data$indicator_short))
+  panels <- indicators$indicator_short
+  as_panel <- function(d) {
+    d |>
+      dplyr::mutate(
+        indicator_short = factor(as.character(.data$indicator_short), levels = panels)
+      )
+  }
+
+  # Each panel's value range, to turn a value into a pixel position. The x
+  # scale adds 5% on each side, so the range spans 1 / 1.1 of the panel.
+  panel_w <- max(plot_width_px - gutter_px - 30, 200) / 1.1
+  ranges <- dplyr::bind_rows(
+    data$dots[c("indicator_short", "value")],
+    data$lines[c("indicator_short", "value")]
+  ) |>
+    dplyr::summarise(
+      lo = min(.data$value),
+      span = max(.data$value) - min(.data$value),
+      .by = "indicator_short"
+    )
+  with_position <- function(d) {
+    d |>
+      dplyr::left_join(ranges, by = "indicator_short") |>
+      dplyr::mutate(
+        x_frac = dplyr::if_else(.data$span > 0, (.data$value - .data$lo) / .data$span, 0.5),
+        # Labels near an edge are anchored to it, so they stay inside the panel
+        hjust = dplyr::case_when(.data$x_frac < 0.1 ~ 0, .data$x_frac > 0.9 ~ 1, TRUE ~ 0.5)
+      )
+  }
+
+  dots <- data$dots |>
+    with_position() |>
+    dplyr::left_join(
+      indicators[c("indicator_short", "country_best_year")],
+      by = "indicator_short"
+    ) |>
+    dplyr::mutate(
+      y = band_mid[.data$strip] +
+        .swarm_offsets(
+          .data$x_frac * panel_w,
+          r = dot_r,
+          max_offset = band_half - dot_r,
+          fixed = .data$is_selected
+        ),
+      tooltip = paste0(
+        "<b>", htmltools::htmlEscape(.data$country_name), "</b><br>",
+        .format_peer_value(.data$value), " \u00b7 ", .data$country_best_year,
+        dplyr::if_else(
+          is.na(.data$score),
+          "",
+          paste0("<br>Score ", round(.data$score))
+        )
+      ),
+      .by = c("indicator_short", "strip")
+    ) |>
+    as_panel()
+
+  bands <- dots |>
+    dplyr::summarise(
+      n = dplyr::n(),
+      .by = c("indicator_short", "strip", "group_name")
+    ) |>
+    dplyr::mutate(
+      y = band_mid[.data$strip],
+      title = dplyr::if_else(.data$strip == "region", "Region peers", "Income-group peers"),
+      detail = paste0(.data$group_name, " \u00b7 n = ", .data$n)
+    )
+
+  lines <- data$lines |>
+    with_position() |>
+    dplyr::mutate(
+      # A group's line spans its own strip; the world line spans both
+      y = dplyr::if_else(.data$kind == "world", 14, band_mid[.data$kind] - band_half - 3),
+      yend = dplyr::if_else(.data$kind == "world", 128, band_mid[.data$kind] + band_half + 3),
+      label_y = label_y[.data$kind],
+      label = paste(
+        dplyr::if_else(.data$kind == "world", "World mean", paste(.data$group_code, "mean")),
+        .format_peer_value(.data$value)
+      )
+    ) |>
+    as_panel()
+
+  country <- indicators |>
+    dplyr::filter(!is.na(.data$country_value)) |>
+    dplyr::transmute(.data$indicator_short, value = .data$country_value) |>
+    with_position() |>
+    dplyr::mutate(label = paste(country_name, .format_peer_value(.data$value))) |>
+    as_panel()
+
+  # --- Panel headers ---------------------------------------------------------
+  # Line 1 names the indicator; line 2 is its full name, which usually carries
+  # the unit, cut to what fits the panel.
+  headers <- indicators |>
+    dplyr::mutate(
+      full = dplyr::if_else(
+        .data$indicator_full == .data$indicator_label,
+        "",
+        paste0(
+          "<br><span style='font-size:8.5pt'>",
+          htmltools::htmlEscape(
+            stringr::str_trunc(.data$indicator_full, width = floor(panel_w / 5))
+          ),
+          "</span>"
+        )
+      ),
+      year = dplyr::if_else(
+        .data$country_best_year == ">2010",
+        "&gt;2010 average",
+        .data$country_best_year
+      ),
+      cue = dplyr::if_else(
+        .data$direction == "lower_is_better",
+        "\u2190 lower is better",
+        "higher is better \u2192"
+      ),
+      header = paste0(
+        dplyr::if_else(
+          is.na(.data$sub_category),
+          "",
+          paste0(htmltools::htmlEscape(as.character(.data$sub_category)), " \u00b7 ")
+        ),
+        "**", htmltools::htmlEscape(.data$indicator_label), "**",
+        " \u00b7 ", .data$year, " \u00b7 ", .data$cue, .data$full
+      )
+    )
+  header_labels <- stats::setNames(headers$header, headers$indicator_short)
+
+  line_colours <- c(
+    region = adjust_lightness(cpf_palette$region, -0.2),
+    income_group = adjust_lightness(cpf_palette$income_group, -0.2),
+    world = cpf_palette$neutral_dark
+  )
+  label_colour <- cpf_palette$wb_blue_dark
+
+  p <- ggplot2::ggplot() +
+    ggplot2::geom_rect(
+      data = bands,
+      ggplot2::aes(ymin = .data$y - band_half, ymax = .data$y + band_half),
+      xmin = -Inf,
+      xmax = Inf,
+      fill = cpf_palette$neutral_light
+    ) +
+    # Strip labels, right-aligned in the left margin
+    ggplot2::geom_text(
+      data = bands,
+      ggplot2::aes(y = .data$y + 6, label = paste0(.data$title, "   ")),
+      x = -Inf,
+      hjust = 1,
+      size = 3.4,
+      fontface = "bold",
+      colour = label_colour
+    ) +
+    ggplot2::geom_text(
+      data = bands,
+      ggplot2::aes(y = .data$y - 8, label = paste0(.data$detail, "   ")),
+      x = -Inf,
+      hjust = 1,
+      size = 2.9,
+      colour = cpf_palette$neutral_dark
+    ) +
+    ggplot2::geom_segment(
+      data = country,
+      ggplot2::aes(x = .data$value, xend = .data$value),
+      y = 14,
+      yend = band_mid[["region"]] + band_half,
+      colour = cpf_palette$country,
+      linewidth = 0.5
+    ) +
+    ggiraph::geom_point_interactive(
+      data = dots[!dots$is_selected, ],
+      ggplot2::aes(
+        x = .data$value,
+        y = .data$y,
+        fill = .data$strip,
+        colour = .data$strip,
+        tooltip = .data$tooltip,
+        data_id = .data$country_code
+      ),
+      shape = 21,
+      size = 2.6,
+      stroke = 0.4
+    ) +
+    ggplot2::geom_segment(
+      data = lines,
+      ggplot2::aes(
+        x = .data$value,
+        xend = .data$value,
+        y = .data$y,
+        yend = .data$yend,
+        colour = .data$kind,
+        linetype = .data$kind
+      ),
+      linewidth = 0.9
+    ) +
+    # Labels sit on a white ground, so a line crossing their lane does not
+    # strike them through
+    ggplot2::geom_label(
+      data = lines,
+      ggplot2::aes(
+        x = .data$value,
+        y = .data$label_y,
+        label = .data$label,
+        hjust = .data$hjust
+      ),
+      size = 3.1,
+      fontface = "bold",
+      colour = label_colour,
+      fill = "white",
+      border.colour = NA,
+      label.padding = ggplot2::unit(1.5, "pt")
+    ) +
+    ggiraph::geom_point_interactive(
+      data = dots[dots$is_selected, ],
+      ggplot2::aes(
+        x = .data$value,
+        y = .data$y,
+        tooltip = .data$tooltip,
+        data_id = .data$country_code
+      ),
+      shape = 21,
+      size = 4,
+      stroke = 1,
+      fill = cpf_palette$country,
+      colour = "white"
+    ) +
+    ggplot2::geom_label(
+      data = country,
+      ggplot2::aes(
+        x = .data$value,
+        label = .data$label,
+        hjust = .data$hjust
+      ),
+      y = label_y[["country"]],
+      size = 3.2,
+      fontface = "bold",
+      colour = label_colour,
+      fill = "white",
+      border.colour = NA,
+      label.padding = ggplot2::unit(1.5, "pt")
+    ) +
+    ggplot2::scale_fill_manual(
+      values = c(region = cpf_palette$region, income_group = cpf_palette$income_group),
+      guide = "none"
+    ) +
+    ggplot2::scale_colour_manual(values = line_colours, guide = "none") +
+    ggplot2::scale_linetype_manual(
+      values = c(region = "solid", income_group = "solid", world = "dashed"),
+      guide = "none"
+    ) +
+    ggplot2::scale_x_continuous(
+      labels = scales::label_comma(),
+      expand = ggplot2::expansion(mult = 0.05)
+    ) +
+    ggplot2::scale_y_continuous(
+      limits = c(0, panel_px),
+      breaks = NULL,
+      expand = c(0, 0)
+    ) +
+    ggplot2::coord_cartesian(clip = "off") +
+    ggplot2::facet_wrap(
+      ~indicator_short,
+      ncol = 1,
+      scales = "free_x",
+      labeller = ggplot2::as_labeller(header_labels)
+    ) +
+    ggplot2::labs(
+      x = NULL,
+      y = NULL,
+      title = paste0(
+        subcategory, " \u2014 ", country_name,
+        " among its regional and income-group peers"
+      )
+    ) +
+    cpf_theme(legend_position = "none", grid = "xy") +
+    ggplot2::theme(
+      strip.text = ggtext::element_markdown(
+        size = 10.5,
+        face = "plain",
+        hjust = 0,
+        lineheight = 1.25,
+        colour = cpf_palette$neutral_dark,
+        margin = ggplot2::margin(b = 4)
+      ),
+      strip.background = ggplot2::element_blank(),
+      panel.spacing.y = ggplot2::unit(14, "pt"),
+      plot.margin = ggplot2::margin(t = 8, r = 24, b = 8, l = gutter_px * 0.75)
+    )
+
+  if (!isTRUE(interactive)) {
+    return(p)
+  }
+
+  ggiraph::girafe(
+    ggobj = p,
+    width_svg = plot_width_px / 96,
+    # Per panel: the strips, plus its header, axis and spacing
+    height_svg = (length(panels) * (panel_px + 80) + 60) / 96,
+    options = list(
+      ggiraph::opts_tooltip(
+        css = paste0(
+          "background-color: white;",
+          paste0("color: ", cpf_palette$neutral_dark, ";"),
+          paste0("border: 1px solid ", cpf_palette$neutral_mid, ";"),
+          "border-radius: 4px;",
+          "padding: 6px 10px;",
+          "font-size: 13px;",
+          "box-shadow: 2px 2px 6px rgba(0,0,0,0.15);"
+        ),
+        use_fill = FALSE
+      ),
+      ggiraph::opts_hover(
+        css = paste0("stroke: ", cpf_palette$wb_blue_dark, "; stroke-width: 2px;")
+      ),
+      ggiraph::opts_hover_inv(css = "opacity: 0.35;"),
+      # Clicking a dot would otherwise recolour it as "selected"
+      ggiraph::opts_selection(type = "none"),
+      ggiraph::opts_sizing(rescale = TRUE)
+    )
+  )
+}
+
 #' Extract percentile data from unified table for plot rendering
 #'
 #' Takes output from `prep_indicator_wide_merged_three_groups()` and extracts

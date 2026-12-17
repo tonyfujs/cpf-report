@@ -66,6 +66,25 @@ test_that("the UI calls a sector a topic", {
   expect_no_match(html, "Sector")
 })
 
+test_that("the Distribution view follows the Indicators view", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  views <- regmatches(html, gregexpr('<a href="#tab-[^>]*data-value="[a-z]+"', html))[[1]]
+  expect_equal(sub('.*data-value="([a-z]+)"', "\\1", views), c("sectors", "indicators", "distribution"))
+  expect_match(html, 'id="infrastructure-plot_distribution"', fixed = TRUE)
+})
+
+test_that("the topic selector shows on both the Indicators and Distribution views", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  selector <- regexpr('id="infrastructure-sector"', html, fixed = TRUE)
+  conditions <- gregexpr('data-display-if="[^"]*"', html)[[1]]
+  # The condition of the panel that holds the selector: the last one before it
+  holder <- max(which(conditions < selector))
+  expect_equal(
+    regmatches(html, gregexpr('data-display-if="[^"]*"', html))[[1]][holder],
+    'data-display-if="input.view != &#39;sectors&#39;"'
+  )
+})
+
 test_that("the main panel fills the row beside the 3-column sidebar", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
   expect_match(html, 'class="col-sm-9 main-panel"', fixed = TRUE)
@@ -190,5 +209,45 @@ test_that("a sector's button opens that sector in the Indicators view", {
     session$setInputs(open_sector_2 = 1)
     expect_equal(opened$sector, "Water")
     expect_equal(opened$view, "indicators")
+  })
+})
+
+test_that("peer distributions follow the theme's order and need no second request", {
+  fetch <- fake_fetch()
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    session$setInputs(sector = "Energy")
+    d <- peer_distribution_r()
+    # Sub-categories in list order (Access, Generation), then indicators
+    expect_equal(
+      as.character(d$indicators$indicator_short),
+      c("elec_access", "clean_cooking", "renewable_share")
+    )
+    expect_s3_class(output$plot_distribution, "json")
+    expect_length(attr(fetch, "calls")$log, 1)
+  })
+})
+
+test_that("the Distribution view says so when the API predates peer values", {
+  fetch <- function(country_code, theme) fx_get_data(theme, peers = FALSE)
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    session$setInputs(sector = "Energy")
+    expect_error(output$plot_distribution, "Peer distributions need a newer version of the API.")
+    # The other views are unaffected
+    expect_equal(nrow(df_ind_unified()), 3)
+  })
+})
+
+test_that("a topic without peer values blanks only the Distribution view", {
+  fetch <- function(country_code, theme) {
+    api_data <- fx_get_data(theme)
+    api_data$peer_values <- api_data$peer_values[
+      api_data$peer_values$indicator_short != "safe_water",
+    ]
+    api_data
+  }
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    session$setInputs(sector = "Water")
+    expect_error(output$plot_distribution, "No Water data for this country")
+    expect_equal(nrow(df_ind_unified()), 1)
   })
 })
