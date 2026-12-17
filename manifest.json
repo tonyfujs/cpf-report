@@ -3108,22 +3108,22 @@
   },
   "files": {
     ".github/copilot-instructions.md": {
-      "checksum": "1e178242196de1bfa3988cf0ef324860"
+      "checksum": "ff42197b971f59827f11aa10cf5ec320"
     },
     ".Rbuildignore": {
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "f224cce93a506c5cd47aecd1afc199dd"
+      "checksum": "1981a02c34ea48033c373a7904dd6f34"
     },
     "app.R": {
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "7570df6af75ff5752b771213327368c1"
+      "checksum": "8078cf8f9f2f22ec972609d273f30765"
     },
     "DESCRIPTION": {
-      "checksum": "160756bf62588d8cafc6959db3a0d5d2"
+      "checksum": "6f8a1161ecddb5f1066ac7cf1ebb1b61"
     },
     "inst/methodology-context.json": {
       "checksum": "c500bf62ecf7949da1c5c1e070baa3ca"
@@ -3263,6 +3263,12 @@
     "man/PLOT_MIN_WIDTH_PX.Rd": {
       "checksum": "7963176c1ef3f4858d61abe1c8de3d6f"
     },
+    "man/plot_peer_distribution.Rd": {
+      "checksum": "dcf3890a87154b35b7c72e09533ff52d"
+    },
+    "man/prep_peer_distribution.Rd": {
+      "checksum": "7af1716437c32276b69bdc7b7f5b4bc6"
+    },
     "man/read_countries_api.Rd": {
       "checksum": "7b86d4ac97630b8401110401ef6640dd"
     },
@@ -3291,7 +3297,7 @@
       "checksum": "850811d40d3dbfe703c7ab2c704cc92c"
     },
     "NAMESPACE": {
-      "checksum": "0342fa5f11cf260ec21b102a4bb5237c"
+      "checksum": "98cad178cefafe6b1dfcda6fcb0e0d0d"
     },
     "R/_disable_autoload.R": {
       "checksum": "6ff6886a14db4a69c8035894daaa43a9"
@@ -3306,7 +3312,7 @@
       "checksum": "8071d19b80bbdc610349a3108618ab9c"
     },
     "R/excel_plots.R": {
-      "checksum": "ab8daa0d0695ddb701afab2472761e66"
+      "checksum": "c7a713ac1945a841002a8b917ec901f4"
     },
     "R/methodology.R": {
       "checksum": "c371a2fb29d4ddd7bca30dcf0e8a4314"
@@ -3315,7 +3321,7 @@
       "checksum": "af79aeca43d085ed183a99cbac60cf95"
     },
     "R/mod_theme.R": {
-      "checksum": "91f580eaf33817f6816c3918bbe36d4c"
+      "checksum": "f6b26bb79f9ac4859dc3645971399f2c"
     },
     "R/run_app.R": {
       "checksum": "c0dc42da27f79e58a55bbb28b83a0cf7"
@@ -3324,13 +3330,13 @@
       "checksum": "e016c9fcc1c86b7d317b6d9322fb0065"
     },
     "R/utils.R": {
-      "checksum": "3b5e0e052c9664160a9b9e906d5fb670"
+      "checksum": "95380c3fa025d957c1fec82dbba46c14"
     },
     "R/viz_design.R": {
       "checksum": "e5f7e145c1f4a79cb02552891067e70d"
     },
     "README.md": {
-      "checksum": "2dd63653a7885befdbbdb0c8ba4707f1"
+      "checksum": "3acc4c1db023d2d9d4c8a0d46cb9bcb4"
     }
   },
   "users": null
