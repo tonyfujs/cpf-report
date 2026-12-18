@@ -1,3 +1,31 @@
+# CSS for the Distribution view's "Highlight peers" control. The checked button
+# colours the dots of one group and fades the other peers. Each dot carries its
+# groups in `data-membership` (see plot_peer_distribution()), so the browser
+# does this alone: no redraw. Only the fill is set, because the hover outline
+# is a stroke and must still show on a highlighted dot.
+#' @keywords internal
+distribution_highlight_css <- function() {
+  fills <- c(
+    region = cpf_palette$region,
+    income_group = cpf_palette$income_group,
+    both = cpf_palette$peer_both
+  )
+  picked <- paste0(".distribution-view:has(input[value='", names(fills), "']:checked) ")
+  paste(
+    c(
+      paste0(
+        picked, "circle[data-membership~='", names(fills), "'] ",
+        "{ fill: ", fills, "; fill-opacity: 1; }"
+      ),
+      paste0(
+        picked, "circle[data-membership]:not([data-membership~='", names(fills), "']) ",
+        "{ fill-opacity: 0.15; stroke-opacity: 0.3; }"
+      )
+    ),
+    collapse = "\n"
+  )
+}
+
 #' @title App UI
 #' @keywords internal
 app_ui <- function(request, masters) {
@@ -456,8 +484,32 @@ app_ui <- function(request, masters) {
           letter-spacing: 0;
           vertical-align: middle;
         }
+
+        /* === Distribution view: the Highlight peers control, on one line === */
+        .distribution-view .form-group {
+          margin-bottom: 4px;
+        }
+
+        .distribution-view .control-label {
+          display: inline-block;
+          margin: 0 12px 0 0;
+          color: #002244;
+        }
+
+        .distribution-view .shiny-options-group {
+          display: inline-block;
+        }
+
+        .peer-swatch {
+          display: inline-block;
+          width: 10px;
+          height: 10px;
+          margin-right: 5px;
+          border-radius: 50%;
+        }
       "
       )),
+      shiny::tags$style(shiny::HTML(distribution_highlight_css())),
       # Contextual-help layer: the methodology bundle plus its CSS/JS
       methodology_context_tags()
     ),

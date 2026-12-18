@@ -251,3 +251,49 @@ test_that("a topic without peer values blanks only the Distribution view", {
     expect_equal(nrow(df_ind_unified()), 1)
   })
 })
+
+test_that("the Distribution view has a highlight control above its chart", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  view <- regexpr('class="distribution-view"', html, fixed = TRUE)
+  control <- regexpr('id="infrastructure-peer_highlight"', html, fixed = TRUE)
+  chart <- regexpr('id="infrastructure-plot_distribution"', html, fixed = TRUE)
+  expect_gt(view, 0)
+  expect_gt(control, view)
+  expect_gt(chart, control)
+})
+
+test_that("the Distribution sidebar describes one strip, its means and the highlight", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  expect_match(html, "in its income group, or in both", fixed = TRUE)
+  expect_match(html, "Highlight peers", fixed = TRUE)
+  # The first version's two strips and mean lines
+  expect_no_match(html, "on one strip", fixed = TRUE)
+  expect_no_match(html, "vertical lines", fixed = TRUE)
+})
+
+# The values of the highlight control's radio buttons, in order
+highlight_values <- function(html) {
+  inputs <- regmatches(html, gregexpr('<input type="radio"[^>]*>', html))[[1]]
+  sub('.*value="([a-z_]+)".*', "\\1", inputs)
+}
+
+test_that("the highlight control names the country's region and income group", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    html <- as.character(output$peer_highlight$html)
+    expect_equal(highlight_values(html), c("none", "region", "income_group", "both"))
+    expect_match(html, "Sub-Saharan Africa", fixed = TRUE)
+    expect_match(html, "Lower middle income", fixed = TRUE)
+    expect_match(html, "In both", fixed = TRUE)
+    # Nothing is highlighted until the reader asks
+    expect_match(html, 'value="none" checked', fixed = TRUE)
+  })
+})
+
+test_that("a country without an income-group classification is offered only its region", {
+  args <- theme_args()
+  args$countries$income_group_code[args$countries$country_code == "SEN"] <- "INX"
+  shiny::testServer(theme_server, args = args, {
+    html <- as.character(output$peer_highlight$html)
+    expect_equal(highlight_values(html), c("none", "region"))
+  })
+})

@@ -156,20 +156,20 @@ theme_ui <- function(id, theme) {
           ),
           shiny::div(
             class = "help-text",
-            "Each dot is a country: the selected country's regional peers on one strip, its income-group peers on the other. The axis shows the indicator's actual values, so each indicator has its own scale. The vertical lines are the means of country values for the region, the income group and the world. Hover a dot to name the country and find it in the other strips."
+            "Each dot is a country in the selected country's region, in its income group, or in both. The axis shows the indicator's actual values, so each indicator has its own scale. The triangles under the strip are the means of country values for the region, the income group and the world. The table beside the strip gives those means and marks whether the selected country does better (\u2713) or worse (\u2717) than each. Use \"Highlight peers\" to colour one group. Hover a dot to name the country and find it under the other indicators."
           ),
           ctx_term_list(
             keys = c(
               "reference-year",
               "coverage-window",
               "data-availability",
-              "score"
+              "direction"
             ),
             labels = c(
               "Which year is compared",
               "Indicators marked >2010",
               "Countries without a dot",
-              "The score in the tooltip"
+              "Which way is better"
             )
           ),
           ctx_doc_link()
@@ -225,11 +225,15 @@ theme_ui <- function(id, theme) {
             "Distribution",
             value = "distribution",
             shiny::div(
+              class = "distribution-view",
               style = paste0(
                 "min-width: ",
                 PLOT_MIN_WIDTH_PX,
                 "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
               ),
+              # Which peers to colour. The page's CSS acts on the checked button
+              # (distribution_highlight_css()), so the chart is not redrawn.
+              shiny::uiOutput(ns("peer_highlight")),
               # The chart's height follows its number of indicators
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput(ns("plot_distribution"), height = NULL),
@@ -513,6 +517,34 @@ theme_server <- function(
         apply_subcategory_ordering(subcategory_order = theme$sub_categories[[sector]]) |>
         dplyr::arrange(.data$sub_category, .data$indicator_short)
       d
+    })
+
+    # The "Highlight peers" buttons, named after the country's own groups. They
+    # depend on the country alone: a new topic keeps the choice, a new country
+    # renders them again, which returns them to None.
+    output$peer_highlight <- shiny::renderUI({
+      country <- countries[match(country_r(), countries$country_code), , drop = FALSE]
+      swatch <- function(colour) {
+        shiny::span(class = "peer-swatch", style = paste0("background-color: ", colour, ";"))
+      }
+      choices <- list(
+        none = "None",
+        region = shiny::tagList(swatch(cpf_palette$region), country$region),
+        income_group = shiny::tagList(swatch(cpf_palette$income_group), country$income_group),
+        both = shiny::tagList(swatch(cpf_palette$peer_both), "In both")
+      )
+      # An unclassified country has no income-group peers
+      if (!country$income_group_code %in% income_group_codes) {
+        choices <- choices[c("none", "region")]
+      }
+      shiny::radioButtons(
+        session$ns("highlight"),
+        label = "Highlight peers",
+        choiceNames = unname(choices),
+        choiceValues = names(choices),
+        selected = "none",
+        inline = TRUE
+      )
     })
 
     output$plot_distribution <- ggiraph::renderGirafe({

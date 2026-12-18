@@ -70,3 +70,17 @@ test_that("the DEV badge shows against the dev API", {
   expect_match(html, 'class="env-badge"', fixed = TRUE)
   expect_match(html, "DEV — test data", fixed = TRUE)
 })
+
+test_that("the highlight rules colour each peer group from the palette", {
+  css <- distribution_highlight_css()
+  for (group in c("region", "income_group", "both")) {
+    expect_match(css, paste0("input[value='", group, "']:checked"), fixed = TRUE)
+    expect_match(css, paste0("circle[data-membership~='", group, "']"), fixed = TRUE)
+  }
+  expect_match(css, paste0("fill: ", cpf_palette$region), fixed = TRUE)
+  expect_match(css, paste0("fill: ", cpf_palette$income_group), fixed = TRUE)
+  expect_match(css, paste0("fill: ", cpf_palette$peer_both), fixed = TRUE)
+  # The hover outline is a stroke: the rules must leave it alone
+  expect_no_match(css, "stroke:", fixed = TRUE)
+  expect_match(page_html(), css, fixed = TRUE)
+})
