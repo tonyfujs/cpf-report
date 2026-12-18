@@ -666,6 +666,10 @@ plot_indicator_bars_three_groups <- function(
 #' country's value and, for each mean, how many countries it covers, its value
 #' and a mark saying whether the country does better or worse than it.
 #'
+#' Consecutive indicators of one sub-topic form a group. The sub-topic is named
+#' once, in capitals over a dark rule, above the first panel of its group. A
+#' sector with a single sub-topic has no such headings.
+#'
 #' The chart has no legend of its own: the page shows one in the sidebar. A
 #' single line under the chart explains the marks the table does not name, for
 #' an image of the chart alone.
@@ -675,7 +679,8 @@ plot_indicator_bars_three_groups <- function(
 #' uses to colour one group without redrawing the chart.
 #'
 #' @param data The list [prep_peer_distribution()] returns. Panels follow the
-#'   row order of `data$indicators`.
+#'   row order of `data$indicators`, so sort it by `sub_category` first: a
+#'   sub-topic whose rows are apart is named once for each run of them.
 #' @param subcategory Character: the sector's display label, used in the title
 #'   exactly as written.
 #' @param country_name Character: the selected country's name, used in the
@@ -744,6 +749,7 @@ plot_peer_distribution <- function(
   cue_px <- 14 # the direction cue, above the strip
   header_px <- 18 # the panel's header line, above the cue
   rule_px <- 8 # between the header and the rule that opens the panel
+  group_px <- 26 # a sub-topic's heading and the space over it, above that rule
   dot_r <- 4.5
   mean_size <- 3 # a mean's triangle: about 13px wide ...
   mean_stroke <- 0.85 # ... with an outline of about 1.2px
@@ -758,6 +764,7 @@ plot_peer_distribution <- function(
   strip_top <- strip_bottom + strip_px
   cue_y <- strip_top + 4 + cue_px / 2
   header_y <- strip_top + 4 + cue_px + header_px / 2
+  # A panel's height. The one that opens a group of indicators is group_px taller.
   panel_h <- strip_top + 4 + cue_px + header_px + rule_px
   # Each kind of mean has its own row in the lane, so close means stay visible
   mean_y <- axis_px + c(region = 18, income_group = 12, world = 6)
@@ -786,7 +793,14 @@ plot_peer_distribution <- function(
         .data$country_best_year == ">2010",
         "&gt;2010 average",
         .data$country_best_year
-      )
+      ),
+      # A sub-topic is named once, above the first of its run of indicators. A
+      # sector with a single sub-topic has no headings, as the indicator chart
+      # has no facets for it.
+      sub_topic = dplyr::coalesce(as.character(.data$sub_category), "Other"),
+      starts_group = dplyr::n_distinct(.data$sub_topic) > 1 &
+        .data$sub_topic != dplyr::lag(.data$sub_topic, default = ""),
+      height = panel_h + dplyr::if_else(.data$starts_group, group_px, 0)
     )
   panels <- indicators$indicator_short
   as_panel <- function(d) {
@@ -795,6 +809,20 @@ plot_peer_distribution <- function(
         indicator_short = factor(as.character(.data$indicator_short), levels = panels)
       )
   }
+
+  # The rule that opens each panel: dark and thicker where a group starts
+  rules <- indicators |>
+    dplyr::transmute(
+      .data$indicator_short,
+      colour = dplyr::if_else(.data$starts_group, ink, cpf_palette$neutral_mid),
+      linewidth = dplyr::if_else(.data$starts_group, 0.5, 0.25)
+    ) |>
+    as_panel()
+  # Both ends of each panel's y scale. The panels differ in height, so the
+  # scale is free and these rows pin it: a unit stays a pixel in every panel.
+  y_ends <- indicators |>
+    dplyr::reframe(y = c(0, .data$height), .by = "indicator_short") |>
+    as_panel()
 
   # Each panel's value range, to turn a value into a pixel position
   ranges <- dplyr::bind_rows(
@@ -929,20 +957,13 @@ plot_peer_distribution <- function(
     as_panel()
 
   # --- Panel headers and key -------------------------------------------------
-  # One line: the indicator, its year and sub-category, then as much of the
-  # full name (which usually carries the unit) as the line has room for. It is
-  # drawn inside the panel, not as a facet strip, so its height is a constant
-  # and not a font metric.
+  # One line: the indicator and its year, then as much of the full name (which
+  # usually carries the unit) as the line has room for. The sub-topic is in the
+  # group's heading. The line is drawn inside the panel, not as a facet strip,
+  # so its height is a constant and not a font metric.
   headers <- indicators |>
     dplyr::mutate(
-      detail = paste0(
-        " \u00b7 ", .data$year,
-        dplyr::if_else(
-          is.na(.data$sub_category),
-          "",
-          paste0(" \u00b7 ", htmltools::htmlEscape(as.character(.data$sub_category)))
-        )
-      ),
+      detail = paste0(" \u00b7 ", .data$year),
       room = floor((panel_w - 6.5 * nchar(paste0(.data$indicator_label, .data$detail))) / 5) - 3,
       full = dplyr::case_when(
         .data$indicator_full == .data$indicator_label | .data$room < 12 ~ "",
@@ -981,15 +1002,26 @@ plot_peer_distribution <- function(
 
   # --- Plot ------------------------------------------------------------------
   p <- ggplot2::ggplot() +
-    # The rule that opens each panel
-    ggplot2::annotate(
-      "segment",
+    ggplot2::geom_blank(data = y_ends, ggplot2::aes(x = 0, y = .data$y)) +
+    ggplot2::geom_segment(
+      data = rules,
+      ggplot2::aes(colour = .data$colour, linewidth = .data$linewidth),
       x = 0,
       xend = panel_w,
       y = panel_h,
-      yend = panel_h,
-      colour = cpf_palette$neutral_mid,
-      linewidth = 0.25
+      yend = panel_h
+    ) +
+    # The sub-topic, over the rule that opens its group
+    ggplot2::geom_text(
+      data = as_panel(indicators[indicators$starts_group, ]),
+      ggplot2::aes(label = toupper(.data$sub_topic)),
+      x = 0,
+      y = panel_h + 5,
+      hjust = 0,
+      vjust = 0,
+      size = pt(10.5),
+      fontface = "bold",
+      colour = ink
     ) +
     # Tick lines cross the strip only: the lane under it is for the means
     ggplot2::geom_segment(
@@ -1171,10 +1203,11 @@ plot_peer_distribution <- function(
     ) +
     ggplot2::scale_fill_identity() +
     ggplot2::scale_colour_identity() +
+    ggplot2::scale_linewidth_identity() +
     ggplot2::scale_x_continuous(limits = c(0, panel_w), expand = c(0, 0)) +
-    ggplot2::scale_y_continuous(limits = c(0, panel_h), expand = c(0, 0)) +
+    ggplot2::scale_y_continuous(expand = c(0, 0)) +
     ggplot2::coord_cartesian(clip = "off") +
-    ggplot2::facet_wrap(~indicator_short, ncol = 1) +
+    ggplot2::facet_wrap(~indicator_short, ncol = 1, scales = "free_y") +
     ggplot2::labs(
       x = NULL,
       y = NULL,
@@ -1198,7 +1231,7 @@ plot_peer_distribution <- function(
       strip.background = ggplot2::element_blank(),
       panel.spacing.y = px(gap_px),
       panel.widths = px(panel_w),
-      panel.heights = px(rep(panel_h, length(panels))),
+      panel.heights = px(indicators$height),
       plot.margin = ggplot2::margin(t = 6, r = margin_px * 0.75, b = 6, l = margin_px * 0.75)
     )
 
@@ -1210,7 +1243,7 @@ plot_peer_distribution <- function(
     ggobj = p,
     width_svg = width_px / 96,
     height_svg = (top_px +
-      length(panels) * panel_h +
+      sum(indicators$height) +
       (length(panels) - 1) * gap_px +
       bottom_px) /
       96,

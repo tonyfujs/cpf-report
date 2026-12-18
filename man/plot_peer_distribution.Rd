@@ -14,7 +14,8 @@ plot_peer_distribution(
 }
 \arguments{
 \item{data}{The list \code{\link[=prep_peer_distribution]{prep_peer_distribution()}} returns. Panels follow the
-row order of \code{data$indicators}.}
+row order of \code{data$indicators}, so sort it by \code{sub_category} first: a
+sub-topic whose rows are apart is named once for each run of them.}
 
 \item{subcategory}{Character: the sector's display label, used in the title
 exactly as written.}
@@ -42,6 +43,10 @@ country's value and, for each mean, how many countries it covers, its value
 and a mark saying whether the country does better or worse than it.
 }
 \details{
+Consecutive indicators of one sub-topic form a group. The sub-topic is named
+once, in capitals over a dark rule, above the first panel of its group. A
+sector with a single sub-topic has no such headings.
+
 The chart has no legend of its own: the page shows one in the sidebar. A
 single line under the chart explains the marks the table does not name, for
 an image of the chart alone.

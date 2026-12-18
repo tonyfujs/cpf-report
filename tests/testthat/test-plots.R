@@ -186,6 +186,93 @@ test_that("the chart carries one key line, under it, and none above", {
   expect_match(key, "Does worse", fixed = TRUE)
 })
 
+# The fixture's Energy sector: two Access indicators, then one Generation
+test_that("each sub-topic is named once, in capitals, over the first panel of its group", {
+  d <- peer_input()
+  # A factor, as the app's ordering makes it
+  d$indicators$sub_category <- factor(d$indicators$sub_category, levels = c("Generation", "Access"))
+  p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
+  layers <- ggplot2::ggplot_build(p)$data
+  headings <- layers[vapply(layers, function(l) "ACCESS" %in% l$label, logical(1))][[1]]
+  expect_equal(headings$label, c("ACCESS", "GENERATION"))
+  expect_equal(as.integer(headings$PANEL), c(1, 3))
+  expect_equal(unique(headings$fontface), "bold")
+})
+
+test_that("an indicator's header gives its name and year, and leaves the sub-topic to the heading", {
+  labels <- peer_plot_aes()
+  header <- labels[grepl("Renewables", labels, fixed = TRUE)]
+  expect_length(header, 1)
+  expect_match(header, "2022", fixed = TRUE)
+  expect_no_match(header, "Generation", fixed = TRUE)
+})
+
+test_that("an indicator without a sub-topic is headed Other, beside named sub-topics", {
+  d <- peer_input()
+  d$indicators$sub_category[3] <- NA
+  p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
+  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
+  expect_true(all(c("ACCESS", "OTHER") %in% labels))
+})
+
+# Each panel's height in pixels, and the top of its y scale
+peer_panel_heights <- function(p) {
+  list(
+    px = as.numeric(p$theme$panel.heights) / 0.75, # a CSS pixel is 0.75pt
+    y_max = vapply(
+      ggplot2::ggplot_build(p)$layout$panel_params,
+      function(panel) panel$y.range[2],
+      numeric(1)
+    )
+  )
+}
+
+test_that("a panel that opens a group is 26px taller, and a unit is a pixel in every panel", {
+  p <- plot_peer_distribution(peer_input(), "Energy", "Senegal", interactive = FALSE)
+  heights <- peer_panel_heights(p)
+  expect_equal(heights$px - heights$px[2], c(26, 0, 26))
+  # Each y scale ends at its own panel's height: positions stay screen distances
+  expect_equal(heights$y_max, heights$px)
+})
+
+test_that("the rule that opens a group is dark and thicker; the others stay thin and grey", {
+  p <- plot_peer_distribution(peer_input(), "Energy", "Senegal", interactive = FALSE)
+  layers <- ggplot2::ggplot_build(p)$data
+  is_rule <- vapply(
+    layers,
+    function(l) "xend" %in% names(l) && all(l$x == 0) && all(l$y == l$yend),
+    logical(1)
+  )
+  expect_equal(sum(is_rule), 1)
+  rules <- layers[is_rule][[1]]
+  expect_equal(
+    rules$colour,
+    c(cpf_palette$wb_blue_dark, cpf_palette$neutral_mid, cpf_palette$wb_blue_dark)
+  )
+  expect_gt(rules$linewidth[1], rules$linewidth[2])
+  expect_equal(rules$linewidth[1], rules$linewidth[3])
+})
+
+test_that("a sector with one sub-topic has no heading, and panels of one height", {
+  d <- peer_input()
+  d$indicators$sub_category <- "Energy"
+  p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
+  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
+  expect_false("ENERGY" %in% labels)
+  heights <- peer_panel_heights(p)
+  expect_length(unique(heights$px), 1)
+  expect_equal(heights$y_max, heights$px)
+})
+
+test_that("the chart is taller by the room its headings take", {
+  # In pixels, at the default width of 750
+  chart_height <- function(d) 750 / plot_peer_distribution(d, "Energy", "Senegal")$x$ratio
+  d <- peer_input()
+  grouped <- chart_height(d)
+  d$indicators$sub_category <- "Energy"
+  expect_equal(grouped - chart_height(d), 2 * 26)
+})
+
 test_that("the direction cue sits at the end where better is", {
   api_data <- fx_get_data("infrastructure")
   api_data$values$direction[api_data$values$indicator_short == "elec_access"] <- "lower_is_better"
