@@ -252,23 +252,80 @@ test_that("a topic without peer values blanks only the Distribution view", {
   })
 })
 
-test_that("the Distribution view has a highlight control above its chart", {
+test_that("the highlight control and the legend sit in the sidebar, under the topic selector", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
-  view <- regexpr('class="distribution-view"', html, fixed = TRUE)
-  control <- regexpr('id="infrastructure-peer_highlight"', html, fixed = TRUE)
-  chart <- regexpr('id="infrastructure-plot_distribution"', html, fixed = TRUE)
-  expect_gt(view, 0)
-  expect_gt(control, view)
-  expect_gt(chart, control)
+  at <- function(x) regexpr(x, html, fixed = TRUE)
+  selector <- at('id="infrastructure-sector"')
+  control <- at('id="infrastructure-peer_highlight"')
+  legend <- at('id="infrastructure-distribution_legend"')
+  expect_gt(control, selector)
+  expect_gt(legend, control)
+  # Everything else in the sidebar comes after them, and the chart after that
+  expect_gt(at('id="infrastructure-toggle_data_drawer"'), legend)
+  expect_gt(at('role="main"'), at('id="infrastructure-toggle_data_drawer"'))
 })
 
-test_that("the Distribution sidebar describes one strip, its means and the highlight", {
+test_that("the highlight control and the legend show on the Distribution view only", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
-  expect_match(html, "in its income group, or in both", fixed = TRUE)
-  expect_match(html, "Highlight peers", fixed = TRUE)
+  control <- regexpr('id="infrastructure-peer_highlight"', html, fixed = TRUE)
+  conditions <- gregexpr('data-display-if="[^"]*"', html)[[1]]
+  # The condition of the panel that holds the control: the last one before it
+  holder <- max(which(conditions < control))
+  expect_equal(
+    regmatches(html, gregexpr('data-display-if="[^"]*"', html))[[1]][holder],
+    'data-display-if="input.view == &#39;distribution&#39;"'
+  )
+})
+
+test_that("one element holds both the highlight control and the chart it colours", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  # The highlight rules are scoped to this element (distribution_highlight_css())
+  scope <- gregexpr('class="row highlight-scope"', html, fixed = TRUE)[[1]]
+  expect_length(scope, 1)
+  expect_gt(regexpr('id="infrastructure-peer_highlight"', html, fixed = TRUE), scope)
+  expect_gt(regexpr('id="infrastructure-plot_distribution"', html, fixed = TRUE), scope)
+})
+
+test_that("the Distribution sidebar says what the legend does not", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  expect_match(html, "each indicator has its own scale", fixed = TRUE)
+  expect_match(html, "averages of country values", fixed = TRUE)
+  # The marks are explained by the legend, not by this text
+  expect_no_match(html, "triangles under the strip", fixed = TRUE)
   # The first version's two strips and mean lines
   expect_no_match(html, "on one strip", fixed = TRUE)
   expect_no_match(html, "vertical lines", fixed = TRUE)
+})
+
+test_that("the legend names the country and every mark of the chart", {
+  html <- as.character(distribution_legend_ui("Senegal", has_income_group = TRUE))
+  for (entry in c(
+    "Senegal",
+    "Peer country",
+    "Region mean",
+    "Income-group mean",
+    "World mean",
+    "Senegal does better than the mean",
+    "Senegal does worse"
+  )) {
+    expect_match(html, entry, fixed = TRUE)
+  }
+  # The marks are drawn in the chart's own colours
+  expect_match(html, cpf_palette$country, fixed = TRUE)
+  expect_match(html, cpf_palette$region, fixed = TRUE)
+  expect_match(html, cpf_palette$income_group, fixed = TRUE)
+})
+
+test_that("the legend escapes the country's name", {
+  html <- as.character(distribution_legend_ui("A <b>& B", has_income_group = TRUE))
+  expect_match(html, "A &lt;b&gt;&amp; B", fixed = TRUE)
+})
+
+test_that("the legend leaves out the income-group mean when the country has none", {
+  html <- as.character(distribution_legend_ui("Senegal", has_income_group = FALSE))
+  expect_match(html, "Region mean", fixed = TRUE)
+  expect_match(html, "World mean", fixed = TRUE)
+  expect_no_match(html, "Income-group mean", fixed = TRUE)
 })
 
 # The values of the highlight control's radio buttons, in order
@@ -284,8 +341,11 @@ test_that("the highlight control names the country's region and income group", {
     expect_match(html, "Sub-Saharan Africa", fixed = TRUE)
     expect_match(html, "Lower middle income", fixed = TRUE)
     expect_match(html, "In both", fixed = TRUE)
-    # Nothing is highlighted until the reader asks
+    # Nothing is highlighted until the reader asks: every peer is grey
     expect_match(html, 'value="none" checked', fixed = TRUE)
+    expect_match(html, paste0("background-color: ", cpf_palette$peer), fixed = TRUE)
+    # One choice per line: the sidebar is narrow
+    expect_no_match(html, "radio-inline", fixed = TRUE)
   })
 })
 
@@ -295,5 +355,14 @@ test_that("a country without an income-group classification is offered only its 
   shiny::testServer(theme_server, args = args, {
     html <- as.character(output$peer_highlight$html)
     expect_equal(highlight_values(html), c("none", "region"))
+    expect_no_match(as.character(output$distribution_legend$html), "Income-group mean", fixed = TRUE)
+  })
+})
+
+test_that("the sidebar legend names the selected country", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    html <- as.character(output$distribution_legend$html)
+    expect_match(html, "Senegal does better than the mean", fixed = TRUE)
+    expect_match(html, "Income-group mean", fixed = TRUE)
   })
 })

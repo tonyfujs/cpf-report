@@ -43,6 +43,82 @@ sector_grid_ui <- function(ns, sectors) {
   )
 }
 
+# The Distribution view's legend, for the sidebar: one row per mark of the
+# chart (plot_peer_distribution()), drawn as the chart draws it. A country
+# without an income group has no income-group mean to explain.
+#' @keywords internal
+distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
+  ink <- cpf_palette$wb_blue_dark
+  shape <- function(...) {
+    shiny::tags$svg(
+      class = "legend-mark",
+      width = 14,
+      height = 14,
+      viewBox = "0 0 14 14",
+      `aria-hidden` = "true",
+      ...
+    )
+  }
+  glyph <- function(text, colour) {
+    shiny::span(
+      class = "legend-mark",
+      style = paste0("color: ", colour, ";"),
+      `aria-hidden` = "true",
+      text
+    )
+  }
+  entry <- function(mark, text) {
+    shiny::div(class = "legend-row", mark, shiny::span(text))
+  }
+
+  means <- .peer_means()
+  kinds <- names(means$names)
+  if (!has_income_group) {
+    kinds <- setdiff(kinds, "income_group")
+  }
+
+  shiny::div(
+    class = "distribution-legend",
+    shiny::tags$label(class = "sidebar-label", "Legend"),
+    entry(
+      shape(shiny::tags$polygon(
+        points = "7,1 13,7 7,13 1,7",
+        fill = cpf_palette$country,
+        stroke = "white"
+      )),
+      country_name
+    ),
+    entry(
+      shape(shiny::tags$circle(
+        cx = 7,
+        cy = 7,
+        r = 4.5,
+        fill = cpf_palette$peer,
+        `fill-opacity` = 0.6,
+        stroke = adjust_lightness(cpf_palette$peer, -0.2),
+        `stroke-width` = 0.8
+      )),
+      "Peer country"
+    ),
+    lapply(kinds, function(kind) {
+      entry(
+        shape(shiny::tags$polygon(
+          points = "7,2 12.5,12 1.5,12",
+          fill = means$fills[[kind]],
+          stroke = ink,
+          `stroke-width` = 1.2
+        )),
+        means$names[[kind]]
+      )
+    }),
+    entry(
+      glyph("\u2713", cpf_palette$positive),
+      paste(country_name, "does better than the mean")
+    ),
+    entry(glyph("\u2717", cpf_palette$negative), paste(country_name, "does worse"))
+  )
+}
+
 #' Theme dashboard UI
 #'
 #' @param id Module id: the theme id.
@@ -69,6 +145,15 @@ theme_ui <- function(id, theme) {
             selected = theme$sectors[[1]]
           ),
           shiny::helpText("Choose a topic to view its indicators."),
+          # Distribution view: which peers to colour, then the chart's legend.
+          # The page's CSS acts on the checked button
+          # (distribution_highlight_css()), so the chart is not redrawn.
+          shiny::conditionalPanel(
+            condition = "input.view == 'distribution'",
+            ns = ns,
+            shiny::uiOutput(ns("peer_highlight")),
+            shiny::uiOutput(ns("distribution_legend"))
+          ),
           shiny::actionButton(
             inputId = ns("toggle_data_drawer"),
             label = "View Data",
@@ -156,7 +241,7 @@ theme_ui <- function(id, theme) {
           ),
           shiny::div(
             class = "help-text",
-            "Each dot is a country in the selected country's region, in its income group, or in both. The axis shows the indicator's actual values, so each indicator has its own scale. The triangles under the strip are the means of country values for the region, the income group and the world. The table beside the strip gives those means and marks whether the selected country does better (\u2713) or worse (\u2717) than each. Use \"Highlight peers\" to colour one group. Hover a dot to name the country and find it under the other indicators."
+            "Each strip shows one indicator's actual values, so each indicator has its own scale. The dots are the countries in the selected country's region, in its income group, or in both. The means are simple averages of country values, and the table beside each strip says how many countries each one covers. Hover a dot to name the country and find it under the other indicators."
           ),
           ctx_term_list(
             keys = c(
@@ -225,15 +310,11 @@ theme_ui <- function(id, theme) {
             "Distribution",
             value = "distribution",
             shiny::div(
-              class = "distribution-view",
               style = paste0(
                 "min-width: ",
                 PLOT_MIN_WIDTH_PX,
                 "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
               ),
-              # Which peers to colour. The page's CSS acts on the checked button
-              # (distribution_highlight_css()), so the chart is not redrawn.
-              shiny::uiOutput(ns("peer_highlight")),
               # The chart's height follows its number of indicators
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput(ns("plot_distribution"), height = NULL),
@@ -244,7 +325,10 @@ theme_ui <- function(id, theme) {
           )
         )
       )
-    ),
+    ) |>
+      # The scope of the highlight rules (distribution_highlight_css()): the one
+      # element that holds both the control, in the sidebar, and the chart
+      htmltools::tagAppendAttributes(class = "highlight-scope"),
     # Slide-out drawer for the indicator values. It stays inside the theme's
     # tab, so it is hidden, and its table suspended, while another theme shows.
     shiny::div(
@@ -528,7 +612,8 @@ theme_server <- function(
         shiny::span(class = "peer-swatch", style = paste0("background-color: ", colour, ";"))
       }
       choices <- list(
-        none = "None",
+        # The grey every peer has until a group is picked
+        none = shiny::tagList(swatch(cpf_palette$peer), "None"),
         region = shiny::tagList(swatch(cpf_palette$region), country$region),
         income_group = shiny::tagList(swatch(cpf_palette$income_group), country$income_group),
         both = shiny::tagList(swatch(cpf_palette$peer_both), "In both")
@@ -542,8 +627,16 @@ theme_server <- function(
         label = "Highlight peers",
         choiceNames = unname(choices),
         choiceValues = names(choices),
-        selected = "none",
-        inline = TRUE
+        selected = "none"
+      )
+    })
+
+    # The chart's legend, under the buttons. It too depends on the country alone.
+    output$distribution_legend <- shiny::renderUI({
+      country <- countries[match(country_r(), countries$country_code), , drop = FALSE]
+      distribution_legend_ui(
+        country_name_r(),
+        has_income_group = country$income_group_code %in% income_group_codes
       )
     })
 

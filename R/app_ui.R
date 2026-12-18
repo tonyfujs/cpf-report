@@ -2,7 +2,9 @@
 # colours the dots of one group and fades the other peers. Each dot carries its
 # groups in `data-membership` (see plot_peer_distribution()), so the browser
 # does this alone: no redraw. Only the fill is set, because the hover outline
-# is a stroke and must still show on a highlighted dot.
+# is a stroke and must still show on a highlighted dot. The control is in the
+# sidebar and the chart in the main panel, so the rules are scoped to the
+# element theme_ui() marks as holding both, one per theme.
 #' @keywords internal
 distribution_highlight_css <- function() {
   fills <- c(
@@ -10,7 +12,7 @@ distribution_highlight_css <- function() {
     income_group = cpf_palette$income_group,
     both = cpf_palette$peer_both
   )
-  picked <- paste0(".distribution-view:has(input[value='", names(fills), "']:checked) ")
+  picked <- paste0(".highlight-scope:has(input[value='", names(fills), "']:checked) ")
   paste(
     c(
       paste0(
@@ -485,19 +487,32 @@ app_ui <- function(request, masters) {
           vertical-align: middle;
         }
 
-        /* === Distribution view: the Highlight peers control, on one line === */
-        .distribution-view .form-group {
-          margin-bottom: 4px;
+        /* === Distribution view: the Highlight peers control and the legend, in the sidebar === */
+        .sidebar .shiny-input-radiogroup {
+          margin-top: 14px;
+          margin-bottom: 10px;
         }
 
-        .distribution-view .control-label {
-          display: inline-block;
-          margin: 0 12px 0 0;
+        /* Reads as the sidebar's other headings (.sidebar-label) */
+        .sidebar .shiny-input-radiogroup > .control-label {
+          font-weight: 600;
+          color: #002244;
+          font-size: 15px;
+          margin-bottom: 6px;
+        }
+
+        .sidebar .radio {
+          margin-top: 4px;
+          margin-bottom: 4px;
+          font-size: 13px;
           color: #002244;
         }
 
-        .distribution-view .shiny-options-group {
-          display: inline-block;
+        /* The sidebar's text-input styling must not reach the radio buttons */
+        .sidebar input[type='radio'] {
+          height: auto;
+          padding: 0;
+          border: none;
         }
 
         .peer-swatch {
@@ -506,6 +521,26 @@ app_ui <- function(request, masters) {
           height: 10px;
           margin-right: 5px;
           border-radius: 50%;
+        }
+
+        .distribution-legend {
+          margin-bottom: 14px;
+        }
+
+        .legend-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 4px 0;
+          font-size: 13px;
+          line-height: 1.3;
+          color: #002244;
+        }
+
+        .legend-mark {
+          flex: 0 0 14px;
+          text-align: center;
+          font-weight: 700;
         }
       "
       )),

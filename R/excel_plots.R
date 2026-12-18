@@ -637,6 +637,25 @@ plot_indicator_bars_three_groups <- function(
   )
 }
 
+# The three means of the Distribution view, in table order: each one's label
+# and marker fill. The chart and the sidebar legend both read them here, so
+# the two cannot drift apart.
+#' @keywords internal
+.peer_means <- function() {
+  list(
+    names = c(
+      region = "Region mean",
+      income_group = "Income-group mean",
+      world = "World mean"
+    ),
+    fills = c(
+      region = cpf_palette$region,
+      income_group = cpf_palette$income_group,
+      world = cpf_palette$neutral_dark
+    )
+  )
+}
+
 #' Peer distributions for the indicators of one sector
 #'
 #' One panel per indicator, each on its own value axis. Every country in the
@@ -733,16 +752,8 @@ plot_peer_distribution <- function(
   name_x <- table_x + 30
 
   ink <- cpf_palette$wb_blue_dark
-  mean_names <- c(
-    region = "Region mean",
-    income_group = "Income-group mean",
-    world = "World mean"
-  )
-  mean_fills <- c(
-    region = cpf_palette$region,
-    income_group = cpf_palette$income_group,
-    world = cpf_palette$neutral_dark
-  )
+  mean_names <- .peer_means()$names
+  mean_fills <- .peer_means()$fills
   mark_colours <- c(
     "\u2713" = cpf_palette$positive,
     "\u2717" = cpf_palette$negative,

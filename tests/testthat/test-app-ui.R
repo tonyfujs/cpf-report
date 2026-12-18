@@ -74,7 +74,12 @@ test_that("the DEV badge shows against the dev API", {
 test_that("the highlight rules colour each peer group from the palette", {
   css <- distribution_highlight_css()
   for (group in c("region", "income_group", "both")) {
-    expect_match(css, paste0("input[value='", group, "']:checked"), fixed = TRUE)
+    # Scoped to the element that holds both the control and the chart
+    expect_match(
+      css,
+      paste0(".highlight-scope:has(input[value='", group, "']:checked)"),
+      fixed = TRUE
+    )
     expect_match(css, paste0("circle[data-membership~='", group, "']"), fixed = TRUE)
   }
   expect_match(css, paste0("fill: ", cpf_palette$region), fixed = TRUE)
