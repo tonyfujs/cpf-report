@@ -87,16 +87,73 @@ test_that("the distribution chart draws every peer once, in grey, and the countr
 
 test_that("the table names each mean with its count and value, and the country with its value", {
   labels <- peer_plot_aes()
+  # The name and the count are separate labels: the count is set in grey
   expect_true(all(
     c(
-      "Region mean \u00b7 3 countries",
-      "Income-group mean \u00b7 3 countries",
-      "World mean \u00b7 5 countries",
+      "Region mean",
+      "Income-group mean",
+      "World mean",
+      "3 countries",
+      "5 countries",
       "45"
     ) %in% labels
   ))
   # elec_access is 28 for the country. Like 45, it is not an axis tick.
   expect_true(all(c("Senegal", "28") %in% labels))
+})
+
+test_that("a mean covering one country says so in the singular", {
+  d <- peer_input()
+  d$means$n[d$means$kind == "region"] <- 1
+  p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
+  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
+  expect_true("1 country" %in% labels)
+  expect_false("1 countries" %in% labels)
+})
+
+test_that("a long value gets a wider column, clear of the count beside it", {
+  # Where the counts end: they are right-aligned, left of the values
+  count_x <- function(d) {
+    p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
+    layers <- ggplot2::ggplot_build(p)$data
+    counts <- layers[vapply(layers, function(l) "3 countries" %in% l$label, logical(1))][[1]]
+    unique(counts$x)
+  }
+  d <- peer_input()
+  usual <- count_x(d)
+  d$means$value[d$means$kind == "world"] <- 3019010
+  expect_lt(count_x(d), usual - 10)
+})
+
+test_that("the mean markers have a dark outline, and the world mean is dark", {
+  p <- plot_peer_distribution(peer_input(), "Energy", "Senegal", interactive = FALSE)
+  layers <- ggplot2::ggplot_build(p)$data
+  points <- dplyr::bind_rows(layers[vapply(layers, function(l) "shape" %in% names(l), logical(1))])
+  means <- points[points$shape == 24, ]
+  expect_setequal(
+    unique(means$fill),
+    c(cpf_palette$region, cpf_palette$income_group, cpf_palette$wb_blue_dark)
+  )
+  expect_equal(unique(means$colour), cpf_palette$wb_blue_dark)
+})
+
+test_that("hovering a mean names it, with its value and its count", {
+  tooltips <- peer_plot_aes(aes = "tooltip")
+  expect_true(all(
+    c(
+      "<b>Region mean</b><br>40 \u00b7 3 countries",
+      "<b>Income-group mean</b><br>45 \u00b7 3 countries",
+      "<b>World mean</b><br>50 \u00b7 5 countries"
+    ) %in% tooltips
+  ))
+})
+
+test_that("hovering a mean marks no country: its marker has a tooltip and no id", {
+  g <- plot_peer_distribution(peer_input(), "Energy", "Senegal")
+  polygons <- regmatches(g$x$html, gregexpr("<polygon[^>]*>", g$x$html))[[1]]
+  means <- polygons[grepl("Region mean", polygons, fixed = TRUE)]
+  expect_length(means, 3) # one per indicator
+  expect_false(any(grepl("data-id", means, fixed = TRUE)))
 })
 
 test_that("each mean row carries only a mark saying whether the country does better", {
@@ -119,11 +176,14 @@ test_that("each mean row carries only a mark saying whether the country does bet
   expect_equal(sum(labels == "\u2717"), 6)
 })
 
-test_that("the key says once what the marks mean", {
+test_that("the chart carries one key line, under it, and none above", {
   p <- plot_peer_distribution(peer_input(), "Energy", "Senegal", interactive = FALSE)
-  key <- ggplot2::get_labs(p)$subtitle
-  expect_match(key, "Senegal does better than the mean", fixed = TRUE)
-  expect_match(key, "does worse", fixed = TRUE)
+  # The legend is in the sidebar. This line is for an image of the chart alone.
+  expect_null(ggplot2::get_labs(p)$subtitle)
+  key <- ggplot2::get_labs(p)$caption
+  expect_match(key, "Peer country", fixed = TRUE)
+  expect_match(key, "Does better than the mean", fixed = TRUE)
+  expect_match(key, "Does worse", fixed = TRUE)
 })
 
 test_that("the direction cue sits at the end where better is", {
@@ -142,6 +202,22 @@ test_that("the direction cue sits at the end where better is", {
   expect_equal(nrow(higher), 2)
   expect_true(all(lower$x < higher$x))
   expect_equal(unique(cues$fontface), "bold")
+})
+
+test_that("the direction cue's arrow is drawn, and points where better is", {
+  api_data <- fx_get_data("infrastructure")
+  api_data$values$direction[api_data$values$indicator_short == "elec_access"] <- "lower_is_better"
+  d <- peer_input(api_data)
+  p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
+  # As a glyph in the label the arrow renders small and low
+  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
+  expect_false(any(grepl("[\u2190\u2192]", labels)))
+  is_arrow <- vapply(p$layers, function(l) !is.null(l$geom_params$arrow), logical(1))
+  expect_equal(sum(is_arrow), 1)
+  arrows <- ggplot2::layer_data(p, which(is_arrow))
+  lower <- as.integer(arrows$PANEL) == match("elec_access", d$indicators$indicator_short)
+  expect_true(all(arrows$xend[lower] < arrows$x[lower]))
+  expect_true(all(arrows$xend[!lower] > arrows$x[!lower]))
 })
 
 test_that("a dot's tooltip gives the country, its value and the year, and no score", {
@@ -167,7 +243,7 @@ test_that("a country without an income-group mean still draws", {
   api_data$values$group_mean_income_group <- NA_real_
   labels <- peer_plot_aes(api_data)
   expect_false(any(grepl("Income-group mean", labels)))
-  expect_true("Region mean \u00b7 3 countries" %in% labels)
+  expect_true("Region mean" %in% labels)
 })
 
 test_that("peer values drop trailing zeros and decimals from 1,000 up", {

@@ -651,7 +651,8 @@ plot_indicator_bars_three_groups <- function(
     fills = c(
       region = cpf_palette$region,
       income_group = cpf_palette$income_group,
-      world = cpf_palette$neutral_dark
+      # Not a grey: the peer dots are grey
+      world = cpf_palette$wb_blue_dark
     )
   )
 }
@@ -662,8 +663,12 @@ plot_indicator_bars_three_groups <- function(
 #' selected country's region or income group is one grey dot on a single strip;
 #' the selected country is a red diamond. Triangles under the strip mark the
 #' region, income-group and world means. A table beside the strip gives the
-#' country's value and each mean's value, with a mark saying whether the
-#' country does better or worse than that mean.
+#' country's value and, for each mean, how many countries it covers, its value
+#' and a mark saying whether the country does better or worse than it.
+#'
+#' The chart has no legend of its own: the page shows one in the sidebar. A
+#' single line under the chart explains the marks the table does not name, for
+#' an image of the chart alone.
 #'
 #' Each peer dot carries a `data-membership` attribute (`"region"`,
 #' `"income_group"`, or `"region income_group both"`), which the page's CSS
@@ -674,12 +679,13 @@ plot_indicator_bars_three_groups <- function(
 #' @param subcategory Character: the sector's display label, used in the title
 #'   exactly as written.
 #' @param country_name Character: the selected country's name, used in the
-#'   title, the key and the table.
+#'   title and the table.
 #' @param plot_width_px Numeric: pixel width of the plot area (from Shiny).
 #'   The chart is laid out in pixels for this width.
 #' @param interactive Logical: if TRUE (default), returns a `girafe` object in
-#'   which hovering a dot names the country and highlights it in every panel.
-#'   If FALSE, returns a plain ggplot object.
+#'   which hovering a dot names the country and highlights it in every panel,
+#'   and hovering a triangle names the mean. If FALSE, returns a plain ggplot
+#'   object.
 #'
 #' @examples
 #' peers <- list(
@@ -723,16 +729,27 @@ plot_peer_distribution <- function(
   pt <- function(x) x / ggplot2::.pt # font size in points, as a ggplot size
   width_px <- max(plot_width_px, 600)
   margin_px <- 14 # left and right of the panels
-  table_px <- 300 # the table right of the strip
+  # The table's last column is as wide as its longest value: about 7px a digit
+  values <- c(data$indicators$country_value, data$means$value)
+  value_labels <- .format_peer_value(values[!is.na(values)])
+  value_px <- max(
+    45,
+    7 * nchar(gsub("[,.]", "", value_labels)) + 3.5 * nchar(gsub("[^,.]", "", value_labels))
+  )
+  table_px <- 255 + value_px # the table right of the strip: 300 for most values
   pad_px <- 14 # keeps the outermost dots inside the strip
   axis_px <- 16 # tick labels
-  lane_px <- 18 # the mean markers, between the axis and the strip
+  lane_px <- 26 # the mean markers, between the axis and the strip
   strip_px <- 38
   cue_px <- 14 # the direction cue, above the strip
   header_px <- 18 # the panel's header line, above the cue
+  rule_px <- 8 # between the header and the rule that opens the panel
   dot_r <- 4.5
-  gap_px <- 12 # between panels
-  top_px <- 98 # title, key and outer margins
+  mean_size <- 3 # a mean's triangle: about 13px wide ...
+  mean_stroke <- 0.85 # ... with an outline of about 1.2px
+  gap_px <- 10 # between panels
+  top_px <- 57 # title and outer margin
+  bottom_px <- 33 # key line and outer margin
 
   panel_w <- width_px - 2 * margin_px
   strip_w <- panel_w - table_px
@@ -741,15 +758,16 @@ plot_peer_distribution <- function(
   strip_top <- strip_bottom + strip_px
   cue_y <- strip_top + 4 + cue_px / 2
   header_y <- strip_top + 4 + cue_px + header_px / 2
-  panel_h <- strip_top + 4 + cue_px + header_px
-  # Each kind of mean has its own row in the lane, so close means never overlap
-  mean_y <- axis_px + c(region = 13, income_group = 9, world = 5)
+  panel_h <- strip_top + 4 + cue_px + header_px + rule_px
+  # Each kind of mean has its own row in the lane, so close means stay visible
+  mean_y <- axis_px + c(region = 18, income_group = 12, world = 6)
   # Table: one row for the country, then one per mean
   table_x <- strip_w + 22
-  table_rows <- strip_top + 6 - 15 * (0:3)
+  table_rows <- strip_top + 8 - 17 * (0:3)
   mark_x <- table_x + 5
-  marker_x <- table_x + 20
-  name_x <- table_x + 30
+  marker_x <- table_x + 21
+  name_x <- table_x + 33
+  count_x <- panel_w - value_px - 12 # right edge of the counts; the values end at panel_w
 
   ink <- cpf_palette$wb_blue_dark
   mean_names <- .peer_means()$names
@@ -859,17 +877,18 @@ plot_peer_distribution <- function(
         !.data$better ~ "\u2717"
       ),
       mark_colour = unname(mark_colours[.data$mark]),
-      label = paste0(
-        mean_names[as.character(.data$kind)], " \u00b7 ", .data$n,
-        dplyr::if_else(.data$n == 1, " country", " countries")
-      ),
-      value_label = .format_peer_value(.data$value)
+      label = unname(mean_names[as.character(.data$kind)]),
+      count_label = paste0(.data$n, dplyr::if_else(.data$n == 1, " country", " countries")),
+      value_label = .format_peer_value(.data$value),
+      tooltip = paste0(
+        "<b>", .data$label, "</b><br>",
+        .data$value_label, " \u00b7 ", .data$count_label
+      )
     ) |>
     # A mean the API does not give leaves no gap in the table
     dplyr::arrange(.data$kind) |>
     dplyr::mutate(row_y = table_rows[dplyr::row_number() + 1], .by = "indicator_short") |>
     as_panel()
-  means$outline <- vapply(means$fill, adjust_lightness, character(1), amount = -0.2)
   country <- as_panel(country)
 
   ticks <- ranges |>
@@ -894,12 +913,17 @@ plot_peer_distribution <- function(
     ) |>
     as_panel()
 
+  # The cue's arrow is drawn, not typed: as a glyph it renders small and low.
+  # Its head is at the strip's end where better is; the text follows its tail.
+  arrow_px <- 12
   cues <- indicators |>
     dplyr::transmute(
       .data$indicator_short,
       lower = .data$direction == "lower_is_better",
-      label = dplyr::if_else(.data$lower, "\u2190 LOWER IS BETTER", "HIGHER IS BETTER \u2192"),
-      x = dplyr::if_else(.data$lower, 0, strip_w),
+      label = dplyr::if_else(.data$lower, "LOWER IS BETTER", "HIGHER IS BETTER"),
+      arrow_head = dplyr::if_else(.data$lower, 0, strip_w),
+      arrow_tail = dplyr::if_else(.data$lower, arrow_px, strip_w - arrow_px),
+      x = dplyr::if_else(.data$lower, arrow_px + 5, strip_w - arrow_px - 5),
       hjust = dplyr::if_else(.data$lower, 0, 1)
     ) |>
     as_panel()
@@ -943,26 +967,35 @@ plot_peer_distribution <- function(
     ) |>
     as_panel()
 
+  # The page's legend is in the sidebar. This one line stays with the chart, for
+  # an image of it alone: it says what the table beside each strip does not.
   swatch <- function(glyph, colour) {
     paste0("<span style='color:", colour, "'>", glyph, "</span>")
   }
   key_gap <- paste0(" ", swatch("|", cpf_palette$neutral_mid), " ")
-  key_country <- htmltools::htmlEscape(country_name)
   key <- paste0(
-    swatch("\u25c6", cpf_palette$country), " ", key_country, key_gap,
     swatch("\u25cf", cpf_palette$peer), " Peer country", key_gap,
-    swatch("\u25b2", cpf_palette$neutral_dark), " Mean of country values",
-    "<br>",
-    swatch("**\u2713**", cpf_palette$positive), " ", key_country, " does better than the mean", key_gap,
-    swatch("**\u2717**", cpf_palette$negative), " does worse"
+    swatch("**\u2713**", cpf_palette$positive), " Does better than the mean", key_gap,
+    swatch("**\u2717**", cpf_palette$negative), " Does worse"
   )
 
   # --- Plot ------------------------------------------------------------------
   p <- ggplot2::ggplot() +
+    # The rule that opens each panel
+    ggplot2::annotate(
+      "segment",
+      x = 0,
+      xend = panel_w,
+      y = panel_h,
+      yend = panel_h,
+      colour = cpf_palette$neutral_mid,
+      linewidth = 0.25
+    ) +
+    # Tick lines cross the strip only: the lane under it is for the means
     ggplot2::geom_segment(
       data = ticks,
       ggplot2::aes(x = .data$x, xend = .data$x),
-      y = axis_px,
+      y = strip_bottom,
       yend = strip_top,
       colour = cpf_palette$neutral_mid,
       linewidth = 0.25
@@ -1002,6 +1035,16 @@ plot_peer_distribution <- function(
       fontface = "bold",
       colour = ink
     ) +
+    ggplot2::geom_segment(
+      data = cues,
+      ggplot2::aes(x = .data$arrow_tail, xend = .data$arrow_head),
+      y = cue_y,
+      yend = cue_y,
+      arrow = ggplot2::arrow(length = px(4), type = "closed"),
+      arrow.fill = ink,
+      colour = ink,
+      linewidth = 0.5
+    ) +
     # The country's guide line, down through the means
     ggplot2::geom_segment(
       data = country,
@@ -1028,12 +1071,15 @@ plot_peer_distribution <- function(
       fill = cpf_palette$peer,
       colour = adjust_lightness(cpf_palette$peer, -0.2)
     ) +
-    ggplot2::geom_point(
-      data = means,
-      ggplot2::aes(x = .data$x, y = .data$y, fill = .data$fill, colour = .data$outline),
+    # The means, world first so the region's marker is on top where they meet.
+    # A tooltip and no data_id: hovering one names it and marks no country.
+    ggiraph::geom_point_interactive(
+      data = means[order(means$kind, decreasing = TRUE), ],
+      ggplot2::aes(x = .data$x, y = .data$y, fill = .data$fill, tooltip = .data$tooltip),
       shape = 24,
-      size = 2.1,
-      stroke = 0.4
+      size = mean_size,
+      stroke = mean_stroke,
+      colour = ink
     ) +
     ggiraph::geom_point_interactive(
       data = dots[dots$is_selected, ],
@@ -1080,7 +1126,7 @@ plot_peer_distribution <- function(
       fontface = "bold",
       colour = ink
     ) +
-    # Table, one row per mean: mark, marker, name and count, value
+    # Table, one row per mean: mark, marker, name, count, value
     ggplot2::geom_text(
       data = means,
       ggplot2::aes(y = .data$row_y, label = .data$mark, colour = .data$mark_colour),
@@ -1091,26 +1137,36 @@ plot_peer_distribution <- function(
     ) +
     ggplot2::geom_point(
       data = means,
-      ggplot2::aes(y = .data$row_y, fill = .data$fill, colour = .data$outline),
+      ggplot2::aes(y = .data$row_y, fill = .data$fill),
       x = marker_x,
       shape = 24,
-      size = 1.9,
-      stroke = 0.4
+      # A little smaller than in the lane, to sit with the 9pt text
+      size = mean_size * 0.8,
+      stroke = mean_stroke * 0.8,
+      colour = ink
     ) +
     ggplot2::geom_text(
       data = means,
       ggplot2::aes(y = .data$row_y, label = .data$label),
       x = name_x,
       hjust = 0,
-      size = pt(8.5),
+      size = pt(9),
       colour = ink
+    ) +
+    ggplot2::geom_text(
+      data = means,
+      ggplot2::aes(y = .data$row_y, label = .data$count_label),
+      x = count_x,
+      hjust = 1,
+      size = pt(8.5),
+      colour = cpf_palette$neutral_dark
     ) +
     ggplot2::geom_text(
       data = means,
       ggplot2::aes(y = .data$row_y, label = .data$value_label),
       x = panel_w,
       hjust = 1,
-      size = pt(8.5),
+      size = pt(9),
       colour = ink
     ) +
     ggplot2::scale_fill_identity() +
@@ -1126,18 +1182,17 @@ plot_peer_distribution <- function(
         subcategory, " \u2014 ", country_name,
         " among its regional and income-group peers"
       ),
-      subtitle = key
+      caption = key
     ) +
     cpf_theme(legend_position = "none", grid = "none") +
     ggplot2::theme(
       axis.text.x = ggplot2::element_blank(),
       axis.text.y = ggplot2::element_blank(),
-      plot.subtitle = ggtext::element_markdown(
-        size = 10,
+      plot.caption = ggtext::element_markdown(
+        size = 8.5,
         hjust = 0,
-        lineheight = 1.4,
-        colour = ink,
-        margin = ggplot2::margin(b = 8)
+        colour = cpf_palette$neutral_dark,
+        margin = ggplot2::margin(t = 8)
       ),
       strip.text = ggplot2::element_blank(),
       strip.background = ggplot2::element_blank(),
@@ -1154,7 +1209,11 @@ plot_peer_distribution <- function(
   ggiraph::girafe(
     ggobj = p,
     width_svg = width_px / 96,
-    height_svg = (top_px + length(panels) * (panel_h + gap_px)) / 96,
+    height_svg = (top_px +
+      length(panels) * panel_h +
+      (length(panels) - 1) * gap_px +
+      bottom_px) /
+      96,
     options = list(
       ggiraph::opts_tooltip(
         css = paste0(

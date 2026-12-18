@@ -241,7 +241,7 @@ theme_ui <- function(id, theme) {
           ),
           shiny::div(
             class = "help-text",
-            "Each strip shows one indicator's actual values, so each indicator has its own scale. The dots are the countries in the selected country's region, in its income group, or in both. The means are simple averages of country values, and the table beside each strip says how many countries each one covers. Hover a dot to name the country and find it under the other indicators."
+            "Each strip shows one indicator's actual values, so each indicator has its own scale. The dots are the countries in the selected country's region, in its income group, or in both. The means are simple averages of country values, and the table beside each strip says how many countries each one covers. Hover a dot to name the country and find it under the other indicators, or a triangle to name the mean."
           ),
           ctx_term_list(
             keys = c(

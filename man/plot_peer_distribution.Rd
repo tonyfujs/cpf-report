@@ -20,14 +20,15 @@ row order of \code{data$indicators}.}
 exactly as written.}
 
 \item{country_name}{Character: the selected country's name, used in the
-title, the key and the table.}
+title and the table.}
 
 \item{plot_width_px}{Numeric: pixel width of the plot area (from Shiny).
 The chart is laid out in pixels for this width.}
 
 \item{interactive}{Logical: if TRUE (default), returns a \code{girafe} object in
-which hovering a dot names the country and highlights it in every panel.
-If FALSE, returns a plain ggplot object.}
+which hovering a dot names the country and highlights it in every panel,
+and hovering a triangle names the mean. If FALSE, returns a plain ggplot
+object.}
 }
 \value{
 A \code{girafe} object when \code{interactive = TRUE}, otherwise a ggplot object.
@@ -37,10 +38,14 @@ One panel per indicator, each on its own value axis. Every country in the
 selected country's region or income group is one grey dot on a single strip;
 the selected country is a red diamond. Triangles under the strip mark the
 region, income-group and world means. A table beside the strip gives the
-country's value and each mean's value, with a mark saying whether the
-country does better or worse than that mean.
+country's value and, for each mean, how many countries it covers, its value
+and a mark saying whether the country does better or worse than it.
 }
 \details{
+The chart has no legend of its own: the page shows one in the sidebar. A
+single line under the chart explains the marks the table does not name, for
+an image of the chart alone.
+
 Each peer dot carries a \code{data-membership} attribute (\code{"region"},
 \code{"income_group"}, or \code{"region income_group both"}), which the page's CSS
 uses to colour one group without redrawing the chart.
