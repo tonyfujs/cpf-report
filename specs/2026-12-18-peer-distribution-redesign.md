@@ -1,8 +1,9 @@
 # Peer distribution view — redesign
 
-**Status:** implemented 2026-12-18 on `cpf-report` branch `new-viz`, and revised the same day after a first look
-at it on DEV (see [Revision](#revision-controls-in-the-sidebar-clearer-means)). This document describes the revised
-view. The revision is not yet deployed to DEV.
+**Status:** implemented 2026-12-18 on `cpf-report` branch `new-viz`, and revised twice the same day, each time after
+a look at the version before (see [Revision](#revision-controls-in-the-sidebar-clearer-means) and
+[Second revision](#second-revision-sub-topic-headings)). This document describes the view after both. The second
+revision is not yet deployed to DEV.
 **Repositories:** `cpf-report` only. The API is unchanged.
 **Replaces:** the chart described in [Peer distribution view — design](2026-12-16-peer-distribution-design.md) §2
 ("Plot", "Colour", and the shape of `dots` and `lines`). That document's §1 (the API's `peer_values` table) and its
@@ -41,10 +42,11 @@ group, with three labelled mean lines across them. On real data it was hard to r
 | Key line | One small line under the chart: `● Peer country   ✓ Does better than the mean   ✗ Does worse`. The chart's download and full-screen buttons show it without the sidebar; the table already names the country and each mean, and this line says the rest. |
 | Counts | Kept. Each mean row gives the number of countries with a value in that group at the reference year, the selected country included. The world row counts every country in `peer_values` for the indicator. |
 | Direction | The axis is still never flipped. A bold cue sits just above the strip, at the end where "better" is: an arrow and `LOWER IS BETTER` at the left, `HIGHER IS BETTER` and an arrow at the right. The arrow is drawn, not typed. |
-| Header | One line: indicator, reference year, sub-category, then the full name cut to what fits. A thin rule above it opens the panel. |
+| Header | One line: indicator, reference year, then the full name cut to what fits. A thin rule above it opens the panel. |
+| Sub-topics | Consecutive indicators of one sub-topic form a group. Where a group starts, the sub-topic's name stands in bold capitals over a dark rule, which replaces the thin one, with more space above. The sub-topic is named there once, not in every header. A topic with a single sub-topic has no headings, as the Indicators view has no bands for it. An indicator without a sub-topic is headed `OTHER` when the topic has named ones. |
 | Tooltip | On a dot: country name, value and reference year. The score is gone. On a mean's triangle: the mean's name, its value and its count. |
 | Highlight | Radio buttons in the sidebar, under the Topic selector: None (default), the region, the income group, "In both". Picking a group colours its countries and fades the other peers. Nothing is hidden and no dot moves. |
-| Height | 137px per indicator, down from about 225px. |
+| Height | 137px per indicator, down from about 225px, and 26px per sub-topic heading. |
 | Numbers | As before, every number drawn comes from the API. The ✓ compares two numbers the API sends. The app computes no mean. |
 | Dependencies | None added. |
 | Context help | Existing keys only. `score` leaves the view's term list (the tooltip no longer shows one); `direction` joins it. |
@@ -60,6 +62,10 @@ group, with three labelled mean lines across them. On real data it was hard to r
   same, and hidden dots would let the remaining ones jump to new positions. Highlighting keeps the picture stable.
 - **A different shape for "above" and "below"** on the country marker. One marker cannot say "above the region mean,
   below the world mean". The table answers per mean.
+- **A grey band for each sub-topic**, as above the Indicators chart. It links the two views most clearly, but the
+  chart already carries one light grey strip per indicator, and dark grey bands between them made it heavy.
+- **A column of sub-topic names at the left**, each beside all its indicators. It costs no height, but every strip
+  loses about 110px of width, and a long name wraps over several lines beside a group of one indicator.
 
 ## Changes
 
@@ -82,6 +88,11 @@ No new file in `R/`, so `app.R`'s `source()` list does not change.
 - The plot is laid out in pixels. Both scales run in pixels and the panels have fixed sizes (`panel.widths` and
   `panel.heights`, ggplot2 4.0), so a dot radius, a row height and a text position are all in one unit. Axis ticks and
   their labels are drawn by hand. The layout constants are at the top of the function.
+- A panel that opens a group is 26px taller than the others, for the heading. The y scale is therefore free per
+  panel (`facet_wrap(scales = "free_y")`), and a `geom_blank()` layer pins each panel's scale to `0` and the panel's
+  own height. One unit stays one pixel in every panel, and every position is still measured from the panel's bottom.
+- A group is a run of consecutive rows of `data$indicators` with the same `sub_category`. The module sorts the rows
+  by sub-topic, so each sub-topic forms one run.
 - `.swarm_offsets()` and `.format_peer_value()` are reused unchanged.
 - Each peer dot carries a `data-membership` attribute (`extra_interactive_params`): `"region"`, `"income_group"`, or
   `"region income_group both"` for a country in both. The selected country's diamond does not carry it.
@@ -95,9 +106,10 @@ No new file in `R/`, so `app.R`'s `source()` list does not change.
   the longest value drawn (about 7px a digit). The strip takes the rest.
 - The means are drawn with `ggiraph::geom_point_interactive()` with a `tooltip` and no `data_id`: hovering one names
   it, marks no country and fades nothing.
-- The height is the sum of its parts: 57px above the first panel (title, margin), 127px per panel, 10px between
-  panels, 33px under the last (key line, margin). That is 137px per indicator. `.peer_means()` holds the three means'
-  labels and fills for both the chart and the sidebar legend.
+- The height is the sum of its parts: 57px above the first panel (title, margin), 127px per panel, 26px more for a
+  panel that opens a group, 10px between panels, 33px under the last (key line, margin). That is 137px per indicator
+  and 26px per heading. `.peer_means()` holds the three means' labels and fills for both the chart and the sidebar
+  legend.
 
 **Colour** — `R/viz_design.R`, two new tokens; still no hex literal in plot code:
 
@@ -156,7 +168,10 @@ is the usual minimum for a graphic mark), which is why they have a dark outline 
   value; ✓, ✗ and = for both directions; no "better than" text on a row; a dot's tooltip of name, value and year; a
   mean's tooltip, and no `data-id` on its marker; the means' outline and the world mean's colour; no subtitle and the
   key line in the caption; the cue's drawn arrow and its direction; `data-membership` in the SVG; a chart without an
-  income-group mean.
+  income-group mean; one heading per sub-topic, in capitals, over the first panel of its group; no sub-topic in an
+  indicator's header; `OTHER` for an indicator without a sub-topic; the taller panel and the dark rule where a group
+  starts; each panel's y scale ending at the panel's own height; no heading for a single sub-topic; the chart's
+  height growing by the headings' room.
 - `theme_ui()` and `theme_server()`: the control and the legend sit in the sidebar, after the Topic selector and
   before View Data, on the Distribution view only, inside the one `highlight-scope` element that also holds the chart;
   the control names the country's groups and offers only None and the region to an unclassified country; the legend
@@ -186,6 +201,23 @@ crowded and the mean triangles were hard to see, while half of the sidebar was e
 The scope of the highlight rules moved with the control: from the chart's wrapper (`.distribution-view`, now gone) to
 the `sidebarLayout()` row (`.highlight-scope`).
 
+## Second revision: sub-topic headings
+
+The revised view dropped a cue the Indicators view has: its grey bands say which sub-topic each indicator belongs to
+("Food and Nutrition", "Production", "Jobs"). The Distribution view named the sub-topic in grey in every indicator's
+header, and nothing grouped the panels.
+
+| What | Revised view | Second revision | Why |
+|---|---|---|---|
+| Sub-topic | In grey in each indicator's header | Once per group: bold capitals over a dark rule, above the group's first panel | Repeated on every line, it grouped nothing |
+| Rule above a panel | Thin and grey on every panel | Dark and about 1.4px thick where a group starts, thin and grey elsewhere | The rules were already there; one weight more marks the level above |
+| Space between panels | The same everywhere | 26px more above a group | Indicators of one group sit closer to each other than to the next group |
+| Header | Indicator, year, sub-topic, full name | Indicator, year, full name | The heading names the sub-topic; the full name gets the room |
+| Height | 137px per indicator | The same, and 26px per heading | Agriculture, with three sub-topics, goes from 1,039px to 1,117px |
+
+A topic with a single sub-topic keeps the revised view unchanged: no heading, panels of one height. That is every
+Prosperity topic, where the sub-topic has the topic's name, and Digital Trust.
+
 ## Invariants kept
 
 - **Lazy fetching.** The highlight control and the legend sit inside the theme's tab and read only the countries
@@ -206,14 +238,19 @@ the `sidebarLayout()` row (`.highlight-scope`).
 - At the page's minimum width the table leaves the strip about 400px. Dots that no longer fit side by side stack to
   the strip's height and then overlap, as before.
 - The sidebar legend scrolls out of view on a tall chart. The table's labels and the key line stay with the chart.
+- A sub-topic's heading scrolls out of view in a long group, and the indicators' headers no longer repeat it. People's
+  second group has seven indicators, about 980px.
+- The chart's title is one line, not fitted to the width. A long topic name ("Global Infrastructure Finance") runs
+  past both edges of a 726px chart. This predates the redesign's revisions.
 - The table's value column is sized from a character count, not from measured text. A font much wider than Arial
   would bring a long value closer to the count beside it.
 
 ## Verification
 
-Done on 2026-12-18, locally, against the DEV API, on the revised view.
+Done on 2026-12-18, locally, against the DEV API. Steps 1 and 4 were run on the view after the second revision,
+steps 2 and 3 before it.
 
-1. The test suite passes: 234 expectations, no failure, no warning.
+1. The test suite passes: 251 expectations, no failure, no warning.
 2. In headless Chrome with scrollbars, on Planet → Distribution, for Colombia at a 1900px viewport and for Senegal
    at 1000px:
    - the sidebar ran Topic, Highlight peers, Legend, View Data, About; the radio buttons were 13px; on the Indicators
@@ -233,4 +270,17 @@ Done on 2026-12-18, locally, against the DEV API, on the revised view.
    region, the income group and the world (largest relative gap 2e-6, the API's rounding). This was checked on the
    first version; the revision did not touch `prep_peer_distribution()`.
 
-Not checked: the revised view on Connect, which draws the chart on Linux with other fonts.
+4. After the second revision, in headless Chrome with scrollbars, for Senegal at viewports of 1900px and 1000px
+   (Environment at 1000px only):
+   - Agriculture, Climate, Environment (Planet), Global Infrastructure Finance (Infrastructure) and People showed
+     one heading per sub-topic, in the theme's list order, each over a dark rule, and no sub-topic in any header;
+   - Fiscal (Prosperity) and Digital Trust (Digital), with one sub-topic each, showed no heading and thin rules only;
+   - the layout measured from the plot needed 1,112px for Agriculture (seven indicators, three headings) and 949px
+     for Climate (six, two), against 1,117px and 954px requested: the 5px of slack the chart had before;
+   - in the browser the chart was neither clipped nor followed by a gap, and no two texts overlapped, at both widths,
+     including People's twelve indicators (1,828px);
+   - each topic change drew the chart once, and a view left open for 30 s was not drawn again;
+   - picking the region still coloured its dots with no redraw, and hovering a dot still marked the country under
+     every indicator.
+
+Not checked: the view on Connect, which draws the chart on Linux with other fonts.
