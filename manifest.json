@@ -3108,19 +3108,19 @@
   },
   "files": {
     ".github/copilot-instructions.md": {
-      "checksum": "d16017249bd6ff9e4128d723806ec505"
+      "checksum": "f3f2ed75ec77d133329cb1fc3604e385"
     },
     ".Rbuildignore": {
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "7cfe1692e9a8d11b795474447c801fba"
+      "checksum": "5ec3bc0a60e242b711f293e3d0ba46f2"
     },
     "app.R": {
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "4112b5768b5b68f3d6b39f2aa21c4430"
+      "checksum": "8fa66cc77fb4755f9fb0146c1e1af976"
     },
     "DESCRIPTION": {
       "checksum": "6f8a1161ecddb5f1066ac7cf1ebb1b61"
@@ -3264,7 +3264,7 @@
       "checksum": "7963176c1ef3f4858d61abe1c8de3d6f"
     },
     "man/plot_peer_distribution.Rd": {
-      "checksum": "a8626c96571c2ba9fdbdfc030174031f"
+      "checksum": "b75ba56c1d964bcbf343a24edda70ae0"
     },
     "man/prep_peer_distribution.Rd": {
       "checksum": "4e5da12d9dd9fb52b51a2b58d31227db"
@@ -3312,7 +3312,7 @@
       "checksum": "8071d19b80bbdc610349a3108618ab9c"
     },
     "R/excel_plots.R": {
-      "checksum": "02551c98081dcc526cee1e2ee90712cc"
+      "checksum": "8a9b0210e8b4317087ddd9a99ad0d902"
     },
     "R/methodology.R": {
       "checksum": "c371a2fb29d4ddd7bca30dcf0e8a4314"
