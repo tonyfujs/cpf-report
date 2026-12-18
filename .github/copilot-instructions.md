@@ -73,6 +73,8 @@ ggplot2::ggplot(d, ggplot2::aes(x = name, y = value, fill = fill_key)) +
 | Country bar, by tier (beat both / one / neither) | `#f1959bff` / `#ea4c46ff` / `#a32c1fff` | `cpf_palette$country_beat_both` / `$country_beat_one` / `$country_beat_none` |
 | Income-group benchmark (every theme and sector) | `#5DA5DA` | `cpf_palette$income_group` |
 | Region benchmark | `#BFBD3Bff` | `cpf_palette$region` |
+| Peer country, Distribution view | `#9E9E9E` | `cpf_palette$peer` |
+| Highlighted peer in both the region and the income group | `#7B5EA7` | `cpf_palette$peer_both` |
 | Fallback | `#A0CBE8` | `cpf_palette$fallback` |
 
 **Source all colours from `cpf_palette`** (defined in `R/viz_design.R`). Do not hard-code hex strings in new functions, and never key a colour by sector name: sector names differ per theme.
@@ -176,7 +178,8 @@ my_plot + cpf_scale_fill_sectors()
 - The CPF API base URL comes from `get_cpf_base_url()`, which reads `CPF_USE_DEV_API` (prod by default). Off prod, `is_dev_api()` makes `app_ui()` show the `DEV — test data` badge.
 - Branch from `DEV` and open PRs into `DEV`; the DEV Connect content (`CPF_USE_DEV_API=true`) tracks `DEV`, the PROD content tracks `main`. Promotion is a PR `DEV` → `main`, after the DEV app has been checked.
 - Every data call names a theme: `fetch_cpf_api_data(country_code, theme)`, `get_indicators_master(theme)`. Display order always comes from `/indicators` (`themes_master`), never from `/get_data` row order.
-- The Distribution sub-tab reads `peer_values` from the same `/get_data` response (`prep_peer_distribution()` → `plot_peer_distribution()`): no second request. Its mean lines are the API's `group_mean_*` values — never recompute a mean from the peer values.
+- The Distribution sub-tab reads `peer_values` from the same `/get_data` response (`prep_peer_distribution()` → `plot_peer_distribution()`): no second request. Its mean markers and table values are the API's `group_mean_*` values — never recompute a mean from the peer values.
+- `plot_peer_distribution()` is laid out in pixels (fixed `panel.widths` / `panel.heights`): keep the layout constants at the top of the function and `height_svg` in step. Its "Highlight peers" control works through CSS (`distribution_highlight_css()` in `R/app_ui.R`, matching each dot's `data-membership`); do not read `input$highlight` in the chart's render function, which would redraw it on every pick.
 - Authentication uses the `CONNECT_API_KEY` environment variable.
 - Percentile scores: `higher_is_better` → mapped to `[0, 1]`; `lower_is_better` → `[0, −1]`. See `transform_percentile_by_polarity()`.
 
