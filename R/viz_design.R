@@ -37,6 +37,8 @@ cpf_palette <- list(
   country_beat_none = "#a32c1fff", # darkets red: beat neither  
   region = "#BFBD3Bff", # region benchmark (yellow)
   income_group = "#5DA5DA", # income-group benchmark, in every theme and sector (blue)
+  peer = "#9E9E9E", # a peer country's dot in the Distribution view (grey)
+  peer_both = "#7B5EA7", # a highlighted peer in both the region and the income group (purple)
   fallback = "#A0CBE8", # fallback for unknown subcategory (light blue)
 
   # ── Sector colours ────────────────────────────────
