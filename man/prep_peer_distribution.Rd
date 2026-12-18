@@ -13,8 +13,8 @@ prep_peer_distribution(api_data, sector, country_code, countries)
 
 \item{country_code}{Character: ISO3 code of the selected country.}
 
-\item{countries}{Countries master (\code{country_code}, \code{country_name}, \code{region},
-\code{income_group}), used for country and group names.}
+\item{countries}{Countries master (\code{country_code}, \code{country_name}), used
+for country names.}
 }
 \value{
 \code{NULL} when the response has no \code{peer_values} table (an API that
@@ -23,20 +23,21 @@ predates it). Otherwise a list of three tibbles:
 \item \code{indicators}: one row per indicator that has peer values
 (\code{indicator_short}, \code{indicator_label}, \code{indicator_full}, \code{sub_category},
 \code{direction}, \code{country_best_year}, \code{country_value});
-\item \code{dots}: one row per country and strip (\code{indicator_short}, \code{strip}
-(\code{"region"} or \code{"income_group"}), \code{group_code}, \code{group_name},
-\code{country_code}, \code{country_name}, \code{value}, \code{score}, \code{is_selected}). A
-country in both groups has one row per strip;
-\item \code{lines}: one row per mean (\code{indicator_short}, \code{kind} (\code{"region"},
-\code{"income_group"} or \code{"world"}), \code{group_code}, \code{value}). A strip is kept
-only where the API gives its mean.
+\item \code{dots}: one row per peer country and indicator (\code{indicator_short},
+\code{country_code}, \code{country_name}, \code{value}, \code{membership}, \code{is_selected}).
+\code{membership} says which of the selected country's groups the country is
+in: \code{"region"}, \code{"income_group"} or \code{"both"}. A group counts only where
+the API gives its mean;
+\item \code{means}: one row per mean (\code{indicator_short}, \code{kind} (\code{"region"},
+\code{"income_group"} or \code{"world"}), \code{value}, \code{n}). \code{n} is the number of
+countries with a value in that group, the selected country included.
 }
 }
 \description{
 Splits the \code{peer_values} table of a \verb{/get_data} response into what
 \code{\link[=plot_peer_distribution]{plot_peer_distribution()}} draws: the peers of the selected country in its
 region and in its income group, and the region, income-group and world means
-the API computed from them. Nothing is recomputed here.
+the API computed from them. No mean is recomputed here.
 }
 \examples{
 api_data <- list(
@@ -60,8 +61,7 @@ api_data <- list(
   )
 )
 countries <- tibble::tibble(
-  country_code = c("SEN", "KEN"), country_name = c("Senegal", "Kenya"),
-  region = "Sub-Saharan Africa", income_group = "Lower middle income"
+  country_code = c("SEN", "KEN"), country_name = c("Senegal", "Kenya")
 )
 prep_peer_distribution(api_data, "Water", "SEN", countries)
 

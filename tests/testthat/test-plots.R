@@ -65,38 +65,109 @@ test_that("the distribution chart has one panel per indicator, in row order", {
   expect_match(ggplot2::get_labs(p)$title, "^Energy \u2014 Senegal")
 })
 
-test_that("the distribution chart draws every peer once per strip, in the role colours", {
+# Every value a layer of the built chart gives one aesthetic
+peer_plot_aes <- function(api_data = fx_get_data("infrastructure"), aes = "label") {
+  p <- plot_peer_distribution(peer_input(api_data), "Energy", "Senegal", interactive = FALSE)
+  unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, aes))
+}
+
+test_that("the distribution chart draws every peer once, in grey, and the country in its colour", {
   d <- peer_input()
   p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
   layers <- ggplot2::ggplot_build(p)$data
-  is_point <- vapply(layers, function(l) "shape" %in% names(l), logical(1))
-  peers <- layers[is_point][[1]]
-  selected <- layers[is_point][[2]]
+  points <- dplyr::bind_rows(layers[vapply(layers, function(l) "shape" %in% names(l), logical(1))])
+  peers <- points[points$shape == 21, ]
   expect_equal(nrow(peers), sum(!d$dots$is_selected))
-  expect_setequal(peers$fill, c(cpf_palette$region, cpf_palette$income_group))
-  expect_equal(nrow(selected), sum(d$dots$is_selected))
-  expect_equal(unique(selected$fill), cpf_palette$country)
+  expect_equal(unique(peers$fill), cpf_palette$peer)
+  # The country's diamond: once in each strip, once in each table
+  country <- points[points$shape == 23, ]
+  expect_equal(nrow(country), 2 * nrow(d$indicators))
+  expect_equal(unique(country$fill), cpf_palette$country)
 })
 
-test_that("the distribution chart labels the means and the country with their values", {
-  d <- peer_input()
-  p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
-  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
-  expect_true(all(c("SSF mean 40", "LMC mean 45", "World mean 50") %in% labels))
-  expect_true("Senegal 20" %in% labels)
+test_that("the table names each mean with its count and value, and the country with its value", {
+  labels <- peer_plot_aes()
+  expect_true(all(
+    c(
+      "Region mean \u00b7 3 countries",
+      "Income-group mean \u00b7 3 countries",
+      "World mean \u00b7 5 countries",
+      "45"
+    ) %in% labels
+  ))
+  # elec_access is 28 for the country. Like 45, it is not an axis tick.
+  expect_true(all(c("Senegal", "28") %in% labels))
 })
 
-test_that("the distribution chart is interactive by default", {
-  expect_s3_class(plot_peer_distribution(peer_input(), "Energy", "Senegal"), "girafe")
+test_that("each mean row carries only a mark saying whether the country does better", {
+  # Higher is better, and the country (20, 28, 36) is below every mean (40, 45, 50)
+  labels <- peer_plot_aes()
+  expect_equal(sum(labels == "\u2717"), 9)
+  expect_false("\u2713" %in% labels)
+  expect_false(any(grepl("better than|worse than", labels)))
+
+  lower <- fx_get_data("infrastructure")
+  lower$values$direction <- "lower_is_better"
+  labels <- peer_plot_aes(lower)
+  expect_equal(sum(labels == "\u2713"), 9)
+  expect_false("\u2717" %in% labels)
+
+  equal <- fx_get_data("infrastructure")
+  equal$values$group_mean_region <- equal$values$country_value
+  labels <- peer_plot_aes(equal)
+  expect_equal(sum(labels == "="), 3)
+  expect_equal(sum(labels == "\u2717"), 6)
 })
 
-test_that("a country without an income strip still draws", {
+test_that("the key says once what the marks mean", {
+  p <- plot_peer_distribution(peer_input(), "Energy", "Senegal", interactive = FALSE)
+  key <- ggplot2::get_labs(p)$subtitle
+  expect_match(key, "Senegal does better than the mean", fixed = TRUE)
+  expect_match(key, "does worse", fixed = TRUE)
+})
+
+test_that("the direction cue sits at the end where better is", {
+  api_data <- fx_get_data("infrastructure")
+  api_data$values$direction[api_data$values$indicator_short == "elec_access"] <- "lower_is_better"
+  p <- plot_peer_distribution(peer_input(api_data), "Energy", "Senegal", interactive = FALSE)
+  layers <- ggplot2::ggplot_build(p)$data
+  cues <- dplyr::bind_rows(layers[vapply(
+    layers,
+    function(l) any(grepl("IS BETTER", l$label)),
+    logical(1)
+  )])
+  lower <- cues[grepl("LOWER", cues$label), ]
+  higher <- cues[grepl("HIGHER", cues$label), ]
+  expect_equal(nrow(lower), 1)
+  expect_equal(nrow(higher), 2)
+  expect_true(all(lower$x < higher$x))
+  expect_equal(unique(cues$fontface), "bold")
+})
+
+test_that("a dot's tooltip gives the country, its value and the year, and no score", {
+  tooltips <- peer_plot_aes(aes = "tooltip")
+  expect_true("<b>Kenya</b><br>35 \u00b7 2022" %in% tooltips)
+  expect_false(any(grepl("Score", tooltips)))
+})
+
+test_that("the distribution chart is interactive by default, and its dots carry their membership", {
+  g <- plot_peer_distribution(peer_input(), "Energy", "Senegal")
+  expect_s3_class(g, "girafe")
+  circles <- regmatches(g$x$html, gregexpr("<circle[^>]*>", g$x$html))[[1]]
+  membership <- sub(".*data-membership=['\"]([^'\"]*)['\"].*", "\\1", circles)
+  # Per indicator: Kenya in both, Mali in the region, India in the income group
+  expect_equal(
+    as.vector(table(membership)[c("region income_group both", "region", "income_group")]),
+    c(3, 3, 3)
+  )
+})
+
+test_that("a country without an income-group mean still draws", {
   api_data <- fx_get_data("infrastructure")
   api_data$values$group_mean_income_group <- NA_real_
-  p <- plot_peer_distribution(peer_input(api_data), "Energy", "Senegal", interactive = FALSE)
-  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
-  expect_false(any(grepl("LMC mean", labels)))
-  expect_true("SSF mean 40" %in% labels)
+  labels <- peer_plot_aes(api_data)
+  expect_false(any(grepl("Income-group mean", labels)))
+  expect_true("Region mean \u00b7 3 countries" %in% labels)
 })
 
 test_that("peer values drop trailing zeros and decimals from 1,000 up", {

@@ -1039,26 +1039,27 @@ data360_indicator_link <- function(label, indicator_id) {
 #' Splits the `peer_values` table of a `/get_data` response into what
 #' [plot_peer_distribution()] draws: the peers of the selected country in its
 #' region and in its income group, and the region, income-group and world means
-#' the API computed from them. Nothing is recomputed here.
+#' the API computed from them. No mean is recomputed here.
 #'
 #' @param api_data A `/get_data` response (see [fetch_cpf_api_data()]).
 #' @param sector Character: the sector's display label.
 #' @param country_code Character: ISO3 code of the selected country.
-#' @param countries Countries master (`country_code`, `country_name`, `region`,
-#'   `income_group`), used for country and group names.
+#' @param countries Countries master (`country_code`, `country_name`), used
+#'   for country names.
 #'
 #' @return `NULL` when the response has no `peer_values` table (an API that
 #'   predates it). Otherwise a list of three tibbles:
 #'   - `indicators`: one row per indicator that has peer values
 #'     (`indicator_short`, `indicator_label`, `indicator_full`, `sub_category`,
 #'     `direction`, `country_best_year`, `country_value`);
-#'   - `dots`: one row per country and strip (`indicator_short`, `strip`
-#'     (`"region"` or `"income_group"`), `group_code`, `group_name`,
-#'     `country_code`, `country_name`, `value`, `score`, `is_selected`). A
-#'     country in both groups has one row per strip;
-#'   - `lines`: one row per mean (`indicator_short`, `kind` (`"region"`,
-#'     `"income_group"` or `"world"`), `group_code`, `value`). A strip is kept
-#'     only where the API gives its mean.
+#'   - `dots`: one row per peer country and indicator (`indicator_short`,
+#'     `country_code`, `country_name`, `value`, `membership`, `is_selected`).
+#'     `membership` says which of the selected country's groups the country is
+#'     in: `"region"`, `"income_group"` or `"both"`. A group counts only where
+#'     the API gives its mean;
+#'   - `means`: one row per mean (`indicator_short`, `kind` (`"region"`,
+#'     `"income_group"` or `"world"`), `value`, `n`). `n` is the number of
+#'     countries with a value in that group, the selected country included.
 #'
 #' @examples
 #' api_data <- list(
@@ -1082,8 +1083,7 @@ data360_indicator_link <- function(label, indicator_id) {
 #'   )
 #' )
 #' countries <- tibble::tibble(
-#'   country_code = c("SEN", "KEN"), country_name = c("Senegal", "Kenya"),
-#'   region = "Sub-Saharan Africa", income_group = "Lower middle income"
+#'   country_code = c("SEN", "KEN"), country_name = c("Senegal", "Kenya")
 #' )
 #' prep_peer_distribution(api_data, "Water", "SEN", countries)
 #'
@@ -1097,7 +1097,7 @@ prep_peer_distribution <- function(api_data, sector, country_code, countries) {
   empty <- list(
     indicators = tibble::tibble(),
     dots = tibble::tibble(),
-    lines = tibble::tibble()
+    means = tibble::tibble()
   )
 
   peers <- tibble::as_tibble(api_data$peer_values)
@@ -1116,15 +1116,6 @@ prep_peer_distribution <- function(api_data, sector, country_code, countries) {
   if (!nrow(own) || !nrow(vals)) {
     return(empty)
   }
-  master <- countries[match(iso3, countries$country_code), , drop = FALSE]
-  groups <- tibble::tibble(
-    strip = c("region", "income_group"),
-    group_code = c(own$region_code[1], own$income_group_code[1]),
-    group_name = dplyr::coalesce(
-      c(master$region %||% NA_character_, master$income_group %||% NA_character_),
-      .data$group_code
-    )
-  )
 
   pr <- tibble::as_tibble(api_data$percentile_rank %||% tibble::tibble())
   sub_categories <- if (all(c("indicator_short", "sub_category") %in% names(pr))) {
@@ -1133,7 +1124,30 @@ prep_peer_distribution <- function(api_data, sector, country_code, countries) {
     tibble::tibble(indicator_short = character(), sub_category = character())
   }
 
-  lines <- vals |>
+  # Only this sector's indicators. A group counts only where the API gives
+  # its mean.
+  peers <- peers |>
+    dplyr::inner_join(
+      vals[c("indicator_short", "group_mean_region", "group_mean_income_group")],
+      by = "indicator_short"
+    ) |>
+    dplyr::mutate(
+      in_region = .data$region_code %in% own$region_code[1] &
+        !is.na(.data$group_mean_region),
+      in_income_group = .data$income_group_code %in% own$income_group_code[1] &
+        !is.na(.data$group_mean_income_group)
+    )
+
+  counts <- peers |>
+    dplyr::summarise(
+      region = sum(.data$in_region),
+      income_group = sum(.data$in_income_group),
+      world = dplyr::n(),
+      .by = "indicator_short"
+    ) |>
+    tidyr::pivot_longer(-"indicator_short", names_to = "kind", values_to = "n")
+
+  means <- vals |>
     dplyr::select(
       "indicator_short",
       region = "group_mean_region",
@@ -1142,29 +1156,24 @@ prep_peer_distribution <- function(api_data, sector, country_code, countries) {
     ) |>
     tidyr::pivot_longer(-"indicator_short", names_to = "kind", values_to = "value") |>
     dplyr::filter(!is.na(.data$value)) |>
-    dplyr::left_join(groups[c("strip", "group_code")], by = c(kind = "strip")) |>
-    dplyr::mutate(group_code = dplyr::coalesce(.data$group_code, "World")) |>
-    dplyr::select("indicator_short", "kind", "group_code", "value")
+    dplyr::left_join(counts, by = c("indicator_short", "kind"))
 
-  dots <- dplyr::bind_rows(
-    region = peers[peers$region_code %in% groups$group_code[1], , drop = FALSE],
-    income_group = peers[peers$income_group_code %in% groups$group_code[2], , drop = FALSE],
-    .id = "strip"
-  ) |>
-    # Only this sector's indicators, and only strips the API gives a mean for
-    dplyr::semi_join(lines, by = c("indicator_short", strip = "kind")) |>
-    dplyr::left_join(groups, by = "strip") |>
-    dplyr::mutate(
+  dots <- peers |>
+    dplyr::filter(.data$in_region | .data$in_income_group) |>
+    dplyr::transmute(
+      .data$indicator_short,
+      .data$country_code,
       country_name = dplyr::coalesce(
         countries$country_name[match(.data$country_code, countries$country_code)],
         .data$country_code
       ),
-      score = .data$percentile_rank * 100,
+      .data$value,
+      membership = dplyr::case_when(
+        .data$in_region & .data$in_income_group ~ "both",
+        .data$in_region ~ "region",
+        TRUE ~ "income_group"
+      ),
       is_selected = .data$country_code == iso3
-    ) |>
-    dplyr::select(
-      "indicator_short", "strip", "group_code", "group_name",
-      "country_code", "country_name", "value", "score", "is_selected"
     )
 
   indicators <- vals |>
@@ -1179,7 +1188,7 @@ prep_peer_distribution <- function(api_data, sector, country_code, countries) {
       .data$country_value
     )
 
-  list(indicators = indicators, dots = dots, lines = lines)
+  list(indicators = indicators, dots = dots, means = means)
 }
 
 # 9) Compute which sectors a country outperforms its income group and region

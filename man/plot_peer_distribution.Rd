@@ -20,23 +20,30 @@ row order of \code{data$indicators}.}
 exactly as written.}
 
 \item{country_name}{Character: the selected country's name, used in the
-title and on its label.}
+title, the key and the table.}
 
 \item{plot_width_px}{Numeric: pixel width of the plot area (from Shiny).
-Used to space dots that would otherwise overlap.}
+The chart is laid out in pixels for this width.}
 
 \item{interactive}{Logical: if TRUE (default), returns a \code{girafe} object in
-which hovering a dot names the country and highlights it in every strip
-and panel. If FALSE, returns a plain ggplot object.}
+which hovering a dot names the country and highlights it in every panel.
+If FALSE, returns a plain ggplot object.}
 }
 \value{
 A \code{girafe} object when \code{interactive = TRUE}, otherwise a ggplot object.
 }
 \description{
 One panel per indicator, each on its own value axis. Every country in the
-selected country's region, and every country in its income group, is a dot
-on that group's strip. The selected country is marked in both strips, and
-labelled vertical lines mark the region, income-group and world means.
+selected country's region or income group is one grey dot on a single strip;
+the selected country is a red diamond. Triangles under the strip mark the
+region, income-group and world means. A table beside the strip gives the
+country's value and each mean's value, with a mark saying whether the
+country does better or worse than that mean.
+}
+\details{
+Each peer dot carries a \code{data-membership} attribute (\code{"region"},
+\code{"income_group"}, or \code{"region income_group both"}), which the page's CSS
+uses to colour one group without redrawing the chart.
 }
 \examples{
 peers <- list(
@@ -48,20 +55,17 @@ peers <- list(
   ),
   dots = tibble::tibble(
     indicator_short = "safe_water",
-    strip = rep(c("region", "income_group"), each = 3),
-    group_code = rep(c("SSF", "LMC"), each = 3),
-    group_name = rep(c("Sub-Saharan Africa", "Lower middle income"), each = 3),
-    country_code = c("SEN", "KEN", "MLI", "SEN", "KEN", "IND"),
-    country_name = c("Senegal", "Kenya", "Mali", "Senegal", "Kenya", "India"),
-    value = c(30, 20, 10, 30, 20, 60),
-    score = c(40, 30, 10, 40, 30, 70),
-    is_selected = c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE)
+    country_code = c("SEN", "KEN", "MLI", "IND"),
+    country_name = c("Senegal", "Kenya", "Mali", "India"),
+    value = c(30, 20, 10, 60),
+    membership = c("both", "both", "region", "income_group"),
+    is_selected = c(TRUE, FALSE, FALSE, FALSE)
   ),
-  lines = tibble::tibble(
+  means = tibble::tibble(
     indicator_short = "safe_water",
     kind = c("region", "income_group", "world"),
-    group_code = c("SSF", "LMC", "World"),
-    value = c(20, 37, 50)
+    value = c(20, 37, 50),
+    n = c(3, 3, 5)
   )
 )
 plot_peer_distribution(peers, "Water", "Senegal", interactive = FALSE)
