@@ -4,6 +4,8 @@
 merged; §2 is on `cpf-report` branch `new-viz`.
 **Repositories:** `cpf-api` (one additive change to `/get_data`), then `cpf-report`
 **Builds on:** [Multi-theme design](2026-09-25-multi-theme-design.md) §3 and §4
+**Superseded in part:** the chart itself (§2 "Plot" and "Colour", and the shape of `dots` and `lines`) was redesigned
+in [Peer distribution view — redesign](2026-12-18-peer-distribution-redesign.md).
 
 ## Why
 
