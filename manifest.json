@@ -3108,19 +3108,19 @@
   },
   "files": {
     ".github/copilot-instructions.md": {
-      "checksum": "8cea24d2e809d849e0decc566a6144e8"
+      "checksum": "d16017249bd6ff9e4128d723806ec505"
     },
     ".Rbuildignore": {
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "09b70bd9a83de49173e99194be72729d"
+      "checksum": "7cfe1692e9a8d11b795474447c801fba"
     },
     "app.R": {
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "b2a5a98439f7425c61b62a550bda6027"
+      "checksum": "4112b5768b5b68f3d6b39f2aa21c4430"
     },
     "DESCRIPTION": {
       "checksum": "6f8a1161ecddb5f1066ac7cf1ebb1b61"
@@ -3264,7 +3264,7 @@
       "checksum": "7963176c1ef3f4858d61abe1c8de3d6f"
     },
     "man/plot_peer_distribution.Rd": {
-      "checksum": "676414464ca9509bc8b28759fa28ce75"
+      "checksum": "a8626c96571c2ba9fdbdfc030174031f"
     },
     "man/prep_peer_distribution.Rd": {
       "checksum": "4e5da12d9dd9fb52b51a2b58d31227db"
@@ -3306,13 +3306,13 @@
       "checksum": "650028eb1ead29074095013d6bfb1a5a"
     },
     "R/app_ui.R": {
-      "checksum": "553fefad7abb00681633ab335c04b021"
+      "checksum": "ce5b4cdfbdf1536b1bb11a1f0e1813bb"
     },
     "R/constants.R": {
       "checksum": "8071d19b80bbdc610349a3108618ab9c"
     },
     "R/excel_plots.R": {
-      "checksum": "0b9794fd4b02446d5e8fdf98b3ed34ee"
+      "checksum": "02551c98081dcc526cee1e2ee90712cc"
     },
     "R/methodology.R": {
       "checksum": "c371a2fb29d4ddd7bca30dcf0e8a4314"
@@ -3321,7 +3321,7 @@
       "checksum": "af79aeca43d085ed183a99cbac60cf95"
     },
     "R/mod_theme.R": {
-      "checksum": "b27be9d9489758ad8678c69816b89783"
+      "checksum": "47128a7b0fd27f13793b17d9b783fb49"
     },
     "R/run_app.R": {
       "checksum": "c0dc42da27f79e58a55bbb28b83a0cf7"
