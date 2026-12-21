@@ -657,6 +657,25 @@ plot_indicator_bars_three_groups <- function(
   )
 }
 
+# The indicators a `focus` selects, out of `ids`: one sub-topic's
+# ("group:<id>", the sub-topic the indicator <id> belongs to) or a single one
+# ("indicator:<id>"). NULL when it selects none, whatever it is: the value
+# comes from the browser.
+#' @keywords internal
+.peer_focus <- function(focus, ids, sub_topics) {
+  parts <- if (is.character(focus) && length(focus) == 1) {
+    strsplit(focus, ":", fixed = TRUE)[[1]]
+  }
+  if (length(parts) != 2 || !parts[2] %in% ids) {
+    return(NULL)
+  }
+  switch(
+    parts[1],
+    indicator = parts[2],
+    group = ids[sub_topics == sub_topics[match(parts[2], ids)]]
+  )
+}
+
 #' Peer distributions for the indicators of one sector
 #'
 #' One panel per indicator, each on its own value axis. Every country in the
@@ -669,6 +688,10 @@ plot_indicator_bars_three_groups <- function(
 #' Consecutive indicators of one sub-topic form a group. The sub-topic is named
 #' once, in capitals over a dark rule, above the first panel of its group. A
 #' sector with a single sub-topic has no such headings.
+#'
+#' With a `focus`, the chart shows one sub-topic or one indicator alone, with
+#' strips about three times taller, so that fewer dots overlap. Nothing else
+#' changes size, and a sub-topic keeps its heading.
 #'
 #' The chart has no legend of its own: the page shows one in the sidebar. A
 #' single line under the chart explains the marks the table does not name, for
@@ -691,6 +714,10 @@ plot_indicator_bars_three_groups <- function(
 #'   which hovering a dot names the country and highlights it in every panel,
 #'   and hovering a triangle names the mean. If FALSE, returns a plain ggplot
 #'   object.
+#' @param focus `NULL` (default) to show every indicator. To enlarge a subset,
+#'   `"group:<indicator_short>"` for the sub-topic that indicator belongs to,
+#'   or `"indicator:<indicator_short>"` for that indicator alone. Any other
+#'   value, or an indicator not in `data`, shows every indicator.
 #'
 #' @examples
 #' peers <- list(
@@ -716,6 +743,10 @@ plot_indicator_bars_three_groups <- function(
 #'   )
 #' )
 #' plot_peer_distribution(peers, "Water", "Senegal", interactive = FALSE)
+#' plot_peer_distribution(
+#'   peers, "Water", "Senegal",
+#'   interactive = FALSE, focus = "indicator:safe_water"
+#' )
 #'
 #' @return A `girafe` object when `interactive = TRUE`, otherwise a ggplot object.
 #' @export
@@ -724,8 +755,21 @@ plot_peer_distribution <- function(
   subcategory,
   country_name,
   plot_width_px = 750,
-  interactive = TRUE
+  interactive = TRUE,
+  focus = NULL
 ) {
+  # --- What to show ------------------------------------------------------------
+  # Every indicator, or the subset `focus` selects, which is drawn enlarged.
+  # Whether sub-topics are named is settled on the whole sector first, so an
+  # enlarged sub-topic keeps its heading.
+  sub_topics <- dplyr::coalesce(as.character(data$indicators$sub_category), "Other")
+  has_groups <- dplyr::n_distinct(sub_topics) > 1
+  shown <- .peer_focus(focus, as.character(data$indicators$indicator_short), sub_topics)
+  enlarged <- !is.null(shown)
+  if (enlarged) {
+    data <- lapply(data, function(d) d[d$indicator_short %in% shown, ])
+  }
+
   # --- Layout, in pixels -----------------------------------------------------
   # Both scales run in pixels and each panel is drawn at a fixed pixel size,
   # so every number below is a distance on screen: x from the strip's left
@@ -745,7 +789,7 @@ plot_peer_distribution <- function(
   pad_px <- 14 # keeps the outermost dots inside the strip
   axis_px <- 16 # tick labels
   lane_px <- 26 # the mean markers, between the axis and the strip
-  strip_px <- 38
+  strip_px <- if (enlarged) 110 else 38 # room for the dots to spread
   cue_px <- 14 # the direction cue, above the strip
   header_px <- 18 # the panel's header line, above the cue
   rule_px <- 8 # between the header and the rule that opens the panel
@@ -798,7 +842,7 @@ plot_peer_distribution <- function(
       # sector with a single sub-topic has no headings, as the indicator chart
       # has no facets for it.
       sub_topic = dplyr::coalesce(as.character(.data$sub_category), "Other"),
-      starts_group = dplyr::n_distinct(.data$sub_topic) > 1 &
+      starts_group = has_groups &
         .data$sub_topic != dplyr::lag(.data$sub_topic, default = ""),
       height = panel_h + dplyr::if_else(.data$starts_group, group_px, 0)
     )

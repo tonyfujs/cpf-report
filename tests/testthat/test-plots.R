@@ -273,6 +273,92 @@ test_that("the chart is taller by the room its headings take", {
   expect_equal(grouped - chart_height(d), 2 * 26)
 })
 
+# --- Enlarged views: one sub-topic or one indicator alone ---------------------
+
+# The fixture's Energy sector with a focus, as a static chart
+peer_focus_plot <- function(focus, d = peer_input()) {
+  plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE, focus = focus)
+}
+
+test_that("a group focus shows that sub-topic alone, enlarged, under its heading", {
+  # elec_access is in Access, with clean_cooking
+  p <- peer_focus_plot("group:elec_access")
+  built <- ggplot2::ggplot_build(p)
+  expect_equal(
+    as.character(built$layout$layout$indicator_short),
+    c("clean_cooking", "elec_access")
+  )
+  labels <- unlist(lapply(built$data, `[[`, "label"))
+  expect_true("ACCESS" %in% labels)
+  expect_false("GENERATION" %in% labels)
+  # 199px a panel, and 26px more under the heading
+  heights <- peer_panel_heights(p)
+  expect_equal(heights$px, c(225, 199))
+  expect_equal(heights$y_max, heights$px)
+})
+
+test_that("an enlarged group draws only its own peers", {
+  layers <- ggplot2::ggplot_build(peer_focus_plot("group:elec_access"))$data
+  points <- dplyr::bind_rows(layers[vapply(layers, function(l) "shape" %in% names(l), logical(1))])
+  # Kenya, Mali and India under each of the two indicators
+  expect_equal(sum(points$shape == 21), 6)
+})
+
+test_that("an indicator focus shows that indicator alone, under its sub-topic's heading", {
+  p <- peer_focus_plot("indicator:renewable_share")
+  built <- ggplot2::ggplot_build(p)
+  expect_equal(as.character(built$layout$layout$indicator_short), "renewable_share")
+  expect_true("GENERATION" %in% unlist(lapply(built$data, `[[`, "label")))
+  expect_equal(peer_panel_heights(p)$px, 225)
+})
+
+test_that("an enlarged indicator has no heading when the sector has one sub-topic", {
+  d <- peer_input()
+  d$indicators$sub_category <- "Energy"
+  p <- peer_focus_plot("indicator:elec_access", d)
+  expect_false("ENERGY" %in% unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label")))
+  expect_equal(peer_panel_heights(p)$px, 199)
+})
+
+test_that("an enlarged strip is 110px tall, the default one 38px", {
+  # The strip is the chart's only rectangle
+  strip_height <- function(focus) {
+    layers <- ggplot2::ggplot_build(peer_focus_plot(focus))$data
+    strip <- layers[vapply(layers, function(l) "ymin" %in% names(l), logical(1))][[1]]
+    unique(strip$ymax - strip$ymin)
+  }
+  expect_equal(strip_height(NULL), 38)
+  expect_equal(strip_height("group:elec_access"), 110)
+})
+
+test_that("a focus that selects nothing gives the default view", {
+  default <- peer_panel_heights(peer_focus_plot(NULL))$px
+  expect_length(default, 3)
+  not_a_focus <- list(
+    "all",
+    "group:no_such_indicator",
+    "indicator:",
+    "elec_access",
+    "sub_topic:elec_access",
+    NA_character_,
+    3,
+    c("group:elec_access", "indicator:elec_access")
+  )
+  for (focus in not_a_focus) {
+    expect_equal(peer_panel_heights(peer_focus_plot(focus))$px, default)
+  }
+})
+
+test_that("an enlarged chart is as tall as its panels", {
+  # In pixels, at the default width of 750
+  chart_height <- function(focus) {
+    750 / plot_peer_distribution(peer_input(), "Energy", "Senegal", focus = focus)$x$ratio
+  }
+  # 57 above the first panel, 10 between panels, 33 under the last
+  expect_equal(chart_height("group:elec_access"), 57 + 225 + 10 + 199 + 33)
+  expect_equal(chart_height("indicator:renewable_share"), 57 + 225 + 33)
+})
+
 test_that("the direction cue sits at the end where better is", {
   api_data <- fx_get_data("infrastructure")
   api_data$values$direction[api_data$values$indicator_short == "elec_access"] <- "lower_is_better"

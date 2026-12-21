@@ -9,7 +9,8 @@ plot_peer_distribution(
   subcategory,
   country_name,
   plot_width_px = 750,
-  interactive = TRUE
+  interactive = TRUE,
+  focus = NULL
 )
 }
 \arguments{
@@ -30,6 +31,11 @@ The chart is laid out in pixels for this width.}
 which hovering a dot names the country and highlights it in every panel,
 and hovering a triangle names the mean. If FALSE, returns a plain ggplot
 object.}
+
+\item{focus}{\code{NULL} (default) to show every indicator. To enlarge a subset,
+\code{"group:<indicator_short>"} for the sub-topic that indicator belongs to,
+or \code{"indicator:<indicator_short>"} for that indicator alone. Any other
+value, or an indicator not in \code{data}, shows every indicator.}
 }
 \value{
 A \code{girafe} object when \code{interactive = TRUE}, otherwise a ggplot object.
@@ -46,6 +52,10 @@ and a mark saying whether the country does better or worse than it.
 Consecutive indicators of one sub-topic form a group. The sub-topic is named
 once, in capitals over a dark rule, above the first panel of its group. A
 sector with a single sub-topic has no such headings.
+
+With a \code{focus}, the chart shows one sub-topic or one indicator alone, with
+strips about three times taller, so that fewer dots overlap. Nothing else
+changes size, and a sub-topic keeps its heading.
 
 The chart has no legend of its own: the page shows one in the sidebar. A
 single line under the chart explains the marks the table does not name, for
@@ -79,5 +89,9 @@ peers <- list(
   )
 )
 plot_peer_distribution(peers, "Water", "Senegal", interactive = FALSE)
+plot_peer_distribution(
+  peers, "Water", "Senegal",
+  interactive = FALSE, focus = "indicator:safe_water"
+)
 
 }
