@@ -1,9 +1,10 @@
 # Peer distribution view — redesign
 
-**Status:** implemented 2026-12-18 on `cpf-report` branch `new-viz`, and revised twice the same day, each time after
-a look at the version before (see [Revision](#revision-controls-in-the-sidebar-clearer-means) and
-[Second revision](#second-revision-sub-topic-headings)). This document describes the view after both. The second
-revision is not yet deployed to DEV.
+**Status:** implemented 2026-12-18 on `cpf-report` branch `new-viz`, revised twice the same day and a third time on
+2026-12-21 (branch `new-viz-zoom`), each time after a look at the version before (see
+[Revision](#revision-controls-in-the-sidebar-clearer-means), [Second revision](#second-revision-sub-topic-headings)
+and [Third revision](#third-revision-enlarging-a-sub-topic-or-an-indicator)). This document describes the view after
+all three. The third revision is not yet deployed to DEV.
 **Repositories:** `cpf-report` only. The API is unchanged.
 **Replaces:** the chart described in [Peer distribution view — design](2026-12-16-peer-distribution-design.md) §2
 ("Plot", "Colour", and the shape of `dots` and `lines`). That document's §1 (the API's `peer_values` table) and its
@@ -28,6 +29,10 @@ group, with three labelled mean lines across them. On real data it was hard to r
 
 *The same view after picking the region in "Highlight peers".*
 
+![One sub-topic enlarged](assets/2026-12-18-distribution-redesign-enlarged.png)
+
+*The same topic after clicking the button that ends the Jobs heading: that sub-topic alone, with taller strips.*
+
 ## Decisions
 
 | Topic | Decision |
@@ -42,13 +47,14 @@ group, with three labelled mean lines across them. On real data it was hard to r
 | Key line | One small line under the chart: `● Peer country   ✓ Does better than the mean   ✗ Does worse`. The chart's download and full-screen buttons show it without the sidebar; the table already names the country and each mean, and this line says the rest. |
 | Counts | Kept. Each mean row gives the number of countries with a value in that group at the reference year, the selected country included. The world row counts every country in `peer_values` for the indicator. |
 | Direction | The axis is still never flipped. A bold cue sits just above the strip, at the end where "better" is: an arrow and `LOWER IS BETTER` at the left, `HIGHER IS BETTER` and an arrow at the right. The arrow is drawn, not typed. |
-| Header | One line: indicator, reference year, then the full name cut to what fits. A thin rule above it opens the panel. |
+| Header | One line: indicator, reference year, then the full name cut to what fits, measured in the chart's font. A thin rule above it opens the panel. |
 | Sub-topics | Consecutive indicators of one sub-topic form a group. Where a group starts, the sub-topic's name stands in bold capitals over a dark rule, which replaces the thin one, with more space above. The sub-topic is named there once, not in every header. A topic with a single sub-topic has no headings, as the Indicators view has no bands for it. An indicator without a sub-topic is headed `OTHER` when the topic has named ones. |
 | Tooltip | On a dot: country name, value and reference year. The score is gone. On a mean's triangle: the mean's name, its value and its count. |
 | Highlight | Radio buttons in the sidebar, under the Topic selector: None (default), the region, the income group, "In both". Picking a group colours its countries and fades the other peers. Nothing is hidden and no dot moves. |
-| Height | 137px per indicator, down from about 225px, and 26px per sub-topic heading. |
+| Enlarging | A round button ends each sub-topic's heading line and each indicator's header line. It shows that sub-topic, or that indicator, alone, with strips 110px tall instead of 38px. Text and marks keep their size, so the view reads as before. "Show all indicators" and a close button, on the first line of the enlarged view, bring the others back. |
+| Height | 137px per indicator, down from about 225px, and 26px per sub-topic heading. Enlarged, 209px per indicator. |
 | Numbers | As before, every number drawn comes from the API. The ✓ compares two numbers the API sends. The app computes no mean. |
-| Dependencies | None added. |
+| Dependencies | `systemfonts`, to measure the header's text. It was already installed, as a dependency of `ggiraph`; the app now calls it directly. |
 | Context help | Existing keys only. `score` leaves the view's term list (the tooltip no longer shows one); `direction` joins it. |
 
 ### Alternatives considered
@@ -218,6 +224,71 @@ header, and nothing grouped the panels.
 A topic with a single sub-topic keeps the revised view unchanged: no heading, panels of one height. That is every
 Prosperity topic, where the sub-topic has the topic's name, and Digital Trust.
 
+## Third revision: enlarging a sub-topic or an indicator
+
+The view shows every indicator of a topic at once, and that stays the default: it is the overview. But each strip is
+only 38px tall, so the dots pile up. For Senegal's Agriculture, 15% of the peer dots overlapped another one in a
+1900px window, and 41% in a 1000px one. The revision adds a way to see a subset alone, with room.
+
+| What | Second revision | Third revision | Why |
+|---|---|---|---|
+| A subset alone | Not possible | A round button at the right end of each heading line and each header line shows that sub-topic, or that indicator, alone | The choice is made where the eye already is, and the sidebar gets no new control |
+| Strip | 38px tall | 38px in the default view, 110px in an enlarged one | Room for the dots to spread. Agriculture's three sub-topics, enlarged, had no overlapping dot at 1900px and 2% at 1000px |
+| Everything else in a panel | | Unchanged in an enlarged view: dots, text, table, means, header | The enlarged view reads exactly like the default one |
+| Coming back | | "Show all indicators" and a close button, on the first line of the enlarged view, where the enlarge button was | |
+| Header's full name | Cut by a character count | Cut by its measured width | The line now ends with a button, and the count let long headers run under it: seven did at 1000px, in the four topics looked at |
+| Legend, About this view | | One row for the button, one sentence | The buttons are small |
+
+Behaviour:
+
+- An enlarged sub-topic keeps its heading, which says what is shown. Each of its indicators keeps its button. From
+  one indicator, the way back is to the full view.
+- A topic with a single sub-topic has no headings, so only its indicators have buttons, and the way back sits on the
+  enlarged indicator's header line.
+- A topic change returns to every indicator. A country change keeps the enlarged subset. If none of its indicators
+  has data for the new country, every indicator shows.
+- If the chart's top is above the window when a button is clicked, the page scrolls to it. The new chart is often
+  much shorter, and the sidebar keeps the page long: without this it would be drawn out of sight.
+- The highlight, the hover and the legend work as before. The highlight is still CSS, with no redraw.
+- ggiraph's full-screen view has no buttons (see below).
+
+How it is built:
+
+- `plot_peer_distribution()` has one new argument, `focus`. `NULL` draws every indicator.
+  `"group:<indicator_short>"` draws the sub-topic that indicator belongs to; `"indicator:<indicator_short>"` draws
+  that one. Any other value, or an indicator not in the data, draws every indicator. `.peer_focus()` resolves it.
+  Indicator ids, not names, identify the choice: an id needs no escaping in an HTML attribute.
+- Whether headings are drawn is decided on the whole sector, before the rows are filtered.
+- Enlarged, `strip_px` is 110 instead of 38. Every other position already derives from it. A panel is then 199px, or
+  225px under a heading, and the chart 315px for one indicator under a heading, 524px for two, 942px for four and
+  1,569px for People's seven.
+- The buttons are in the interactive chart only: `ggiraph` point, segment and text layers that carry a `data-focus`
+  attribute through `extra_interactive_params`, as the dots carry `data-membership`. Its value is the `focus` string
+  the button asks for, or `"all"` for the way back. Like the means they have a tooltip and no `data_id`, so hovering
+  one fades no dot. The icons are drawn with segments and arrowheads; as glyphs they would depend on the font.
+- `distribution_focus_js()` in `R/app_ui.R` is one click listener on the document. A click on an element with
+  `data-focus` sets the input `<theme>-focus`, whose id it derives from the chart's own id
+  (`<theme>-plot_distribution`), with `priority: 'event'` so that a second click on the same button counts. No
+  script is generated per button. An `onclick` attribute was ruled out: ggiraph turns the straight quotes inside it
+  into typographic ones.
+- `theme_server()` keeps the choice in `focus_r`, a `reactiveVal` set by `input$focus` and reset to `NULL` when
+  `input$sector` changes, and passes it to the chart. Both observers read inputs only, never the data, so lazy
+  fetching is unaffected.
+- The header's text is measured with `systemfonts::string_width()` in `ggiraph::validated_fonts()$sans`. That is the
+  Liberation Sans ggiraph ships, which the browser loads as a web font, so the measure holds on any machine. It is
+  taken at 64 times the size and scaled down: at 96 dpi each letter's width is rounded to a whole pixel, which put
+  one 67-character name out by 14px.
+- ggiraph's full-screen view moves the chart's SVG out of its output element and into a modal, where a click can no
+  longer say which theme it is for. One CSS rule hides the buttons there.
+
+Tests added: a group focus and an indicator focus show the right panels, with the heading; the enlarged panel
+heights, strip height and chart height; a focus that selects nothing gives the default view; each heading and
+indicator has a button with the right `data-focus`, a tooltip and no `data-id`; the way back appears only when
+enlarged; an indicator shown alone has no enlarge button; the static chart has no buttons; a long header stops short
+of its button, a short one is whole. In the module: a click shows the subset and "all" restores it, a topic change
+returns to every indicator, a country change keeps the subset, and enlarging fetches nothing; the legend's row and
+the About sentence. On the page: the click script and the two CSS rules.
+
 ## Invariants kept
 
 - **Lazy fetching.** The highlight control and the legend sit inside the theme's tab and read only the countries
@@ -244,6 +315,14 @@ Prosperity topic, where the sub-topic has the topic's name, and Digital Trust.
   past both edges of a 726px chart. This predates the redesign's revisions.
 - The table's value column is sized from a character count, not from measured text. A font much wider than Arial
   would bring a long value closer to the count beside it.
+- Taller strips do little for a very skewed indicator. Climate's Mitigation group, with Total GHG emissions, kept 34
+  of its 151 dots overlapping when enlarged at 1900px (69 in the default view).
+- The buttons work by mouse or touch only. An element inside the chart's SVG cannot be reached with the keyboard.
+- From one enlarged indicator the way back is to the full view, not to its sub-topic.
+- An enlarged group of four or more indicators is taller than a screen: 942px for four.
+- ggiraph's full-screen view shows the chart as it was when opened, with no buttons: a subset cannot be chosen or
+  left there. The image its download button saves includes the buttons.
+- The enlarged subset is forgotten on a topic change, and on leaving the page.
 
 ## Verification
 
@@ -283,4 +362,28 @@ steps 2 and 3 before it.
    - picking the region still coloured its dots with no redraw, and hovering a dot still marked the country under
      every indicator.
 
-Not checked: the view on Connect, which draws the chart on Linux with other fonts.
+5. After the third revision, on 2026-12-21: the test suite passed (328 expectations, no failure, no warning). Then, in
+   headless Chrome with scrollbars, for Senegal at viewports of 1900px and 1000px, with real mouse clicks:
+   - the button on the Food and Nutrition heading showed its four indicators alone with 110px strips, in one draw
+     (942px); an indicator's button inside it showed that indicator alone (315px); "Show all indicators" and the
+     close button each restored the seven panels in one draw;
+   - with the page scrolled so that the chart's top was 218px above the window (274px at 1000px), a click on the last
+     indicator's button left the chart's top inside the window;
+   - a topic change returned to every indicator, also on coming back to the first topic; a change of country to
+     Kenya kept the enlarged Jobs group and drew once;
+   - enlarged views of one, two, four and seven indicators (People's second group, 1,569px) were neither clipped nor
+     followed by a gap, and no two texts overlapped;
+   - Agriculture's overlapping dots went from 68 of 468 to none at 1900px, and from 191 of 468 to 10 at 1000px, its
+     three sub-topics enlarged in turn;
+   - picking the region coloured the enlarged view's dots with no redraw; hovering a dot still showed its tooltip and
+     marked the country under each indicator shown; hovering a button showed its tooltip, faded no dot and showed a
+     pointer; a view left enlarged for 30 s was not drawn again;
+   - Macroeconomy (Prosperity), with one sub-topic, had buttons on its indicators only; one showed its indicator
+     alone, and the close button restored the others;
+   - in each of the 18 topics at 1000px, every header ended at least 5px before its button, and no text lay under a
+     button; before the header was measured, seven headers ran under theirs in the four topics looked at;
+   - in ggiraph's full-screen view the ten buttons were hidden, and they were back after leaving it.
+
+Not checked: the view on Connect. ggiraph draws with the Liberation Sans it ships and the browser loaded that font
+from the app (`document.fonts` listed it as loaded), so the text should measure the same there; that was confirmed
+locally only.
