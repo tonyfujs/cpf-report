@@ -429,6 +429,77 @@ test_that("the static chart has no buttons", {
   }
 })
 
+# How wide each header line is drawn, in pixels. Its parts differ in size and
+# weight: the name, the year (and the dash), then the full name.
+peer_header_px <- function(d, plot_width_px, focus = NULL) {
+  p <- plot_peer_distribution(
+    d, "Energy", "Senegal",
+    plot_width_px = plot_width_px, interactive = FALSE, focus = focus
+  )
+  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
+  headers <- labels[startsWith(labels, "**")]
+  # Measured large and scaled down: at 96 dpi each letter is rounded to a pixel
+  width <- function(x, size, weight = "normal") {
+    systemfonts::string_width(
+      x,
+      family = ggiraph::validated_fonts()$sans, weight = weight, size = size, res = 96 * 64
+    ) / 64
+  }
+  after_name <- sub("^\\*\\*.*\\*\\*<span[^>]*>", "", headers)
+  full <- ifelse(
+    grepl("font-size", after_name, fixed = TRUE),
+    sub("^.*<span[^>]*>(.*)</span></span>$", "\\1", after_name),
+    ""
+  )
+  list(
+    full = full,
+    px = width(sub("^\\*\\*(.*)\\*\\*<span.*$", "\\1", headers), 10.5, "bold") +
+      width(sub("<.*$", "", after_name), 10.5) +
+      width(full, 8.5)
+  )
+}
+
+test_that("a long header stops short of the button that ends its line", {
+  d <- peer_input()
+  d$indicators$indicator_full <- paste(
+    d$indicators$indicator_label,
+    strrep("as a share of the population that has it ", 4)
+  )
+  headers <- peer_header_px(d, 600)
+  expect_length(headers$px, 3)
+  expect_true(all(endsWith(headers$full, "\u2026")))
+  # The panel is the chart less 14px on each side; the button and its gap take
+  # 24px. The line is used: no more than a character or two of it is left.
+  expect_true(all(headers$px <= 600 - 28 - 24))
+  expect_true(all(headers$px > 600 - 28 - 24 - 12))
+})
+
+test_that("a header that fits is whole", {
+  d <- peer_input()
+  d$indicators$indicator_full <- paste(d$indicators$indicator_label, "as a share of the population")
+  headers <- peer_header_px(d, 1400)
+  expect_equal(headers$full, d$indicators$indicator_full)
+})
+
+test_that("a header leaves the full name out when hardly any of it would fit", {
+  d <- peer_input()
+  d$indicators$indicator_label <- strrep("A long name ", 6)
+  d$indicators$indicator_full <- paste(d$indicators$indicator_label, "as a share of the population")
+  expect_equal(peer_header_px(d, 600)$full, rep("", 3))
+})
+
+test_that("the first header of an enlarged view without headings leaves room for the way back", {
+  d <- peer_input()
+  d$indicators$sub_category <- "Energy"
+  d$indicators$indicator_full <- paste(
+    d$indicators$indicator_label,
+    strrep("as a share of the population that has it ", 4)
+  )
+  headers <- peer_header_px(d, 600, focus = "indicator:elec_access")
+  expect_true(endsWith(headers$full, "\u2026"))
+  expect_lte(headers$px, 600 - 28 - 150)
+})
+
 test_that("the direction cue sits at the end where better is", {
   api_data <- fx_get_data("infrastructure")
   api_data$values$direction[api_data$values$indicator_short == "elec_access"] <- "lower_is_better"

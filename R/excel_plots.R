@@ -782,6 +782,26 @@ plot_peer_distribution <- function(
   # edge, y from the panel's bottom.
   px <- function(x) ggplot2::unit(x * 0.75, "pt") # a CSS pixel is 0.75pt
   pt <- function(x) x / ggplot2::.pt # font size in points, as a ggplot size
+  # A text's width in pixels, in the font ggiraph draws with. Measured 64 times
+  # larger and scaled down: at its own size each letter's width is rounded to a
+  # whole pixel, which puts a long text out by 10px or more.
+  font <- ggiraph::validated_fonts()$sans
+  text_px <- function(x, size, weight = "normal") {
+    systemfonts::string_width(x, family = font, weight = weight, size = size, res = 96 * 64) / 64
+  }
+  # As much of each text as `room` pixels hold: all of it, or its beginning and
+  # an ellipsis, or nothing when fewer than 12 characters would be left
+  fit_text <- function(text, room, size) {
+    fit_one <- function(text, room) {
+      if (text_px(text, size) <= room) {
+        return(text)
+      }
+      cut <- paste0(substring(text, 1, seq_len(nchar(text))), "\u2026")
+      n <- sum(text_px(cut, size) <= room)
+      if (n < 12) "" else cut[n]
+    }
+    mapply(fit_one, text, room, USE.NAMES = FALSE)
+  }
   width_px <- max(plot_width_px, 600)
   margin_px <- 14 # left and right of the panels
   # The table's last column is as wide as its longest value: about 7px a digit
@@ -1019,14 +1039,16 @@ plot_peer_distribution <- function(
       detail = paste0(" \u00b7 ", .data$year),
       # The line ends with a button, or with the way back when no heading holds it
       taken = dplyr::if_else(enlarged & !.data$starts_group & dplyr::row_number() == 1, 150, 24),
-      room = floor(
-        (panel_w - .data$taken - 6.5 * nchar(paste0(.data$indicator_label, .data$detail))) / 5
-      ) - 3,
-      full = dplyr::case_when(
-        .data$indicator_full == .data$indicator_label | .data$room < 12 ~ "",
-        nchar(.data$indicator_full) > .data$room ~
-          paste0(substr(.data$indicator_full, 1, .data$room - 1), "\u2026"),
-        TRUE ~ .data$indicator_full
+      # What the name, the year and the dash leave for the full name. Measured,
+      # not estimated: the text must stop short of the button.
+      room = panel_w -
+        .data$taken -
+        text_px(.data$indicator_label, 10.5, "bold") -
+        text_px(paste0(gsub("&gt;", ">", .data$detail, fixed = TRUE), " \u2014 "), 10.5),
+      full = dplyr::if_else(
+        .data$indicator_full == .data$indicator_label,
+        "",
+        fit_text(.data$indicator_full, .data$room, 8.5)
       ),
       header = paste0(
         "**", htmltools::htmlEscape(.data$indicator_label), "**",

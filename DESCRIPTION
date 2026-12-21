@@ -26,6 +26,7 @@ Imports:
     pins,
     forcats,
     ggiraph,
+    systemfonts,
     DT
 Suggests:
     roxygen2,
