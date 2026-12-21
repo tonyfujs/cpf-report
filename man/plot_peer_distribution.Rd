@@ -57,6 +57,12 @@ With a \code{focus}, the chart shows one sub-topic or one indicator alone, with
 strips about three times taller, so that fewer dots overlap. Nothing else
 changes size, and a sub-topic keeps its heading.
 
+The interactive chart has a round button at the right end of each heading
+and of each indicator's line, and "Show all indicators" when a subset is
+shown. Each carries a \code{data-focus} attribute holding the \code{focus} it asks for
+(\code{"all"} for every indicator). The chart does not act on a click itself: the
+page's script passes the value on, and the chart is drawn again with it.
+
 The chart has no legend of its own: the page shows one in the sidebar. A
 single line under the chart explains the marks the table does not name, for
 an image of the chart alone.

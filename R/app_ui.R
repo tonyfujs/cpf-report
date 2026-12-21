@@ -28,6 +28,30 @@ distribution_highlight_css <- function() {
   )
 }
 
+# Script for the Distribution chart's buttons. An element of the chart that
+# carries `data-focus` (see plot_peer_distribution()) asks, on a click, for one
+# sub-topic or one indicator alone, or for every indicator again. Its value
+# goes to the theme's `focus` input, whose id follows from the chart's own id.
+# `priority: 'event'` makes a second click on the same button count. If the
+# chart's top is above the window, the page scrolls to it first: the new chart
+# is often shorter, and would be drawn out of sight.
+#' @keywords internal
+distribution_focus_js <- function() {
+  "
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-focus]');
+    var chart = button ? button.closest('.girafe') : null;
+    if (!chart || !window.Shiny) return;
+    if (chart.getBoundingClientRect().top < 0) chart.scrollIntoView();
+    Shiny.setInputValue(
+      chart.id.replace(/plot_distribution$/, 'focus'),
+      button.getAttribute('data-focus'),
+      { priority: 'event' }
+    );
+  });
+  "
+}
+
 #' @title App UI
 #' @keywords internal
 app_ui <- function(request, masters) {
@@ -542,9 +566,20 @@ app_ui <- function(request, masters) {
           text-align: center;
           font-weight: 700;
         }
+
+        /* The Distribution chart's buttons (distribution_focus_js()) */
+        .girafe [data-focus] {
+          cursor: pointer;
+        }
+        /* ggiraph's full-screen view moves the chart out of its output, so a
+           click there could not say which theme it is for: no buttons there */
+        .ggiraph-fullscreen-modal [data-focus] {
+          display: none;
+        }
       "
       )),
       shiny::tags$style(shiny::HTML(distribution_highlight_css())),
+      shiny::tags$script(shiny::HTML(distribution_focus_js())),
       # Contextual-help layer: the methodology bundle plus its CSS/JS
       methodology_context_tags()
     ),

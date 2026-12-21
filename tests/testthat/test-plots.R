@@ -359,6 +359,76 @@ test_that("an enlarged chart is as tall as its panels", {
   expect_equal(chart_height("indicator:renewable_share"), 57 + 225 + 33)
 })
 
+# The round buttons of the interactive chart: each one's data-focus value
+peer_buttons <- function(focus = NULL, d = peer_input()) {
+  html <- plot_peer_distribution(d, "Energy", "Senegal", focus = focus)$x$html
+  circles <- regmatches(html, gregexpr("<circle[^>]*data-focus[^>]*>", html))[[1]]
+  list(
+    html = html,
+    circles = circles,
+    values = sub(".*data-focus=['\"]([^'\"]*)['\"].*", "\\1", circles)
+  )
+}
+
+test_that("every heading and every indicator has a button that shows it alone", {
+  b <- peer_buttons()
+  # A sub-topic is named by its first indicator: ids need no escaping
+  expect_setequal(
+    b$values,
+    c(
+      "group:clean_cooking",
+      "group:renewable_share",
+      "indicator:clean_cooking",
+      "indicator:elec_access",
+      "indicator:renewable_share"
+    )
+  )
+  expect_length(b$values, 5)
+  # A tooltip says what it shows. No id: hovering a button fades no dot.
+  expect_match(b$html, "title='Enlarge Access'", fixed = TRUE)
+  expect_match(b$html, "title='Enlarge Renewables'", fixed = TRUE)
+  expect_false(any(grepl("data-id", b$circles, fixed = TRUE)))
+  # Nothing to come back from
+  expect_no_match(b$html, "Show all indicators", fixed = TRUE)
+})
+
+test_that("an enlarged sub-topic offers the way back, and each of its indicators alone", {
+  b <- peer_buttons("group:elec_access")
+  expect_setequal(b$values, c("all", "indicator:clean_cooking", "indicator:elec_access"))
+  expect_length(b$values, 3)
+  # The way back is also written out, and the words are clickable too
+  expect_match(b$html, "Show all indicators", fixed = TRUE)
+  texts <- regmatches(b$html, gregexpr("<text[^>]*data-focus[^>]*>", b$html))[[1]]
+  expect_length(texts, 1)
+  expect_match(texts, "data-focus='all'", fixed = TRUE)
+  expect_match(b$html, "title='Show all Energy indicators'", fixed = TRUE)
+})
+
+test_that("an indicator shown alone offers only the way back", {
+  expect_equal(peer_buttons("indicator:elec_access")$values, "all")
+  # Generation holds one indicator: showing that one alone would change nothing
+  expect_equal(peer_buttons("group:renewable_share")$values, "all")
+})
+
+test_that("a sector with one sub-topic has a button on each indicator only", {
+  d <- peer_input()
+  d$indicators$sub_category <- "Energy"
+  expect_setequal(
+    peer_buttons(d = d)$values,
+    paste0("indicator:", d$indicators$indicator_short)
+  )
+})
+
+test_that("the static chart has no buttons", {
+  for (focus in list(NULL, "group:elec_access")) {
+    p <- peer_focus_plot(focus)
+    is_button <- vapply(p$layers, function(l) "data-focus" %in% names(l$mapping), logical(1))
+    expect_false(any(is_button))
+    labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
+    expect_false("Show all indicators" %in% labels)
+  }
+})
+
 test_that("the direction cue sits at the end where better is", {
   api_data <- fx_get_data("infrastructure")
   api_data$values$direction[api_data$values$indicator_short == "elec_access"] <- "lower_is_better"
