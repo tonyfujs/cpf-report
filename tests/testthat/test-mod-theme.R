@@ -290,6 +290,8 @@ test_that("the Distribution sidebar says what the legend does not", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
   expect_match(html, "each indicator has its own scale", fixed = TRUE)
   expect_match(html, "averages of country values", fixed = TRUE)
+  # The table writes each count as "(n=46)"
+  expect_match(html, "the n beside each mean is the number of countries", fixed = TRUE)
   # The marks are explained by the legend, not by this text
   expect_no_match(html, "triangles under the strip", fixed = TRUE)
   # The first version's two strips and mean lines
@@ -364,5 +366,110 @@ test_that("the sidebar legend names the selected country", {
     html <- as.character(output$distribution_legend$html)
     expect_match(html, "Senegal does better than the mean", fixed = TRUE)
     expect_match(html, "Income-group mean", fixed = TRUE)
+  })
+})
+
+# --- Enlarged views of the Distribution chart ---------------------------------
+
+test_that("the legend explains the button that shows a subset alone", {
+  html <- as.character(distribution_legend_ui("Senegal", has_income_group = TRUE))
+  expect_match(html, "Enlarge a sub-topic or an indicator", fixed = TRUE)
+})
+
+test_that("the Distribution sidebar says how to enlarge a subset and come back", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  expect_match(html, "round button", fixed = TRUE)
+  expect_match(html, "Show all indicators", fixed = TRUE)
+})
+
+# Whether the Distribution chart has the button of one indicator, or the way back
+chart_has <- function(chart, value) {
+  grepl(paste0("data-focus='", value, "'"), chart, fixed = TRUE)
+}
+
+test_that("a click on a chart button shows that subset alone, and the way back restores the rest", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    session$setInputs(sector = "Energy")
+    expect_true(chart_has(output$plot_distribution, "indicator:renewable_share"))
+    expect_false(chart_has(output$plot_distribution, "all"))
+
+    # What the page's script sends for the button on the Access heading: its
+    # indicators, in the theme's order
+    expect_true(chart_has(output$plot_distribution, "group:elec_access,clean_cooking"))
+    session$setInputs(focus = "group:elec_access,clean_cooking")
+    expect_true(chart_has(output$plot_distribution, "indicator:elec_access"))
+    expect_false(chart_has(output$plot_distribution, "indicator:renewable_share"))
+    expect_true(chart_has(output$plot_distribution, "all"))
+
+    session$setInputs(focus = "all")
+    expect_true(chart_has(output$plot_distribution, "indicator:renewable_share"))
+    expect_false(chart_has(output$plot_distribution, "all"))
+  })
+})
+
+test_that("a new topic shows every indicator, also on coming back to the first topic", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    session$setInputs(sector = "Energy")
+    session$setInputs(focus = "indicator:elec_access")
+    expect_true(chart_has(output$plot_distribution, "all"))
+    session$setInputs(sector = "ICT and digital")
+    expect_false(chart_has(output$plot_distribution, "all"))
+    session$setInputs(sector = "Energy")
+    expect_false(chart_has(output$plot_distribution, "all"))
+    expect_true(chart_has(output$plot_distribution, "indicator:elec_access"))
+  })
+})
+
+test_that("a new country keeps the enlarged subset", {
+  args <- theme_args()
+  country <- shiny::reactiveVal("SEN")
+  args$country_r <- country
+  shiny::testServer(theme_server, args = args, {
+    session$setInputs(sector = "Energy")
+    session$setInputs(focus = "group:clean_cooking")
+    country("KEN")
+    session$flushReact()
+    expect_true(chart_has(output$plot_distribution, "all"))
+    expect_false(chart_has(output$plot_distribution, "indicator:renewable_share"))
+  })
+})
+
+test_that("a new country keeps the enlarged sub-topic when it lacks some of its indicators", {
+  # Kenya has no value for elec_access, the first indicator of Access
+  fetch <- function(country_code, theme) {
+    api_data <- fx_get_data(theme)
+    if (country_code == "KEN") {
+      for (table in c("values", "percentile_rank", "peer_values")) {
+        api_data[[table]] <- api_data[[table]][api_data[[table]]$indicator_short != "elec_access", ]
+      }
+    }
+    api_data
+  }
+  args <- theme_args(fetch_data = fetch)
+  country <- shiny::reactiveVal("SEN")
+  args$country_r <- country
+  shiny::testServer(theme_server, args = args, {
+    session$setInputs(sector = "Energy")
+    session$setInputs(focus = "group:elec_access,clean_cooking")
+    expect_true(chart_has(output$plot_distribution, "indicator:elec_access"))
+    country("KEN")
+    session$flushReact()
+    # Access alone, with the one indicator Kenya has: only the way back
+    expect_true(chart_has(output$plot_distribution, "all"))
+    chart <- as.character(output$plot_distribution)
+    expect_no_match(chart, "data-focus='indicator:", fixed = TRUE)
+    expect_no_match(chart, "data-focus='group:", fixed = TRUE)
+  })
+})
+
+test_that("enlarging a subset fetches nothing", {
+  fetch <- fake_fetch()
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    session$setInputs(sector = "Energy")
+    invisible(output$plot_distribution)
+    before <- length(attr(fetch, "calls")$log)
+    session$setInputs(focus = "group:clean_cooking")
+    invisible(output$plot_distribution)
+    expect_equal(length(attr(fetch, "calls")$log), before)
   })
 })

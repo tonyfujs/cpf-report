@@ -89,3 +89,40 @@ test_that("the highlight rules colour each peer group from the palette", {
   expect_no_match(css, "stroke:", fixed = TRUE)
   expect_match(page_html(), css, fixed = TRUE)
 })
+
+test_that("the page acts on a click on one of the Distribution chart's buttons", {
+  js <- distribution_focus_js()
+  html <- page_html()
+  expect_match(html, js, fixed = TRUE)
+  # Any element of a chart that carries data-focus is a button
+  expect_match(js, "closest('[data-focus]')", fixed = TRUE)
+  # The value goes to the theme's own input: its id follows from the chart's id
+  expect_match(js, "replace(/plot_distribution$/, 'focus')", fixed = TRUE)
+  expect_match(js, "Shiny.setInputValue", fixed = TRUE)
+  # A second click on the same button must count: the value alone would not change
+  expect_match(js, "priority: 'event'", fixed = TRUE)
+  # The chart is brought back into the window when its top is above it
+  expect_match(js, "scrollIntoView", fixed = TRUE)
+  # And the buttons look clickable
+  expect_match(html, ".girafe [data-focus]", fixed = TRUE)
+  expect_match(html, "cursor: pointer", fixed = TRUE)
+})
+
+test_that("the page acts on Enter or Space on one of the Distribution chart's buttons", {
+  js <- distribution_focus_js()
+  expect_match(js, "addEventListener('keydown'", fixed = TRUE)
+  expect_match(js, "event.key !== 'Enter'", fixed = TRUE)
+  expect_match(js, "event.key !== ' '", fixed = TRUE)
+  # Space would scroll the page
+  expect_match(js, "preventDefault", fixed = TRUE)
+  # The focused button goes with the old chart: the new one's first button takes over
+  expect_match(js, "MutationObserver", fixed = TRUE)
+  expect_match(js, ".focus()", fixed = TRUE)
+})
+
+test_that("the chart's buttons are hidden in ggiraph's full-screen view, where they cannot work", {
+  expect_match(
+    page_html(),
+    "\\.ggiraph-fullscreen-modal \\[data-focus\\] \\{\\s*display: none;"
+  )
+})

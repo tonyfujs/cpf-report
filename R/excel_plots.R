@@ -657,6 +657,30 @@ plot_indicator_bars_three_groups <- function(
   )
 }
 
+# The indicators a `focus` selects, out of `ids`: one sub-topic's
+# ("group:<id>,<id>", the sub-topic those indicators belong to) or a single one
+# ("indicator:<id>"). A sub-topic is named by several of its indicators because
+# a country may lack some of them: any one that is in `ids` selects it. NULL
+# when it selects none, whatever it is: the value comes from the browser.
+#' @keywords internal
+.peer_focus <- function(focus, ids, sub_topics) {
+  parts <- if (is.character(focus) && length(focus) == 1) {
+    strsplit(focus, ":", fixed = TRUE)[[1]]
+  }
+  if (length(parts) != 2) {
+    return(NULL)
+  }
+  shown <- switch(
+    parts[1],
+    indicator = intersect(parts[2], ids),
+    group = {
+      named <- strsplit(parts[2], ",", fixed = TRUE)[[1]]
+      ids[sub_topics %in% sub_topics[ids %in% named]]
+    }
+  )
+  if (length(shown)) shown
+}
+
 #' Peer distributions for the indicators of one sector
 #'
 #' One panel per indicator, each on its own value axis. Every country in the
@@ -669,6 +693,18 @@ plot_indicator_bars_three_groups <- function(
 #' Consecutive indicators of one sub-topic form a group. The sub-topic is named
 #' once, in capitals over a dark rule, above the first panel of its group. A
 #' sector with a single sub-topic has no such headings.
+#'
+#' With a `focus`, the chart shows one sub-topic or one indicator alone, with
+#' strips about three times taller, so that fewer dots overlap. Nothing else
+#' changes size, and a sub-topic keeps its heading.
+#'
+#' The interactive chart has a round button at the right end of each heading
+#' and of each indicator's line, and "Show all indicators" when a subset is
+#' shown. Each carries a `data-focus` attribute holding the `focus` it asks for
+#' (`"all"` for every indicator). The chart does not act on a click itself: the
+#' page's script passes the value on, and the chart is drawn again with it. A
+#' button's circle can take the keyboard's focus (`tabindex`), and has a
+#' `role` and an `aria-label` that say what it does.
 #'
 #' The chart has no legend of its own: the page shows one in the sidebar. A
 #' single line under the chart explains the marks the table does not name, for
@@ -691,6 +727,12 @@ plot_indicator_bars_three_groups <- function(
 #'   which hovering a dot names the country and highlights it in every panel,
 #'   and hovering a triangle names the mean. If FALSE, returns a plain ggplot
 #'   object.
+#' @param focus `NULL` (default) to show every indicator. To enlarge a subset,
+#'   `"group:<indicator_short>"` for the sub-topic that indicator belongs to,
+#'   or `"indicator:<indicator_short>"` for that indicator alone. A group may
+#'   name several indicators of its sub-topic, separated by commas: the
+#'   sub-topic is shown as long as `data` has one of them. Any other value, or
+#'   no indicator that is in `data`, shows every indicator.
 #'
 #' @examples
 #' peers <- list(
@@ -716,6 +758,10 @@ plot_indicator_bars_three_groups <- function(
 #'   )
 #' )
 #' plot_peer_distribution(peers, "Water", "Senegal", interactive = FALSE)
+#' plot_peer_distribution(
+#'   peers, "Water", "Senegal",
+#'   interactive = FALSE, focus = "indicator:safe_water"
+#' )
 #'
 #' @return A `girafe` object when `interactive = TRUE`, otherwise a ggplot object.
 #' @export
@@ -724,14 +770,50 @@ plot_peer_distribution <- function(
   subcategory,
   country_name,
   plot_width_px = 750,
-  interactive = TRUE
+  interactive = TRUE,
+  focus = NULL
 ) {
+  # --- What to show ------------------------------------------------------------
+  # Every indicator, or the subset `focus` selects, which is drawn enlarged.
+  # Whether sub-topics are named is settled on the whole sector first, so an
+  # enlarged sub-topic keeps its heading.
+  sub_topics <- dplyr::coalesce(as.character(data$indicators$sub_category), "Other")
+  has_groups <- dplyr::n_distinct(sub_topics) > 1
+  shown <- .peer_focus(focus, as.character(data$indicators$indicator_short), sub_topics)
+  enlarged <- !is.null(shown)
+  if (enlarged) {
+    data <- lapply(data, function(d) d[d$indicator_short %in% shown, ])
+  }
+
   # --- Layout, in pixels -----------------------------------------------------
   # Both scales run in pixels and each panel is drawn at a fixed pixel size,
   # so every number below is a distance on screen: x from the strip's left
   # edge, y from the panel's bottom.
   px <- function(x) ggplot2::unit(x * 0.75, "pt") # a CSS pixel is 0.75pt
   pt <- function(x) x / ggplot2::.pt # font size in points, as a ggplot size
+  # A text's width in pixels, in the font ggiraph draws with. Measured 64 times
+  # larger and scaled down: at its own size each letter's width is rounded to a
+  # whole pixel, which puts a long text out by 10px or more.
+  font <- ggiraph::validated_fonts()$sans
+  text_px <- function(x, size, weight = "normal") {
+    if (length(x) == 0) {
+      return(numeric(0)) # systemfonts fails on an empty vector
+    }
+    systemfonts::string_width(x, family = font, weight = weight, size = size, res = 96 * 64) / 64
+  }
+  # As much of each text as `room` pixels hold: all of it, or its beginning and
+  # an ellipsis, or nothing when fewer than 12 characters would be left
+  fit_text <- function(text, room, size) {
+    fit_one <- function(text, room) {
+      if (text_px(text, size) <= room) {
+        return(text)
+      }
+      cut <- paste0(substring(text, 1, seq_len(nchar(text))), "\u2026")
+      n <- sum(text_px(cut, size) <= room)
+      if (n < 12) "" else cut[n]
+    }
+    mapply(fit_one, text, room, USE.NAMES = FALSE)
+  }
   width_px <- max(plot_width_px, 600)
   margin_px <- 14 # left and right of the panels
   # The table's last column is as wide as its longest value: about 7px a digit
@@ -741,15 +823,16 @@ plot_peer_distribution <- function(
     45,
     7 * nchar(gsub("[,.]", "", value_labels)) + 3.5 * nchar(gsub("[^,.]", "", value_labels))
   )
-  table_px <- 255 + value_px # the table right of the strip: 300 for most values
+  table_px <- 231 + value_px # the table right of the strip: 276 for most values
   pad_px <- 14 # keeps the outermost dots inside the strip
   axis_px <- 16 # tick labels
   lane_px <- 26 # the mean markers, between the axis and the strip
-  strip_px <- 38
+  strip_px <- if (enlarged) 110 else 38 # room for the dots to spread
   cue_px <- 14 # the direction cue, above the strip
   header_px <- 18 # the panel's header line, above the cue
   rule_px <- 8 # between the header and the rule that opens the panel
   group_px <- 26 # a sub-topic's heading and the space over it, above that rule
+  button_r <- 8 # the round buttons at the right end of a heading or header line
   dot_r <- 4.5
   mean_size <- 3 # a mean's triangle: about 13px wide ...
   mean_stroke <- 0.85 # ... with an outline of about 1.2px
@@ -774,7 +857,8 @@ plot_peer_distribution <- function(
   mark_x <- table_x + 5
   marker_x <- table_x + 21
   name_x <- table_x + 33
-  count_x <- panel_w - value_px - 12 # right edge of the counts; the values end at panel_w
+  button_x <- panel_w - button_r
+  heading_y <- panel_h + 10 # the middle of a sub-topic's heading
 
   ink <- cpf_palette$wb_blue_dark
   mean_names <- .peer_means()$names
@@ -798,7 +882,7 @@ plot_peer_distribution <- function(
       # sector with a single sub-topic has no headings, as the indicator chart
       # has no facets for it.
       sub_topic = dplyr::coalesce(as.character(.data$sub_category), "Other"),
-      starts_group = dplyr::n_distinct(.data$sub_topic) > 1 &
+      starts_group = has_groups &
         .data$sub_topic != dplyr::lag(.data$sub_topic, default = ""),
       height = panel_h + dplyr::if_else(.data$starts_group, group_px, 0)
     )
@@ -906,6 +990,9 @@ plot_peer_distribution <- function(
       ),
       mark_colour = unname(mark_colours[.data$mark]),
       label = unname(mean_names[as.character(.data$kind)]),
+      # In the table the count follows the name, 4px after it; the tooltip spells it out
+      n_label = paste0("(n=", .data$n, ")"),
+      n_x = name_x + text_px(.data$label, 9) + 4,
       count_label = paste0(.data$n, dplyr::if_else(.data$n == 1, " country", " countries")),
       value_label = .format_peer_value(.data$value),
       tooltip = paste0(
@@ -964,12 +1051,18 @@ plot_peer_distribution <- function(
   headers <- indicators |>
     dplyr::mutate(
       detail = paste0(" \u00b7 ", .data$year),
-      room = floor((panel_w - 6.5 * nchar(paste0(.data$indicator_label, .data$detail))) / 5) - 3,
-      full = dplyr::case_when(
-        .data$indicator_full == .data$indicator_label | .data$room < 12 ~ "",
-        nchar(.data$indicator_full) > .data$room ~
-          paste0(substr(.data$indicator_full, 1, .data$room - 1), "\u2026"),
-        TRUE ~ .data$indicator_full
+      # The line ends with a button, or with the way back when no heading holds it
+      taken = dplyr::if_else(enlarged & !.data$starts_group & dplyr::row_number() == 1, 150, 24),
+      # What the name, the year and the dash leave for the full name. Measured,
+      # not estimated: the text must stop short of the button.
+      room = panel_w -
+        .data$taken -
+        text_px(.data$indicator_label, 10.5, "bold") -
+        text_px(paste0(gsub("&gt;", ">", .data$detail, fixed = TRUE), " \u2014 "), 10.5),
+      full = dplyr::if_else(
+        .data$indicator_full == .data$indicator_label,
+        "",
+        fit_text(.data$indicator_full, .data$room, 8.5)
       ),
       header = paste0(
         "**", htmltools::htmlEscape(.data$indicator_label), "**",
@@ -1187,9 +1280,8 @@ plot_peer_distribution <- function(
     ) +
     ggplot2::geom_text(
       data = means,
-      ggplot2::aes(y = .data$row_y, label = .data$count_label),
-      x = count_x,
-      hjust = 1,
+      ggplot2::aes(x = .data$n_x, y = .data$row_y, label = .data$n_label),
+      hjust = 0,
       size = pt(8.5),
       colour = cpf_palette$neutral_dark
     ) +
@@ -1238,6 +1330,115 @@ plot_peer_distribution <- function(
   if (!isTRUE(interactive)) {
     return(p)
   }
+
+  # --- Buttons -----------------------------------------------------------------
+  # One on each heading and each indicator's line, to show it alone, and the way
+  # back on the first line of an enlarged view. A button only carries the focus
+  # it asks for, in `data-focus`: the page's script (distribution_focus_js())
+  # sends it to the server, which draws the chart again. A tooltip and no
+  # data_id, as for the means: hovering a button fades no dot. In each panel
+  # the rows run from the top line down: the keyboard reaches the buttons in
+  # the order they are drawn.
+  buttons <- dplyr::bind_rows(
+    indicators |>
+      dplyr::slice(1) |>
+      dplyr::filter(enlarged) |>
+      dplyr::transmute(
+        .data$indicator_short,
+        y = dplyr::if_else(.data$starts_group, heading_y, header_y),
+        focus = "all",
+        name = paste("Show all", subcategory, "indicators")
+      ),
+    # Not on the heading of a sub-topic already shown alone
+    indicators |>
+      # A sub-topic is named by all of its indicators: another country may
+      # lack the first of them
+      dplyr::mutate(
+        members = paste(.data$indicator_short, collapse = ","),
+        .by = "sub_topic"
+      ) |>
+      dplyr::filter(.data$starts_group, !enlarged) |>
+      dplyr::transmute(
+        .data$indicator_short,
+        y = heading_y,
+        focus = paste0("group:", .data$members),
+        name = paste("Enlarge", .data$sub_topic)
+      ),
+    # Not on an indicator already shown alone
+    indicators |>
+      dplyr::filter(!enlarged | nrow(indicators) > 1) |>
+      dplyr::transmute(
+        .data$indicator_short,
+        y = header_y,
+        focus = paste0("indicator:", .data$indicator_short),
+        name = paste("Enlarge", .data$indicator_label)
+      )
+  ) |>
+    # The tooltip is read as HTML, the name (aria-label) as text
+    dplyr::mutate(tooltip = htmltools::htmlEscape(.data$name)) |>
+    as_panel()
+  enlarge <- buttons[buttons$focus != "all", ]
+  back <- buttons[buttons$focus == "all", ]
+  button_aes <- function(...) {
+    ggplot2::aes(..., tooltip = .data$tooltip, `data-focus` = .data$focus)
+  }
+  # The icons are drawn: as glyphs they depend on the font, and render badly
+  icon <- function(data, mapping, ...) {
+    ggiraph::geom_segment_interactive(
+      data = data,
+      mapping = mapping,
+      extra_interactive_params = "data-focus",
+      colour = ink,
+      linewidth = 0.4,
+      ...
+    )
+  }
+  p <- p +
+    # The circle is the button for the keyboard too: it alone takes the focus
+    ggiraph::geom_point_interactive(
+      data = buttons,
+      button_aes(y = .data$y, tabindex = 0, role = "button", `aria-label` = .data$name),
+      extra_interactive_params = c("data-focus", "tabindex", "role", "aria-label"),
+      x = button_x,
+      shape = 21,
+      size = 5.3, # 16px across
+      stroke = 0.4,
+      fill = cpf_palette$neutral_light,
+      colour = cpf_palette$neutral_mid
+    ) +
+    # Enlarge: a diagonal arrow with two heads
+    icon(
+      enlarge,
+      button_aes(y = .data$y - 3.5, yend = .data$y + 3.5),
+      x = button_x - 3.5,
+      xend = button_x + 3.5,
+      arrow = ggplot2::arrow(length = px(3), ends = "both", type = "closed"),
+      arrow.fill = ink
+    ) +
+    # The way back: a cross, and the words beside it
+    icon(
+      back,
+      button_aes(y = .data$y - 3, yend = .data$y + 3),
+      x = button_x - 3,
+      xend = button_x + 3
+    ) +
+    icon(
+      back,
+      button_aes(y = .data$y + 3, yend = .data$y - 3),
+      x = button_x - 3,
+      xend = button_x + 3
+    ) +
+    ggiraph::geom_text_interactive(
+      data = back,
+      button_aes(y = .data$y),
+      extra_interactive_params = "data-focus",
+      x = button_x - button_r - 6,
+      label = "Show all indicators",
+      hjust = 1,
+      size = pt(9),
+      fontface = "bold",
+      colour = ink
+    )
 
   ggiraph::girafe(
     ggobj = p,

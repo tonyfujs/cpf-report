@@ -115,7 +115,25 @@ distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
       glyph("\u2713", cpf_palette$positive),
       paste(country_name, "does better than the mean")
     ),
-    entry(glyph("\u2717", cpf_palette$negative), paste(country_name, "does worse"))
+    entry(glyph("\u2717", cpf_palette$negative), paste(country_name, "does worse")),
+    # The chart's button: a two-headed diagonal arrow in a circle
+    entry(
+      shape(
+        shiny::tags$circle(
+          cx = 7,
+          cy = 7,
+          r = 6.5,
+          fill = cpf_palette$neutral_light,
+          stroke = cpf_palette$neutral_mid
+        ),
+        shiny::tags$path(
+          d = "M4.5 9.5 L9.5 4.5 M6.5 4.5 H9.5 V7.5 M4.5 6.5 V9.5 H7.5",
+          fill = "none",
+          stroke = ink
+        )
+      ),
+      "Enlarge a sub-topic or an indicator"
+    )
   )
 }
 
@@ -241,7 +259,7 @@ theme_ui <- function(id, theme) {
           ),
           shiny::div(
             class = "help-text",
-            "Each strip shows one indicator's actual values, so each indicator has its own scale. The dots are the countries in the selected country's region, in its income group, or in both. The means are simple averages of country values, and the table beside each strip says how many countries each one covers. Hover a dot to name the country and find it under the other indicators, or a triangle to name the mean."
+            "Each strip shows one indicator's actual values, so each indicator has its own scale. The dots are the countries in the selected country's region, in its income group, or in both. The means are simple averages of country values, and the n beside each mean is the number of countries it covers. Hover a dot to name the country and find it under the other indicators, or a triangle to name the mean. The round button at the end of a sub-topic's or an indicator's line shows it alone, with taller strips; \"Show all indicators\" brings the others back."
           ),
           ctx_term_list(
             keys = c(
@@ -640,6 +658,16 @@ theme_server <- function(
       )
     })
 
+    # What the chart shows: every indicator of the topic (NULL), or the sub-topic
+    # or indicator whose button was clicked in the chart: the page's script
+    # (distribution_focus_js()) puts that button's value in input$focus. A new
+    # topic shows all of its indicators; a new country keeps the choice. These
+    # observers read inputs only: one that read the theme's data would fetch it
+    # at page load.
+    focus_r <- shiny::reactiveVal(NULL)
+    shiny::observeEvent(input$focus, focus_r(input$focus))
+    shiny::observeEvent(input$sector, focus_r(NULL))
+
     output$plot_distribution <- ggiraph::renderGirafe({
       # The width is read once per draw, not depended on. This output has no fixed
       # height, so its spinner swaps it for a placeholder while it redraws; that
@@ -651,7 +679,8 @@ theme_server <- function(
         subcategory = selected_sector_r(),
         country_name = country_name_r(),
         plot_width_px = shiny::isolate(session$clientData[[width_key]]) %||% PLOT_MIN_WIDTH_PX,
-        interactive = TRUE
+        interactive = TRUE,
+        focus = focus_r()
       )
     })
 
