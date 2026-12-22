@@ -1448,27 +1448,409 @@ plot_peer_distribution <- function(
       (length(panels) - 1) * gap_px +
       bottom_px) /
       96,
-    options = list(
-      ggiraph::opts_tooltip(
-        css = paste0(
-          paste0("background-color: ", cpf_palette$white, ";"),
-          paste0("color: ", cpf_palette$neutral_dark, ";"),
-          paste0("border: 1px solid ", cpf_palette$neutral_mid, ";"),
-          "border-radius: 4px;",
-          "padding: 6px 10px;",
-          "font-size: 13px;",
-          "box-shadow: 2px 2px 6px rgba(0,0,0,0.15);"
-        ),
-        use_fill = FALSE
+    options = .peer_girafe_options()
+  )
+}
+
+# The girafe options of the two peer charts, plot_peer_distribution() and
+# plot_peer_lanes(): a white tooltip; hovering a country outlines it wherever
+# it is drawn and fades every other mark that has an id; no selection.
+#' @keywords internal
+.peer_girafe_options <- function() {
+  list(
+    ggiraph::opts_tooltip(
+      css = paste0(
+        paste0("background-color: ", cpf_palette$white, ";"),
+        paste0("color: ", cpf_palette$neutral_dark, ";"),
+        paste0("border: 1px solid ", cpf_palette$neutral_mid, ";"),
+        "border-radius: 4px;",
+        "padding: 6px 10px;",
+        "font-size: 13px;",
+        "box-shadow: 2px 2px 6px rgba(0,0,0,0.15);"
       ),
-      ggiraph::opts_hover(
-        css = paste0("stroke: ", cpf_palette$wb_blue_dark, "; stroke-width: 2px;")
-      ),
-      ggiraph::opts_hover_inv(css = "opacity: 0.35;"),
-      # Clicking a dot would otherwise recolour it as "selected"
-      ggiraph::opts_selection(type = "none"),
-      ggiraph::opts_sizing(rescale = TRUE)
+      use_fill = FALSE
+    ),
+    ggiraph::opts_hover(
+      css = paste0("stroke: ", cpf_palette$wb_blue_dark, "; stroke-width: 2px;")
+    ),
+    ggiraph::opts_hover_inv(css = "opacity: 0.35;"),
+    # Clicking a dot would otherwise recolour it as "selected"
+    ggiraph::opts_selection(type = "none"),
+    ggiraph::opts_sizing(rescale = TRUE)
+  )
+}
+
+# The lanes of plot_peer_lanes(), top to bottom, and the chart's height. The
+# module sizes each chart's output from it, so the two cannot drift apart. All
+# in pixels; `mid_px` is a lane's centre, measured up from the bottom of the
+# panel, which holds the axis band, the lanes and the direction cue.
+#' @keywords internal
+.peer_lanes <- function(has_income_group = TRUE) {
+  mean_names <- .peer_means()$names
+  lanes <- tibble::tibble(
+    key = c("country", "region", "region_mean", "income_group", "income_group_mean", "world_mean"),
+    label = c(
+      "Selected country", "Region peers", mean_names[["region"]],
+      "Income-group peers", mean_names[["income_group"]], mean_names[["world"]]
+    ),
+    # A peers' lane has room for its beeswarm; a single mark needs less
+    height_px = c(34, 64, 34, 64, 34, 34)
+  )
+  if (!has_income_group) {
+    lanes <- lanes[!lanes$key %in% c("income_group", "income_group_mean"), ]
+  }
+  axis_px <- 22 # the tick labels, under the lanes
+  cue_px <- 20 # the direction cue, above them
+  margin_px <- 6 # above and below the panel
+  top_px <- axis_px + sum(lanes$height_px)
+  lanes$mid_px <- top_px - cumsum(lanes$height_px) + lanes$height_px / 2
+  panel_px <- top_px + cue_px
+  list(
+    lanes = lanes,
+    axis_px = axis_px,
+    cue_px = cue_px,
+    margin_px = margin_px,
+    panel_px = panel_px,
+    chart_px = panel_px + 2 * margin_px
+  )
+}
+
+#' One indicator's peers, one lane per group
+#'
+#' The Distribution 2 view draws one of these per indicator. Each lane holds
+#' one group on the indicator's own value axis: the selected country (a red
+#' diamond), the countries of its region, the region mean, the countries of its
+#' income group, the income-group mean and the world mean (triangles). A
+#' country in both groups has a dot in both peer lanes; the selected country is
+#' drawn in its own lane only. The peers of a lane spread as a beeswarm, so
+#' equal or close values stay visible.
+#'
+#' The value of the country and of each mean is printed beside its mark. A cue
+#' at the end of the axis where "better" is says which way is better. Every
+#' colour comes from [cpf_palette]; the means' names and fills from the
+#' Distribution view's.
+#'
+#' The dots carry no `data-membership` attribute: the Distribution view's
+#' highlight rules key on it, and would colour these dots too.
+#'
+#' @param data The list [prep_peer_distribution()] returns, for one indicator:
+#'   `indicators` has one row.
+#' @param country_name Character: the selected country's name, for its tooltip.
+#' @param plot_width_px Numeric: pixel width of the chart (from Shiny).
+#' @param has_income_group Logical: FALSE for a country without an income
+#'   group, which leaves out the two income-group lanes.
+#' @param interactive Logical: if TRUE (default), returns a `girafe` object in
+#'   which hovering a dot names the country and marks it in both peer lanes,
+#'   and hovering a triangle names the mean. If FALSE, returns a ggplot object.
+#'
+#' @examples
+#' peers <- list(
+#'   indicators = tibble::tibble(
+#'     indicator_short = "safe_water", indicator_label = "Safe water",
+#'     indicator_full = "Safely managed drinking water (% of population)",
+#'     sub_category = "WASH", direction = "higher_is_better",
+#'     country_best_year = "2022", country_value = 30
+#'   ),
+#'   dots = tibble::tibble(
+#'     indicator_short = "safe_water",
+#'     country_code = c("SEN", "KEN", "MLI", "IND"),
+#'     country_name = c("Senegal", "Kenya", "Mali", "India"),
+#'     value = c(30, 20, 10, 60),
+#'     membership = c("both", "both", "region", "income_group"),
+#'     is_selected = c(TRUE, FALSE, FALSE, FALSE)
+#'   ),
+#'   means = tibble::tibble(
+#'     indicator_short = "safe_water",
+#'     kind = c("region", "income_group", "world"),
+#'     value = c(20, 37, 50),
+#'     n = c(3, 3, 5)
+#'   )
+#' )
+#' plot_peer_lanes(peers, "Senegal", interactive = FALSE)
+#'
+#' @return A `girafe` object when `interactive = TRUE`, otherwise a ggplot object.
+#' @export
+plot_peer_lanes <- function(
+  data,
+  country_name,
+  plot_width_px = 750,
+  has_income_group = TRUE,
+  interactive = TRUE
+) {
+  # --- Layout, in pixels -----------------------------------------------------
+  # Both axes run in pixels and the panel has a fixed size, so every number
+  # below is a distance on screen: x from the panel's left edge, y from its
+  # bottom. The lane labels sit in the plot's left margin.
+  layout <- .peer_lanes(has_income_group)
+  lanes <- layout$lanes
+  lane_mid <- stats::setNames(lanes$mid_px, lanes$key)
+  px <- function(x) ggplot2::unit(x * 0.75, "pt") # a CSS pixel is 0.75pt
+  pt <- function(x) x / ggplot2::.pt # font size in points, as a ggplot size
+  width_px <- max(plot_width_px, 500)
+  label_px <- 150 # the lane labels, left of the panel
+  right_px <- 14
+  pad_px <- 12 # keeps the outermost dots inside the panel
+  dot_r <- 5 # half the distance between two dots of the beeswarm
+  panel_w <- width_px - label_px - right_px
+  lanes_bottom <- layout$axis_px
+  lanes_top <- layout$axis_px + sum(lanes$height_px)
+  # How far a dot may sit from its lane's centre line
+  swarm_px <- lanes$height_px[lanes$key == "region"] / 2 - dot_r - 2
+
+  ink <- cpf_palette$wb_blue_dark
+  mean_style <- .peer_means()
+  peer_fills <- c(region = cpf_palette$region, income_group = cpf_palette$income_group)
+  # The fills alone are faint on white: a darker outline of the same hue
+  peer_outlines <- vapply(peer_fills, adjust_lightness, character(1), amount = -0.25)
+
+  # --- Data ------------------------------------------------------------------
+  indicator <- data$indicators[1, ]
+  year <- as.character(indicator$country_best_year)
+  year <- if (identical(year, ">2010")) "&gt;2010 average" else year
+  values <- c(data$dots$value, data$means$value, indicator$country_value)
+  values <- values[is.finite(values)]
+  lo <- if (length(values)) min(values) else 0
+  hi <- if (length(values)) max(values) else 0
+  to_x <- function(v) {
+    pad_px + (if (hi > lo) (v - lo) / (hi - lo) else 0.5) * (panel_w - 2 * pad_px)
+  }
+  tooltip <- function(name, value) {
+    paste0(
+      "<b>", htmltools::htmlEscape(name), "</b><br>",
+      .format_peer_value(value), " \u00b7 ", year
     )
+  }
+
+  # A peer in both groups is drawn in both lanes; the country in neither
+  others <- data$dots[!data$dots$is_selected & is.finite(data$dots$value), , drop = FALSE]
+  peer_lanes <- intersect(c("region", "income_group"), lanes$key)
+  peers <- dplyr::bind_rows(lapply(peer_lanes, function(lane) {
+    d <- others[others$membership %in% c(lane, "both"), c("country_code", "country_name", "value")]
+    d$lane <- rep(lane, nrow(d))
+    d
+  })) |>
+    dplyr::mutate(
+      x = to_x(.data$value),
+      y = unname(lane_mid[.data$lane]) +
+        .swarm_offsets(.data$x, r = dot_r, max_offset = swarm_px),
+      .by = "lane"
+    ) |>
+    dplyr::mutate(
+      fill = unname(peer_fills[.data$lane]),
+      outline = unname(peer_outlines[.data$lane]),
+      tooltip = tooltip(.data$country_name, .data$value)
+    )
+
+  country <- tibble::tibble(
+    value = indicator$country_value,
+    country_code = data$dots$country_code[data$dots$is_selected][1]
+  ) |>
+    dplyr::filter(is.finite(.data$value)) |>
+    dplyr::mutate(
+      x = to_x(.data$value),
+      y = unname(lane_mid[["country"]]),
+      tooltip = tooltip(country_name, .data$value)
+    )
+
+  mean_lanes <- c(region = "region_mean", income_group = "income_group_mean", world = "world_mean")
+  means <- data$means |>
+    dplyr::filter(is.finite(.data$value)) |>
+    dplyr::mutate(lane = unname(mean_lanes[.data$kind])) |>
+    dplyr::filter(.data$lane %in% lanes$key) |>
+    dplyr::mutate(
+      x = to_x(.data$value),
+      y = unname(lane_mid[.data$lane]),
+      fill = unname(mean_style$fills[.data$kind]),
+      tooltip = paste0(
+        "<b>", unname(mean_style$names[.data$kind]), "</b><br>",
+        .format_peer_value(.data$value), " \u00b7 ", .data$n,
+        dplyr::if_else(.data$n == 1, " country", " countries")
+      )
+    )
+
+  # The value beside each single mark: right of it, or left of it where it
+  # would run past the panel (about 7px a character)
+  value_labels <- dplyr::bind_rows(
+    dplyr::transmute(country, .data$x, .data$y, .data$value, is_country = TRUE),
+    dplyr::transmute(means, .data$x, .data$y, .data$value, is_country = FALSE)
+  ) |>
+    dplyr::mutate(
+      label = .format_peer_value(.data$value),
+      right = .data$x + 10 + 7 * nchar(.data$label) <= panel_w,
+      x = dplyr::if_else(.data$right, .data$x + 10, .data$x - 10),
+      hjust = dplyr::if_else(.data$right, 0, 1)
+    )
+
+  # About one gridline every 120px, as many as the chart's width allows
+  breaks <- if (hi > lo) scales::breaks_extended(max(4, round(panel_w / 120)))(c(lo, hi)) else lo
+  breaks <- breaks[breaks >= lo & breaks <= hi]
+  ticks <- tibble::tibble(
+    x = to_x(breaks),
+    label = scales::label_number(scale_cut = scales::cut_short_scale(), big.mark = ",")(breaks)
+  )
+
+  # The cue's arrow is drawn, not typed: as a glyph it renders small and low.
+  # Its head is at the end where better is; the text follows its tail.
+  arrow_px <- 12
+  lower <- identical(as.character(indicator$direction), "lower_is_better")
+  cue <- tibble::tibble(
+    label = if (lower) "LOWER IS BETTER" else "HIGHER IS BETTER",
+    x = if (lower) arrow_px + 5 else panel_w - arrow_px - 5,
+    hjust = if (lower) 0 else 1,
+    head = if (lower) 0 else panel_w,
+    tail = if (lower) arrow_px else panel_w - arrow_px
+  )
+  cue_y <- lanes_top + layout$cue_px / 2
+
+  # --- Plot ------------------------------------------------------------------
+  p <- ggplot2::ggplot() +
+    # Gridlines cross the lanes only; the axis band under them holds the labels
+    ggplot2::geom_segment(
+      data = ticks,
+      ggplot2::aes(x = .data$x, xend = .data$x),
+      y = lanes_bottom,
+      yend = lanes_top,
+      colour = cpf_palette$neutral_mid,
+      linewidth = 0.25
+    ) +
+    ggplot2::annotate(
+      "segment",
+      x = 0,
+      xend = panel_w,
+      y = lanes_bottom,
+      yend = lanes_bottom,
+      colour = cpf_palette$neutral_mid,
+      linewidth = 0.4
+    ) +
+    ggplot2::geom_text(
+      data = ticks,
+      ggplot2::aes(x = .data$x, label = .data$label),
+      y = lanes_bottom / 2,
+      size = pt(8.5),
+      colour = cpf_palette$neutral_dark
+    ) +
+    ggplot2::geom_text(
+      data = lanes,
+      ggplot2::aes(y = .data$mid_px, label = .data$label),
+      x = -12,
+      hjust = 1,
+      size = pt(9.5),
+      colour = cpf_palette$neutral_dark
+    ) +
+    ggplot2::geom_text(
+      data = cue,
+      ggplot2::aes(x = .data$x, label = .data$label, hjust = .data$hjust),
+      y = cue_y,
+      size = pt(8.5),
+      fontface = "bold",
+      colour = ink
+    ) +
+    ggplot2::geom_segment(
+      data = cue,
+      ggplot2::aes(x = .data$tail, xend = .data$head),
+      y = cue_y,
+      yend = cue_y,
+      arrow = ggplot2::arrow(length = px(4), type = "closed"),
+      arrow.fill = ink,
+      colour = ink,
+      linewidth = 0.5
+    ) +
+    # The country's guide, through every lane, to compare it with each group
+    ggplot2::geom_segment(
+      data = country,
+      ggplot2::aes(x = .data$x, xend = .data$x),
+      y = lanes_bottom,
+      yend = lanes_top,
+      colour = cpf_palette$country,
+      linewidth = 0.3,
+      alpha = 0.6
+    ) +
+    ggiraph::geom_point_interactive(
+      data = peers,
+      ggplot2::aes(
+        x = .data$x,
+        y = .data$y,
+        fill = .data$fill,
+        colour = .data$outline,
+        tooltip = .data$tooltip,
+        data_id = .data$country_code
+      ),
+      shape = 21,
+      size = 2.6,
+      stroke = 0.4,
+      alpha = 0.85
+    ) +
+    # A tooltip and no data_id: hovering a mean names it and marks no country
+    ggiraph::geom_point_interactive(
+      data = means,
+      ggplot2::aes(x = .data$x, y = .data$y, fill = .data$fill, tooltip = .data$tooltip),
+      shape = 24,
+      size = 3,
+      stroke = 0.85,
+      colour = ink
+    ) +
+    ggiraph::geom_point_interactive(
+      data = country,
+      ggplot2::aes(
+        x = .data$x,
+        y = .data$y,
+        tooltip = .data$tooltip,
+        data_id = .data$country_code
+      ),
+      shape = 23,
+      size = 4.2,
+      stroke = 1,
+      fill = cpf_palette$country,
+      colour = cpf_palette$white
+    ) +
+    ggplot2::geom_text(
+      data = value_labels[value_labels$is_country, ],
+      ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, hjust = .data$hjust),
+      size = pt(8.5),
+      fontface = "bold",
+      colour = ink
+    ) +
+    ggplot2::geom_text(
+      data = value_labels[!value_labels$is_country, ],
+      ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, hjust = .data$hjust),
+      size = pt(8.5),
+      colour = cpf_palette$neutral_dark
+    ) +
+    ggplot2::scale_fill_identity() +
+    ggplot2::scale_colour_identity() +
+    # Limits on the coordinates, not the scales: the lane labels, left of the
+    # panel, must not be dropped
+    ggplot2::coord_cartesian(
+      xlim = c(0, panel_w),
+      ylim = c(0, layout$panel_px),
+      expand = FALSE,
+      clip = "off"
+    ) +
+    ggplot2::labs(x = NULL, y = NULL) +
+    cpf_theme(legend_position = "none", grid = "none") +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_blank(),
+      axis.text.y = ggplot2::element_blank(),
+      axis.ticks.length = ggplot2::unit(0, "pt"),
+      panel.widths = px(panel_w),
+      panel.heights = px(layout$panel_px),
+      plot.margin = ggplot2::margin(
+        t = layout$margin_px * 0.75,
+        r = right_px * 0.75,
+        b = layout$margin_px * 0.75,
+        l = label_px * 0.75
+      )
+    )
+
+  if (!isTRUE(interactive)) {
+    return(p)
+  }
+
+  ggiraph::girafe(
+    ggobj = p,
+    width_svg = width_px / 96,
+    height_svg = layout$chart_px / 96,
+    options = .peer_girafe_options()
   )
 }
 
