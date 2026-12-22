@@ -66,11 +66,15 @@ test_that("the UI calls a sector a topic", {
   expect_no_match(html, "Sector")
 })
 
-test_that("the Distribution view follows the Indicators view", {
+test_that("the Distribution view follows the Indicators view, and Distribution 2 follows it", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
-  views <- regmatches(html, gregexpr('<a href="#tab-[^>]*data-value="[a-z]+"', html))[[1]]
-  expect_equal(sub('.*data-value="([a-z]+)"', "\\1", views), c("sectors", "indicators", "distribution"))
+  views <- regmatches(html, gregexpr('<a href="#tab-[^>]*data-value="[a-z0-9]+"', html))[[1]]
+  expect_equal(
+    sub('.*data-value="([a-z0-9]+)"', "\\1", views),
+    c("sectors", "indicators", "distribution", "distribution2")
+  )
   expect_match(html, 'id="infrastructure-plot_distribution"', fixed = TRUE)
+  expect_match(html, 'data-value="distribution2">Distribution 2</a>', fixed = TRUE)
 })
 
 test_that("the topic selector shows on both the Indicators and Distribution views", {
@@ -471,5 +475,126 @@ test_that("enlarging a subset fetches nothing", {
     session$setInputs(focus = "group:clean_cooking")
     invisible(output$plot_distribution)
     expect_equal(length(attr(fetch, "calls")$log), before)
+  })
+})
+
+# --- Distribution 2: one card per indicator ------------------------------------
+
+test_that("Distribution 2 holds its legend row above its cards", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  legend <- regexpr('id="infrastructure-lanes_legend"', html, fixed = TRUE)
+  cards <- regexpr('id="infrastructure-lanes_cards"', html, fixed = TRUE)
+  expect_gt(legend, regexpr('data-value="distribution2"', html, fixed = TRUE))
+  expect_gt(cards, legend)
+})
+
+test_that("the Distribution 2 sidebar says what the lanes are", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  expect_match(html, 'data-display-if="input.view == &#39;distribution2&#39;"', fixed = TRUE)
+  expect_match(html, "has a dot in both peer lanes", fixed = TRUE)
+  expect_match(html, "the selected country included", fixed = TRUE)
+})
+
+# The headings and card titles of the Distribution 2 view, in page order
+lanes_outline <- function(html) {
+  html <- as.character(html)
+  hits <- regmatches(
+    html,
+    gregexpr('<h4 class="lanes-subtopic">[^<]*</h4>|<span class="lanes-card-title">[^<]*</span>', html)
+  )[[1]]
+  sub("<[^>]*>([^<]*)<.*", "\\1", hits)
+}
+
+test_that("Distribution 2 draws one card per indicator, in the theme's order, under its sub-topics", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    session$setInputs(sector = "Energy")
+    html <- output$lanes_cards$html
+    expect_equal(
+      lanes_outline(html),
+      c("Access", "Electricity access", "Clean cooking", "Generation", "Renewables")
+    )
+    # One chart per card, keyed by its position, each as tall as its lanes
+    for (k in 1:3) {
+      expect_match(as.character(html), paste0('id="', session$ns(paste0("lanes_plot_", k)), '"'), fixed = TRUE)
+    }
+    expect_no_match(as.character(html), "lanes_plot_4", fixed = TRUE)
+    expect_match(as.character(html), "height:318px", fixed = TRUE)
+    # The header gives the year and the full name
+    expect_match(as.character(html), "2022 \u2014 Access to electricity", fixed = TRUE)
+  })
+})
+
+test_that("a topic with one sub-topic has no headings", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    session$setInputs(sector = "ICT and digital")
+    expect_equal(lanes_outline(output$lanes_cards$html), c("Internet users", "Mobile broadband"))
+  })
+})
+
+test_that("each card's chart draws its own indicator, and a slot past the last stays silent", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    session$setInputs(sector = "Energy")
+    # Senegal's own values: 28 for electricity access, 20 for clean cooking
+    expect_match(as.character(output$lanes_plot_1), "28 \u00b7 2022", fixed = TRUE)
+    expect_match(as.character(output$lanes_plot_2), "20 \u00b7 2022", fixed = TRUE)
+    expect_error(output$lanes_plot_4, class = "shiny.silent.error")
+  })
+})
+
+test_that("Distribution 2 says so when the API predates peer values", {
+  fetch <- function(country_code, theme) fx_get_data(theme, peers = FALSE)
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    session$setInputs(sector = "Energy")
+    expect_error(output$lanes_cards, "Peer distributions need a newer version of the API.")
+  })
+})
+
+test_that("both distribution views read the theme's one request", {
+  fetch <- fake_fetch()
+  shiny::testServer(theme_server, args = theme_args(fetch_data = fetch), {
+    session$setInputs(sector = "Energy")
+    invisible(output$plot_distribution)
+    invisible(output$lanes_cards)
+    invisible(output$lanes_plot_1)
+    session$setInputs(sector = "Water")
+    invisible(output$lanes_cards)
+    invisible(output$lanes_plot_1)
+    expect_length(attr(fetch, "calls")$log, 1)
+  })
+})
+
+test_that("the lanes legend names the country and its groups", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    html <- as.character(output$lanes_legend$html)
+    for (entry in c(
+      "Senegal", "Sub-Saharan Africa peers", "Region mean",
+      "Lower middle income peers", "Income-group mean", "World mean"
+    )) {
+      expect_match(html, entry, fixed = TRUE)
+    }
+    # Each mark in the chart's own colour
+    for (fill in c(cpf_palette$country, cpf_palette$region, cpf_palette$income_group)) {
+      expect_match(html, fill, fixed = TRUE)
+    }
+  })
+})
+
+test_that("the lanes legend escapes the names it is given", {
+  html <- as.character(peer_lanes_legend_ui("A <b>& B", "R & S", "I & J", has_income_group = TRUE))
+  expect_match(html, "A &lt;b&gt;&amp; B", fixed = TRUE)
+  expect_match(html, "R &amp; S peers", fixed = TRUE)
+})
+
+test_that("a country without an income group gets four lanes and no income-group legend", {
+  args <- theme_args()
+  args$countries$income_group_code[args$countries$country_code == "SEN"] <- "INX"
+  shiny::testServer(theme_server, args = args, {
+    session$setInputs(sector = "Energy")
+    expect_match(as.character(output$lanes_cards$html), "height:220px", fixed = TRUE)
+    legend <- as.character(output$lanes_legend$html)
+    expect_no_match(legend, "Income-group mean", fixed = TRUE)
+    expect_no_match(legend, "Lower middle income", fixed = TRUE)
+    # The chart leaves out the two lanes as well
+    expect_no_match(as.character(output$lanes_plot_1), "Income-group peers", fixed = TRUE)
   })
 })

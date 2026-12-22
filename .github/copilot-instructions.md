@@ -77,7 +77,9 @@ ggplot2::ggplot(d, ggplot2::aes(x = name, y = value, fill = fill_key)) +
 | Highlighted peer in both the region and the income group | `#7B5EA7` | `cpf_palette$peer_both` |
 | Fallback | `#A0CBE8` | `cpf_palette$fallback` |
 
-**Source all colours from `cpf_palette`** (defined in `R/viz_design.R`). Do not hard-code hex strings in new functions, and never key a colour by sector name: sector names differ per theme.
+**Source all colours from `cpf_palette`** (defined in `R/viz_design.R`). Do not hard-code hex strings or colour names in new functions, and never key a colour by sector name: sector names differ per theme.
+
+The page CSS follows the same palette. `cpf_palette_css_vars()` writes every token as a CSS custom property (`wb_blue_dark` → `--cpf-wb-blue-dark`), first in `<head>`. In CSS (`app_ui()`, `CTX_CSS`), write `var(--cpf-<token>)`, and a tint as `color-mix(in srgb, var(--cpf-<token>) 20%, transparent)`; only black shadows stay `rgba(0, 0, 0, a)`. A colour the palette lacks gets a token first (the page's own are `white`, `black`, `slate_mid`, `slate_dark`, `text_body`, `code_background`, `rule_light`, `link_on_dark`). `tests/testthat/test-palette.R` enforces this, so one change to `cpf_palette` restyles every tab.
 
 ### Minimum bar visibility
 
@@ -143,7 +145,7 @@ output$plot_indicators <- ggiraph::renderGirafe({
 })
 ```
 
-Read the width reactively only when the output has a fixed height. For one with `height = NULL` (`plot_distribution`), use `shiny::isolate(session$clientData[[width_key]])`: `withSpinner()` swaps it for a placeholder while it redraws, which changes its width, so a reactive read redraws forever.
+Read the width reactively only when the output has a fixed height (`plot_indicators`, the Distribution 2 charts `lanes_plot_<k>`). For one with `height = NULL` (`plot_distribution`), use `shiny::isolate(session$clientData[[width_key]])`: `withSpinner()` swaps it for a placeholder while it redraws, which changes its width, so a reactive read redraws forever.
 
 ---
 
@@ -181,6 +183,7 @@ my_plot + cpf_scale_fill_sectors()
 - The Distribution sub-tab reads `peer_values` from the same `/get_data` response (`prep_peer_distribution()` → `plot_peer_distribution()`): no second request. Its mean markers and table values are the API's `group_mean_*` values — never recompute a mean from the peer values.
 - `plot_peer_distribution()` is laid out in pixels (fixed `panel.widths` / `panel.heights`): keep the layout constants at the top of the function and `height_svg` in step. Indicators are grouped by sub-topic: consecutive rows with one `sub_category` share a heading (the name in capitals over a dark rule), and the panel under a heading is `group_px` taller. The y scale is therefore free per panel, pinned to `0` and the panel's height by a `geom_blank()` layer; draw nothing outside that range. Its "Highlight peers" control works through CSS (`distribution_highlight_css()` in `R/app_ui.R`, matching each dot's `data-membership`); do not read `input$highlight` in the chart's render function, which would redraw it on every pick. The control and the chart's legend (`distribution_legend_ui()` in `R/mod_theme.R`) are in the sidebar, so the CSS is scoped to `.highlight-scope`, the class on `theme_ui()`'s `sidebarLayout()` row: keep that scope around both, one per theme. A mark added to the chart needs a row in the legend; `.peer_means()` gives both the three means' labels and fills.
 - The Distribution chart can show one sub-topic or one indicator alone, with taller strips: `plot_peer_distribution(focus = "group:<indicator_short>")` or `"indicator:<indicator_short>"`. Its buttons are `ggiraph` marks that carry `data-focus`, not Shiny inputs: `distribution_focus_js()` in `R/app_ui.R` sends the value of a click, or of Enter or Space on a focused button, to the theme's `focus` input, whose id it derives from the chart's id, and `theme_server()` keeps it in `focus_r`, reset on a topic change. A sub-topic's button lists all of its indicators (`group:<id>,<id>`), so the choice holds for a country that lacks the first. Only a button's circle takes the keyboard's focus (`tabindex`, `role`, `aria-label`, the label in plain text). Keep those observers on inputs only (lazy fetching), give a button a tooltip and no `data_id`, and do not use ggiraph's `onclick` aesthetic, which turns straight quotes into typographic ones. Cut a header's text by its measured width (`text_px()`), not by a character count.
+- The Distribution 2 sub-tab (`distribution2`) reads the same `prep_peer_distribution()` output: one card per indicator of the topic, each an HTML header above `plot_peer_lanes()`, a chart of labelled lanes (Selected country, Region peers, Region mean, Income-group peers, Income-group mean, World mean; four without an income group) laid out in pixels. `.peer_lanes()` gives the lanes and the chart's height (318px, or 220px), for both the chart's `height_svg` and its `girafeOutput()`: change a lane's height there only. The charts are slot outputs, `lanes_plot_1` to `lanes_plot_N` for the theme's N indicators, registered once in `theme_server()`; slot *k* draws the topic's *k*-th indicator and one past the last `req()`s silently. The legend row is `peer_lanes_legend_ui()`. Never give the lane dots `data-membership`: the Distribution view's highlight CSS would recolour them, since `.highlight-scope` holds the whole theme. In `testServer()` the module id is `proxy1`: build expected output ids with `session$ns()`.
 - Authentication uses the `CONNECT_API_KEY` environment variable.
 - Percentile scores: `higher_is_better` → mapped to `[0, 1]`; `lower_is_better` → `[0, −1]`. See `transform_percentile_by_polarity()`.
 
@@ -191,7 +194,7 @@ my_plot + cpf_scale_fill_sectors()
 - `library()` / `require()` inside `R/*.R` files.
 - Bare (un-namespaced) function calls from imported packages in package source.
 - Manual edits to `NAMESPACE` or `man/*.Rd` files.
-- Hardcoded hex colour strings in plot functions (use `cpf_palette` instead).
+- Hardcoded hex colour strings or colour names in `R/` outside `viz_design.R` — in plot functions use `cpf_palette`, in CSS `var(--cpf-<token>)`.
 - `attach()`, `<<-`, or global variable mutation.
 - `setwd()` anywhere in the codebase.
 - A new file under `R/` without a corresponding `source()` line in `app.R` (see *Loading model*).
