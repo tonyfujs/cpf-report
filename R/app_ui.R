@@ -85,24 +85,27 @@ app_ui <- function(request, masters) {
     shinyjs::useShinyjs(),
     # Custom CSS for enhanced visual polish
     shiny::tags$head(
+      # The palette as CSS variables, first: every rule below names its colours
+      # as var(--cpf-<token>), so a change to cpf_palette restyles the page
+      shiny::tags$style(shiny::HTML(cpf_palette_css_vars())),
       shiny::tags$style(shiny::HTML(
         "
         /* === Sidebar Styling === */
         .sidebar {
-          background-color: #F5F5F5;
-          border-right: 2px solid #BDBDBD;
+          background-color: var(--cpf-neutral-light);
+          border-right: 2px solid var(--cpf-neutral-mid);
         }
         
         .sidebar-label {
           font-weight: 600;
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
           font-size: 15px;
           margin-top: 6px;
           margin-bottom: 6px;
         }
         
         .sidebar select, .sidebar input {
-          border: 1.5px solid #BDBDBD;
+          border: 1.5px solid var(--cpf-neutral-mid);
           border-radius: 4px;
           height: 40px;
           padding: 8px 10px;
@@ -110,13 +113,13 @@ app_ui <- function(request, masters) {
         }
         
         .sidebar select:focus, .sidebar input:focus {
-          border-color: #1E4D8C;
-          box-shadow: 0 0 0 3px rgba(30, 77, 140, 0.1);
+          border-color: var(--cpf-wb-blue-mid);
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--cpf-wb-blue-mid) 10%, transparent);
         }
         
         .sidebar .help-text {
           font-size: 13px;
-          color: #616161;
+          color: var(--cpf-neutral-dark);
           margin-top: 4px;
           margin-bottom: 12px;
           line-height: 1.4;
@@ -124,8 +127,8 @@ app_ui <- function(request, masters) {
         
         /* === Button Styling === */
         .btn-primary {
-          background-color: #1E4D8C;
-          border-color: #1E4D8C;
+          background-color: var(--cpf-wb-blue-mid);
+          border-color: var(--cpf-wb-blue-mid);
           font-weight: 600;
           font-size: 14px;
           margin-top: 8px;
@@ -135,14 +138,14 @@ app_ui <- function(request, masters) {
         }
         
         .btn-primary:hover {
-          background-color: #002244;
-          border-color: #002244;
-          box-shadow: 0 2px 8px rgba(30, 77, 140, 0.3);
+          background-color: var(--cpf-wb-blue-dark);
+          border-color: var(--cpf-wb-blue-dark);
+          box-shadow: 0 2px 8px color-mix(in srgb, var(--cpf-wb-blue-mid) 30%, transparent);
           transform: translateY(-1px);
         }
         
         .btn-primary:focus {
-          box-shadow: 0 0 0 3px rgba(30, 77, 140, 0.2);
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--cpf-wb-blue-mid) 20%, transparent);
         }
         
         /* === Data Drawer Styling === */
@@ -152,8 +155,8 @@ app_ui <- function(request, masters) {
           top: 0;
           width: 550px;
           height: 100vh;
-          background: white;
-          border-left: 2px solid #BDBDBD;
+          background: var(--cpf-white);
+          border-left: 2px solid var(--cpf-neutral-mid);
           box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
           overflow-y: auto;
           padding: 20px;
@@ -179,12 +182,12 @@ app_ui <- function(request, masters) {
           justify-content: space-between;
           align-items: center;
           margin-bottom: 20px;
-          border-bottom: 2px solid #F5F5F5;
+          border-bottom: 2px solid var(--cpf-neutral-light);
           padding-bottom: 12px;
         }
         
         .drawer-header h4 {
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
           font-weight: 700;
           font-size: 16px;
         }
@@ -194,7 +197,7 @@ app_ui <- function(request, masters) {
           border: none;
           font-size: 24px;
           cursor: pointer;
-          color: #BDBDBD;
+          color: var(--cpf-neutral-mid);
           padding: 0;
           width: 32px;
           height: 32px;
@@ -206,17 +209,17 @@ app_ui <- function(request, masters) {
         }
         
         .drawer-close-btn:hover {
-          color: #616161;
-          background-color: #F5F5F5;
+          color: var(--cpf-neutral-dark);
+          background-color: var(--cpf-neutral-light);
         }
         
         /* === Title Panel Styling === */
         .page-header {
-          background: linear-gradient(135deg, #002244 0%, #1E4D8C 100%);
-          color: white;
+          background: linear-gradient(135deg, var(--cpf-wb-blue-dark) 0%, var(--cpf-wb-blue-mid) 100%);
+          color: var(--cpf-white);
           padding: 10px 20px;
           margin: 0 -12px 6px -12px;
-          border-bottom: 4px solid #4A90D9;
+          border-bottom: 4px solid var(--cpf-wb-blue-light);
           box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
         
@@ -237,12 +240,12 @@ app_ui <- function(request, masters) {
         
         /* === Tab Styling === */
         .nav-tabs {
-          border-bottom: 2px solid #BDBDBD;
+          border-bottom: 2px solid var(--cpf-neutral-mid);
           margin-bottom: 0px;
         }
         
         .nav-tabs > li > a {
-          color: #616161;
+          color: var(--cpf-neutral-dark);
           background-color: transparent;
           border: none;
           border-bottom: 3px solid transparent;
@@ -253,18 +256,18 @@ app_ui <- function(request, masters) {
         }
         
         .nav-tabs > li > a:hover {
-          color: #1E4D8C;
-          border-bottom-color: #1E4D8C;
-          background-color: #F5F5F5;
+          color: var(--cpf-wb-blue-mid);
+          border-bottom-color: var(--cpf-wb-blue-mid);
+          background-color: var(--cpf-neutral-light);
         }
         
         .nav-tabs > li.active > a,
         .nav-tabs > li.active > a:hover,
         .nav-tabs > li.active > a:focus {
-          color: #1E4D8C;
+          color: var(--cpf-wb-blue-mid);
           background-color: transparent;
           border: none; /* Bootstrap 3 boxes the active tab; the underline is enough */
-          border-bottom: 3px solid #1E4D8C;
+          border-bottom: 3px solid var(--cpf-wb-blue-mid);
         }
         
         /* === Main Panel Styling === */
@@ -282,30 +285,30 @@ app_ui <- function(request, masters) {
         }
         
         .dataTables_length, .dataTables_filter, .dataTables_info {
-          color: #616161;
+          color: var(--cpf-neutral-dark);
         }
         
         /* === Horizontal Rule Styling === */
         .sidebar hr {
           border: none;
-          border-top: 1px solid #BDBDBD;
+          border-top: 1px solid var(--cpf-neutral-mid);
           margin: 12px 0;
         }
         
         /* === Sector Summary Box === */
         .sector-summary-box {
-          background-color: white; /* a card on the grey sidebar */
-          border-left: 4px solid #1E4D8C;
+          background-color: var(--cpf-white); /* a card on the grey sidebar */
+          border-left: 4px solid var(--cpf-wb-blue-mid);
           border-radius: 4px;
           padding: 14px 16px;
           margin: 0 0 16px 0;
           font-size: 14px;
           line-height: 1.6;
-          color: #616161;
+          color: var(--cpf-neutral-dark);
         }
         
         .sector-summary-title {
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
           font-weight: 700;
           font-size: 13px;
           text-transform: uppercase;
@@ -319,8 +322,8 @@ app_ui <- function(request, masters) {
         }
         
         .performance-legend-box {
-          background-color: #F5F5F5;
-          border-left: 4px solid #95A5A6;
+          background-color: var(--cpf-neutral-light);
+          border-left: 4px solid var(--cpf-missing);
           border-radius: 4px;
           padding: 14px 16px;
           margin: 12px 0 0 0;
@@ -341,7 +344,7 @@ app_ui <- function(request, masters) {
           align-items: center;
           gap: 8px;
           font-size: 13px;
-          color: #616161;
+          color: var(--cpf-neutral-dark);
           line-height: 1.4;
         }
 
@@ -391,13 +394,13 @@ app_ui <- function(request, masters) {
         }
 
         .header-country label {
-          color: white;
+          color: var(--cpf-white);
           font-weight: 600;
           margin: 0;
         }
 
         .country-groups {
-          color: rgba(255, 255, 255, 0.85);
+          color: color-mix(in srgb, var(--cpf-white) 85%, transparent);
         }
 
         /* === Sectors view: one panel per sector === */
@@ -415,7 +418,7 @@ app_ui <- function(request, masters) {
         }
 
         .sectors-main h3 {
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
           font-size: 16px;
           font-weight: 700;
           text-align: center;
@@ -429,15 +432,15 @@ app_ui <- function(request, masters) {
         }
 
         .sector-panel {
-          border: 1px solid #BDBDBD;
+          border: 1px solid var(--cpf-neutral-mid);
           border-radius: 4px;
           padding: 8px 8px 0 8px;
-          background: white;
+          background: var(--cpf-white);
         }
 
         .sector-panel:hover,
         .sector-panel:focus-within {
-          border-color: #1E4D8C;
+          border-color: var(--cpf-wb-blue-mid);
         }
 
         .sector-panel-header {
@@ -448,7 +451,7 @@ app_ui <- function(request, masters) {
         }
 
         .sector-panel-header h4 {
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
           font-size: 15px;
           font-weight: 700;
           margin: 0;
@@ -457,7 +460,7 @@ app_ui <- function(request, masters) {
         .sector-link {
           background: none;
           border: none;
-          color: #1E4D8C;
+          color: var(--cpf-wb-blue-mid);
           font-weight: 600;
           padding: 2px 4px;
         }
@@ -467,7 +470,7 @@ app_ui <- function(request, masters) {
         }
 
         .sector-link:focus-visible {
-          outline: 2px solid #1E4D8C;
+          outline: 2px solid var(--cpf-wb-blue-mid);
           outline-offset: 2px;
         }
 
@@ -479,47 +482,47 @@ app_ui <- function(request, masters) {
           display: flex;
           justify-content: space-between;
           font-size: 11px;
-          color: #616161;
+          color: var(--cpf-neutral-dark);
           margin-top: 8px;
         }
 
         /* === Empty state: the theme has no data for the country === */
         .empty-state {
-          background-color: #F5F5F5;
-          border-left: 4px solid #95A5A6;
+          background-color: var(--cpf-neutral-light);
+          border-left: 4px solid var(--cpf-missing);
           border-radius: 4px;
           padding: 12px 16px;
           margin: 12px 0;
-          color: #616161;
+          color: var(--cpf-neutral-dark);
         }
 
         /* === Theme tabs: the top navigation level, on a dark band === */
         /* Scoped with child selectors so the Sectors / Indicators sub-tabs */
         /* inside each theme keep the .nav-tabs styles above. */
         .theme-tabs > .tabbable > .nav-tabs {
-          background-color: #002244;
+          background-color: var(--cpf-wb-blue-dark);
           border-bottom: none;
           margin: -6px -12px 12px -12px;
           padding: 0 20px;
         }
 
         .theme-tabs > .tabbable > .nav-tabs > li > a {
-          color: rgba(255, 255, 255, 0.75);
+          color: color-mix(in srgb, var(--cpf-white) 75%, transparent);
           border-bottom: 3px solid transparent;
         }
 
         .theme-tabs > .tabbable > .nav-tabs > li > a:hover,
         .theme-tabs > .tabbable > .nav-tabs > li > a:focus {
-          color: white;
-          background-color: rgba(255, 255, 255, 0.08);
+          color: var(--cpf-white);
+          background-color: color-mix(in srgb, var(--cpf-white) 8%, transparent);
         }
 
         .theme-tabs > .tabbable > .nav-tabs > li.active > a,
         .theme-tabs > .tabbable > .nav-tabs > li.active > a:hover,
         .theme-tabs > .tabbable > .nav-tabs > li.active > a:focus {
-          color: white;
+          color: var(--cpf-white);
           background-color: transparent;
-          border-bottom: 3px solid #4A90D9;
+          border-bottom: 3px solid var(--cpf-wb-blue-light);
         }
 
         /* === DEV badge: the page is served from a non-production API === */
@@ -528,8 +531,8 @@ app_ui <- function(request, masters) {
           margin-left: 12px;
           padding: 2px 8px;
           border-radius: 4px;
-          background-color: #F39C12;
-          color: #002244;
+          background-color: var(--cpf-warning);
+          color: var(--cpf-wb-blue-dark);
           font-size: 13px;
           font-weight: 700;
           letter-spacing: 0;
@@ -545,7 +548,7 @@ app_ui <- function(request, masters) {
         /* Reads as the sidebar's other headings (.sidebar-label) */
         .sidebar .shiny-input-radiogroup > .control-label {
           font-weight: 600;
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
           font-size: 15px;
           margin-bottom: 6px;
         }
@@ -554,7 +557,7 @@ app_ui <- function(request, masters) {
           margin-top: 4px;
           margin-bottom: 4px;
           font-size: 13px;
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
         }
 
         /* The sidebar's text-input styling must not reach the radio buttons */
@@ -583,7 +586,7 @@ app_ui <- function(request, masters) {
           margin: 4px 0;
           font-size: 13px;
           line-height: 1.3;
-          color: #002244;
+          color: var(--cpf-wb-blue-dark);
         }
 
         .legend-mark {

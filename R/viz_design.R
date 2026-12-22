@@ -18,15 +18,19 @@
 
 #' CPF canonical colour tokens
 #'
-#' A named list of every fixed hex colour used across the app. Always source
-#' colours from this object rather than hard-coding hex literals in plot code.
+#' A named list of every fixed hex colour used across the app: the charts and
+#' the page alike. Always source colours from this object rather than writing
+#' a colour in plot code or CSS. In CSS, use the token's custom property,
+#' `var(--cpf-<token>)` with underscores as hyphens, which
+#' [cpf_palette_css_vars()] defines on the page: changing a value here then
+#' restyles every chart and every tab.
 #'
 #' @format A named list of character scalars.
 #'
 #' @examples
 #' cpf_palette$country       # "#a32c1fff"  country highlight (red)
-#' cpf_palette$region        # "#8e8891ff"  region benchmark (purple)
-#' cpf_palette$agriculture   # "#4CAF50"  Agriculture sector
+#' cpf_palette$region        # "#BFBD3Bff"  region benchmark (yellow)
+#' cpf_palette$wb_blue_dark  # "#002244"    ink, and the page header
 #'
 #' @export
 cpf_palette <- list(
@@ -42,15 +46,18 @@ cpf_palette <- list(
   fallback = "#A0CBE8", # fallback for unknown subcategory (light blue)
 
   # ── Sector colours ────────────────────────────────
-  agriculture = "#5DA5DA", # green
-  water = "#5DA5DA", # blue
-  environment = "#5DA5DA", # yellow-gold
-  climate_change = "#5DA5DA", # orange
+  # Only the exported scale helpers read these; the app's plots do not
+  agriculture = "#5DA5DA",
+  water = "#5DA5DA",
+  environment = "#5DA5DA",
+  climate_change = "#5DA5DA",
 
   # ── Sequential / neutral tones ───────────────────
   neutral_light = "#F5F5F5",
   neutral_mid = "#BDBDBD",
   neutral_dark = "#616161",
+  white = "#FFFFFF", # chart and card backgrounds; text on the dark header
+  black = "#000000", # bar value labels, facet strip text
 
   # ── World Bank brand blues ────────────────────────
   wb_blue_dark = "#002244",
@@ -61,8 +68,37 @@ cpf_palette <- list(
   positive = "#27AE60", # good performance
   negative = "#C0392B", # poor performance
   warning = "#F39C12", # caution
-  missing = "#95A5A6" # N/A / no data (grey)
+  missing = "#95A5A6", # N/A / no data (grey)
+
+  # ── Page chrome: the contextual-help layer (CTX_CSS) ─
+  slate_mid = "#9AA7B8", # info marker outline, dotted underline, close button
+  slate_dark = "#5A6B80", # info marker glyph
+  text_body = "#424242", # a popover's body text
+  code_background = "#F0F2F5", # inline code in a popover
+  rule_light = "#EEEEEE", # the rule above a popover's link
+  link_on_dark = "#A8C8EC" # "click for more" on the dark tooltip
 )
+
+#' The palette as CSS custom properties
+#'
+#' One `:root` rule that defines `--cpf-<token>` for every entry of
+#' [cpf_palette], with underscores as hyphens (`wb_blue_dark` becomes
+#' `--cpf-wb-blue-dark`). [app_ui()] puts it first on the page, so the page's
+#' CSS names every colour as `var(--cpf-<token>)` and follows the palette.
+#'
+#' @param palette A named list of colours.
+#' @return A character string of CSS.
+#' @keywords internal
+cpf_palette_css_vars <- function(palette = cpf_palette) {
+  paste0(
+    ":root {\n",
+    paste0(
+      "  --cpf-", gsub("_", "-", names(palette), fixed = TRUE), ": ", unlist(palette), ";",
+      collapse = "\n"
+    ),
+    "\n}"
+  )
+}
 
 
 #' Default sector → hex colour mapping
@@ -158,10 +194,10 @@ cpf_theme <- function(
         hjust = 1
       ),
       plot.margin = ggplot2::margin(t = 6, r = 12, b = 6, l = 12, unit = "pt"),
-      plot.background = ggplot2::element_rect(fill = "white", colour = NA),
+      plot.background = ggplot2::element_rect(fill = cpf_palette$white, colour = NA),
 
       # Panel
-      panel.background = ggplot2::element_rect(fill = "white", colour = NA),
+      panel.background = ggplot2::element_rect(fill = cpf_palette$white, colour = NA),
       panel.grid.major.x = major_x,
       panel.grid.major.y = major_y,
       panel.grid.minor = ggplot2::element_blank(),
@@ -205,7 +241,7 @@ cpf_theme <- function(
       strip.text = ggplot2::element_text(
         size = base_size * 0.9,
         face = "bold",
-        colour = "black"
+        colour = cpf_palette$black
       ),
       strip.background = ggplot2::element_rect(
         fill = cpf_palette$neutral_mid,

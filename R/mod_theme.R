@@ -84,7 +84,7 @@ distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
       shape(shiny::tags$polygon(
         points = "7,1 13,7 7,13 1,7",
         fill = cpf_palette$country,
-        stroke = "white"
+        stroke = cpf_palette$white
       )),
       country_name
     ),

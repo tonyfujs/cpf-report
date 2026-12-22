@@ -30,10 +30,10 @@ CTX_CSS <- r"(
   margin-left: 5px;
   padding: 0;
   vertical-align: baseline;
-  border: 1px solid #9AA7B8;
+  border: 1px solid var(--cpf-slate-mid);
   border-radius: 50%;
   background: transparent;
-  color: #5A6B80;
+  color: var(--cpf-slate-dark);
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
   font-size: 11px;
@@ -46,33 +46,33 @@ CTX_CSS <- r"(
 .ctx-info:hover,
 .ctx-info:focus-visible,
 .ctx-info[aria-expanded="true"] {
-  background-color: #1E4D8C;
-  border-color: #1E4D8C;
-  color: #FFFFFF;
+  background-color: var(--cpf-wb-blue-mid);
+  border-color: var(--cpf-wb-blue-mid);
+  color: var(--cpf-white);
   outline: none;
 }
 
 .ctx-info:focus-visible {
-  box-shadow: 0 0 0 3px rgba(30, 77, 140, 0.25);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cpf-wb-blue-mid) 25%, transparent);
 }
 
 /* Marker sitting on a dark surface, e.g. the page header */
 .page-header .ctx-info {
-  border-color: rgba(255, 255, 255, 0.6);
-  color: rgba(255, 255, 255, 0.85);
+  border-color: color-mix(in srgb, var(--cpf-white) 60%, transparent);
+  color: color-mix(in srgb, var(--cpf-white) 85%, transparent);
 }
 
 .page-header .ctx-info:hover,
 .page-header .ctx-info:focus-visible,
 .page-header .ctx-info[aria-expanded="true"] {
-  background-color: #FFFFFF;
-  border-color: #FFFFFF;
-  color: #1E4D8C;
+  background-color: var(--cpf-white);
+  border-color: var(--cpf-white);
+  color: var(--cpf-wb-blue-mid);
 }
 
 /* Inline annotation on a data value, e.g. the >2010 year badge */
 .ctx-annotation {
-  border-bottom: 1px dotted #9AA7B8;
+  border-bottom: 1px dotted var(--cpf-slate-mid);
   cursor: help;
 }
 
@@ -83,8 +83,8 @@ CTX_CSS <- r"(
   max-width: 280px;
   padding: 7px 10px;
   border-radius: 4px;
-  background-color: #002244;
-  color: #FFFFFF;
+  background-color: var(--cpf-wb-blue-dark);
+  color: var(--cpf-white);
   font-size: 12.5px;
   line-height: 1.45;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -100,7 +100,7 @@ CTX_CSS <- r"(
 #ctx-tooltip .ctx-tooltip-more {
   display: block;
   margin-top: 5px;
-  color: #A8C8EC;
+  color: var(--cpf-link-on-dark);
   font-size: 11px;
   letter-spacing: 0.02em;
 }
@@ -114,10 +114,10 @@ CTX_CSS <- r"(
   max-height: 70vh;
   overflow-y: auto;
   padding: 16px 18px;
-  border: 1px solid #BDBDBD;
-  border-top: 3px solid #1E4D8C;
+  border: 1px solid var(--cpf-neutral-mid);
+  border-top: 3px solid var(--cpf-wb-blue-mid);
   border-radius: 4px;
-  background-color: #FFFFFF;
+  background-color: var(--cpf-white);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
 }
 
@@ -135,7 +135,7 @@ CTX_CSS <- r"(
 
 .ctx-popover-title {
   margin: 0;
-  color: #002244;
+  color: var(--cpf-wb-blue-dark);
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -150,7 +150,7 @@ CTX_CSS <- r"(
   border: none;
   border-radius: 4px;
   background: none;
-  color: #9AA7B8;
+  color: var(--cpf-slate-mid);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -158,12 +158,12 @@ CTX_CSS <- r"(
 }
 
 .ctx-popover-close:hover {
-  background-color: #F5F5F5;
-  color: #616161;
+  background-color: var(--cpf-neutral-light);
+  color: var(--cpf-neutral-dark);
 }
 
 .ctx-popover-body {
-  color: #424242;
+  color: var(--cpf-text-body);
   font-size: 13.5px;
   line-height: 1.6;
 }
@@ -179,8 +179,8 @@ CTX_CSS <- r"(
 .ctx-popover-body code {
   padding: 1px 4px;
   border-radius: 3px;
-  background-color: #F0F2F5;
-  color: #002244;
+  background-color: var(--cpf-code-background);
+  color: var(--cpf-wb-blue-dark);
   font-size: 12.5px;
 }
 
@@ -188,16 +188,16 @@ CTX_CSS <- r"(
   display: inline-block;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid #EEEEEE;
+  border-top: 1px solid var(--cpf-rule-light);
   width: 100%;
-  color: #1E4D8C;
+  color: var(--cpf-wb-blue-mid);
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .ctx-popover-link:hover {
-  color: #002244;
+  color: var(--cpf-wb-blue-dark);
   text-decoration: underline;
 }
 
@@ -210,7 +210,7 @@ CTX_CSS <- r"(
 
 .ctx-term-list li {
   margin-bottom: 6px;
-  color: #616161;
+  color: var(--cpf-neutral-dark);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -222,14 +222,14 @@ CTX_CSS <- r"(
 .ctx-doc-link {
   display: block;
   margin-top: 4px;
-  color: #1E4D8C;
+  color: var(--cpf-wb-blue-mid);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .ctx-doc-link:hover {
-  color: #002244;
+  color: var(--cpf-wb-blue-dark);
   text-decoration: underline;
 }
 )"

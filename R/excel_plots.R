@@ -219,7 +219,7 @@ plot_bar_chart_comparison_against_groups <- function(
             ),
             hjust = dplyr::if_else(.data$value > 0.8, 1, 0)
           ),
-          color = "black",
+          color = cpf_palette$black,
           size = 3.2,
           fontface = "bold",
           na.rm = TRUE,
@@ -584,7 +584,7 @@ plot_indicator_bars_three_groups <- function(
     options = list(
       ggiraph::opts_tooltip(
         css = paste0(
-          "background-color: white;",
+          paste0("background-color: ", cpf_palette$white, ";"),
           paste0("color: ", cpf_palette$neutral_dark, ";"),
           paste0("border: 1px solid ", cpf_palette$neutral_mid, ";"),
           "border-radius: 4px;",
@@ -1218,7 +1218,7 @@ plot_peer_distribution <- function(
       size = 4.2,
       stroke = 1,
       fill = cpf_palette$country,
-      colour = "white"
+      colour = cpf_palette$white
     ) +
     # Table, country row: marker, name, value
     ggplot2::geom_point(
@@ -1229,7 +1229,7 @@ plot_peer_distribution <- function(
       size = 2.6,
       stroke = 0.6,
       fill = cpf_palette$country,
-      colour = "white"
+      colour = cpf_palette$white
     ) +
     ggplot2::geom_text(
       data = country,
@@ -1451,7 +1451,7 @@ plot_peer_distribution <- function(
     options = list(
       ggiraph::opts_tooltip(
         css = paste0(
-          "background-color: white;",
+          paste0("background-color: ", cpf_palette$white, ";"),
           paste0("color: ", cpf_palette$neutral_dark, ";"),
           paste0("border: 1px solid ", cpf_palette$neutral_mid, ";"),
           "border-radius: 4px;",
