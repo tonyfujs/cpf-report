@@ -1,10 +1,11 @@
 # Peer distribution view — redesign
 
-**Status:** implemented 2026-12-18 on `cpf-report` branch `new-viz`, revised twice the same day and a third time on
-2026-12-21 (branch `new-viz-zoom`), each time after a look at the version before (see
-[Revision](#revision-controls-in-the-sidebar-clearer-means), [Second revision](#second-revision-sub-topic-headings)
-and [Third revision](#third-revision-enlarging-a-sub-topic-or-an-indicator)). This document describes the view after
-all three. The third revision is not yet deployed to DEV.
+**Status:** implemented 2026-12-18 on `cpf-report` branch `new-viz`, revised twice the same day, a third time on
+2026-12-21 and a fourth on 2026-12-22 (branch `new-viz-zoom`), each time after a look at the version before (see
+[Revision](#revision-controls-in-the-sidebar-clearer-means), [Second revision](#second-revision-sub-topic-headings),
+[Third revision](#third-revision-enlarging-a-sub-topic-or-an-indicator) and
+[Fourth revision](#fourth-revision-the-count-beside-the-means-name)). This document describes the view after all
+four. The fourth revision is not yet deployed to DEV.
 **Repositories:** `cpf-report` only. The API is unchanged.
 **Replaces:** the chart described in [Peer distribution view — design](2026-12-16-peer-distribution-design.md) §2
 ("Plot", "Colour", and the shape of `dots` and `lines`). That document's §1 (the API's `peer_values` table) and its
@@ -41,11 +42,11 @@ group, with three labelled mean lines across them. On real data it was hard to r
 | Peer colour | Grey and slightly transparent by default, so the selected country and the shape of the distribution stand out. Group colours appear only on request (see Highlight). |
 | Selected country | A red diamond (`cpf_palette$country`), larger than a peer dot, with a thin guide line running down through the means. A different shape, so it never reads as one more peer. |
 | Means | Three triangles under the strip: region, income group, world. About 13px wide, with a dark outline, in a lane that holds nothing else but the country's guide line. Each kind has its own row, 6px from the next, and the region is drawn on top, so means that nearly coincide all stay visible. No lines, no labels in the plot area. |
-| Table | At the right of each strip. First row: the country and its value. Then one row per mean: a ✓ or ✗, the mean's triangle, its name, how many countries it covers (in grey, in its own column), its value. |
+| Table | At the right of each strip. First row: the country and its value. Then one row per mean: a ✓ or ✗, the mean's triangle, its name, then in small grey type how many countries it covers, written `(n=46)`, and at the right its value. |
 | ✓ and ✗ | Green ✓ when the country does better than that mean, red ✗ when it does worse, grey = when the two are equal. "Better" follows the indicator's direction. |
 | Legend | In the sidebar, under "Highlight peers": one row per mark, drawn as the chart draws it, naming the country. The words "better" and "worse" appear only there and in the key line, not on every table row. |
 | Key line | One small line under the chart: `● Peer country   ✓ Does better than the mean   ✗ Does worse`. The chart's download and full-screen buttons show it without the sidebar; the table already names the country and each mean, and this line says the rest. |
-| Counts | Kept. Each mean row gives the number of countries with a value in that group at the reference year, the selected country included. The world row counts every country in `peer_values` for the indicator. |
+| Counts | Kept, as `(n=46)` after the mean's name. It is the number of countries with a value in that group at the reference year, the selected country included. The world row counts every country in `peer_values` for the indicator. The mean's tooltip says it in words ("46 countries"). |
 | Direction | The axis is still never flipped. A bold cue sits just above the strip, at the end where "better" is: an arrow and `LOWER IS BETTER` at the left, `HIGHER IS BETTER` and an arrow at the right. The arrow is drawn, not typed. |
 | Header | One line: indicator, reference year, then the full name cut to what fits, measured in the chart's font. A thin rule above it opens the panel. |
 | Sub-topics | Consecutive indicators of one sub-topic form a group. Where a group starts, the sub-topic's name stands in bold capitals over a dark rule, which replaces the thin one, with more space above. The sub-topic is named there once, not in every header. A topic with a single sub-topic has no headings, as the Indicators view has no bands for it. An indicator without a sub-topic is headed `OTHER` when the topic has named ones. |
@@ -108,8 +109,10 @@ No new file in `R/`, so `app.R`'s `source()` list does not change.
   a font metric, which differs between the machine that draws the chart and the one that tested it; a line inside the
   panel has a fixed height.
 - Each panel's axis spans the peers' values, the three means and the country's own value.
-- The table is 300px wide at every chart width, and wider only when a value is long: its last column is sized from
+- The table is 276px wide at every chart width, and wider only when a value is long: its last column is sized from
   the longest value drawn (about 7px a digit). The strip takes the rest.
+- A mean's count is a text of its own, 4px after the mean's name. The name's width is measured in the chart's font,
+  as the header's text is.
 - The means are drawn with `ggiraph::geom_point_interactive()` with a `tooltip` and no `data_id`: hovering one names
   it, marks no country and fades nothing.
 - The height is the sum of its parts: 57px above the first panel (title, margin), 127px per panel, 26px more for a
@@ -289,6 +292,45 @@ of its button, a short one is whole. In the module: a click shows the subset and
 returns to every indicator, a country change keeps the subset, and enlarging fetches nothing; the legend's row and
 the About sentence. On the page: the click script and the two CSS rules.
 
+## Fourth revision: the count beside the mean's name
+
+The table wrote "46 countries" on every mean row: three times per indicator, 21 times for Agriculture. The word says
+nothing after its first reading, and the count stood in a column of its own, between a mean's name and its value.
+
+| What | Third revision | Fourth revision | Why |
+|---|---|---|---|
+| Count | "46 countries", right-aligned in its own column | `(n=46)`, 4px after the mean's name, in the same small grey type | The word was repeated on every row, and the eye had to cross the count to get from a name to its value |
+| Columns | Three: name, count, value | Two: the name with its count, the value | |
+| Table width | 300px for ordinary values | 276px; the strip takes the 24px | 24px is what the longest country name allows (see below) |
+| What "n" is | | The mean's tooltip is unchanged and says "46 countries"; "About this view" says it once | The chart itself no longer spells it out |
+
+The rows keep their names. "World" was considered for "World mean"; the word "mean" says that the number is a simple
+average of countries, not a weighted world aggregate.
+
+How it is built:
+
+- The count stays a text of its own, so it keeps its grey and its size (8.5pt) beside a name in the ink colour (9pt).
+  It starts where the name ends, by the name's measured width (`text_px()`), plus 4px.
+- In the first version the name and the count were one label. That was changed because the count had the name's
+  weight and a value in the millions ran into it (see the first revision's table). Neither is the case here: the
+  count is smaller and grey, and the room before the values is fixed by the layout.
+- The names start 55px into the table, which leaves 176px before the value column. The widest line, "Income-group
+  mean" with a three-digit count, takes 151px, so at least 25px stay free. The largest income group has 87 countries
+  today, which makes it 144px. The longest of the API's 218 country names, cut to 28 characters and in bold
+  ("Somalia, Federal Republic of"), takes 164px, so 12px stay free. The value column is sized at 7px a digit, a
+  little more than a digit takes, so the gaps drawn are larger than these.
+
+Given up: the counts no longer line up under each other. Each is read with its own mean; comparing them down a
+column is not what the table is for.
+
+Tests changed or added: the table's labels hold `(n=3)` and `(n=5)` and no "3 countries"; each count starts 4px
+after its own name, and the three do not start in one column; a mean covering one country says "1 country" in its
+tooltip and `(n=1)` in the table; the names start where a 276px table puts them, and further left when a value is
+long; with counts of 58, 187 and 218 and an eight-digit value, every count ends at least 20px before its value; the
+longest country name ends at least 10px before the country's value; an indicator the API gives no mean for still
+draws, also alone, where there is no name to measure (`systemfonts` fails on an empty input, so `text_px()` returns
+an empty result for one); the About sentence.
+
 ## Invariants kept
 
 - **Lazy fetching.** The highlight control and the legend sit inside the theme's tab and read only the countries
@@ -306,7 +348,7 @@ the About sentence. On the page: the click script and the two CSS rules.
   a score axis would, and both were out of scope.
 - The highlight uses the CSS `:has()` selector (Chrome and Edge 105+, Firefox 121+, Safari 15.4+). In an older
   browser the control does nothing and the chart is unaffected.
-- At the page's minimum width the table leaves the strip about 400px. Dots that no longer fit side by side stack to
+- At the page's minimum width the table leaves the strip about 420px. Dots that no longer fit side by side stack to
   the strip's height and then overlap, as before.
 - The sidebar legend scrolls out of view on a tall chart. The table's labels and the key line stay with the chart.
 - A sub-topic's heading scrolls out of view in a long group, and the indicators' headers no longer repeat it. People's
@@ -314,7 +356,10 @@ the About sentence. On the page: the click script and the two CSS rules.
 - The chart's title is one line, not fitted to the width. A long topic name ("Global Infrastructure Finance") runs
   past both edges of a 726px chart. This predates the redesign's revisions.
 - The table's value column is sized from a character count, not from measured text. A font much wider than Arial
-  would bring a long value closer to the count beside it.
+  would bring a long value closer to the count before it.
+- The counts do not line up under each other: each follows its own mean's name.
+- "n" is explained by the triangles' tooltips and by the sidebar, not in the chart. An image of the chart alone
+  relies on the convention.
 - Taller strips do little for a very skewed indicator. Climate's Mitigation group, with Total GHG emissions, kept 34
   of its 151 dots overlapping when enlarged at 1900px (69 in the default view).
 - The buttons work by mouse or touch only. An element inside the chart's SVG cannot be reached with the keyboard.
@@ -383,6 +428,25 @@ steps 2 and 3 before it.
    - in each of the 18 topics at 1000px, every header ended at least 5px before its button, and no text lay under a
      button; before the header was measured, seven headers ran under theirs in the four topics looked at;
    - in ggiraph's full-screen view the ten buttons were hidden, and they were back after leaving it.
+
+6. After the fourth revision, on 2026-12-22: the test suite passed (342 expectations, no failure, no warning). Then:
+   - measured in R on the four Planet topics for Senegal, at a 600px chart: every count ended at least 34px before
+     its value, and at least 27px with counts of 58, 187 and 218 in place of the real ones; each of the 218 country
+     names, set in Senegal's place, ended at least 15px before the value, the tightest being Environment, whose
+     values run to eight digits;
+   - in headless Chrome with scrollbars, for Senegal at viewports of 1900px and 1000px, in each of the 18 topics:
+     every mean row had its count, between 3.2px and 3.4px after its name as the browser measures the two texts;
+     every count ended at least 33px before its value; no two texts overlapped; no text gave a count in words; the
+     lowest mark was 13px to 15px above the chart's bottom edge, and Agriculture and Climate had the heights they
+     had before;
+   - Agriculture's strip was 1,065px wide at 1900px, against 1,042px before, and 409px at 1000px, against 386px;
+   - a region mean's tooltip read "Region mean", then "14.57 · 47 countries", and marked no country; picking the
+     region coloured its dots with no redraw; hovering a dot showed its tooltip and marked the country under the
+     other indicators; the button of a sub-topic showed it alone in one draw, with the same table;
+   - at 1000px every header still ended at least 5px before its button.
+
+   The measurements and the browser run were made before `text_px()` was made to accept an empty input; that
+   changes nothing for a table that has rows.
 
 Not checked: the view on Connect. ggiraph draws with the Liberation Sans it ships and the browser loaded that font
 from the app (`document.fonts` listed it as loaded), so the text should measure the same there; that was confirmed
