@@ -1,6 +1,6 @@
 # Distribution 2 — one lane chart per indicator
 
-**Status:** designed 2026-12-22 on `cpf-report` branch `new-viz-div`; not yet implemented.
+**Status:** designed and built 2026-12-22 on `cpf-report` branch `new-viz-div`.
 **Repositories:** `cpf-report` only. The API is unchanged.
 **Builds on:** [Peer distribution view — design](2026-12-16-peer-distribution-design.md) §1 (the API's `peer_values`)
 and `prep_peer_distribution()` as the [redesign](2026-12-18-peer-distribution-redesign.md) left it.
@@ -60,18 +60,22 @@ colour from `cpf_palette`, but the page CSS does not: `R/app_ui.R` held 51 hex l
 
 - `R/viz_design.R`:
   - `cpf_palette` gains the colours the page CSS used and the palette lacked, with their current values, so that the
-    page looks the same: white, and the contextual-help layer's slate greys, its light code background, its light rule
-    and the link colour on its dark tooltip.
+    page looks the same: white, and the contextual-help layer's slate greys, its body text, its light code background,
+    its light rule and the link colour on its dark tooltip (`slate_mid`, `slate_dark`, `text_body`, `code_background`,
+    `rule_light`, `link_on_dark`). `white` and `black` also replace the last colour names in the plot code: the
+    tooltips' and panels' white, the diamonds' outline, and the black of the bar labels and facet strips.
   - `cpf_palette_css_vars()` writes the palette as CSS custom properties: `:root { --cpf-<token>: <hex>; … }`, with
     underscores turned into hyphens (`wb_blue_dark` → `--cpf-wb-blue-dark`).
+  - The stale `@examples` of `cpf_palette` (a purple region) and the sector tokens' colour comments are corrected.
 - `app_ui()` puts that rule first in `<head>`. The page CSS (`R/app_ui.R`) and the contextual-help CSS (`CTX_CSS` in
   `R/methodology_assets.R`) name every colour as `var(--cpf-…)`. A tint of a palette colour is
   `color-mix(in srgb, var(--cpf-…) a%, transparent)`. Black box-shadows stay as they are: a shadow is not a palette
   colour.
 - `color-mix()` needs Chrome 111, Firefox 113 or Safari 16.2. The app already needs `:has()` for the Distribution
   view's highlight, so the support it asks for barely moves.
-- A test fails when a hex colour appears in `R/` outside `viz_design.R`, or when the CSS names a `--cpf-` variable the
-  palette does not define.
+- A test (`tests/testthat/test-palette.R`) fails when a hex colour, a CSS colour name or a non-black `rgba()` appears
+  in `R/` outside `viz_design.R`, when the CSS names a `--cpf-` variable the palette does not define, or when the
+  variables are defined after their first use in `<head>`.
 
 ## Part 2 — the view
 
@@ -89,8 +93,12 @@ colour from `cpf_palette`, but the page CSS does not: `R/app_ui.R` held 51 hex l
   `interactive = FALSE`.
 - Laid out in pixels, as `plot_peer_distribution()` is: one panel of fixed size, lane labels right-aligned in a 150px
   column on the left, ticks and gridlines drawn by hand. The x range spans the peers, the means and the country.
+  The chart is at least 500px wide.
+- Gridlines: about one per 120px of panel width, and at least four (`scales::breaks_extended()`), so a wide card does
+  not show the same five ticks spread over 1,400px.
+- A value label goes to the right of its mark, or to its left when it would pass the panel's right edge.
 - Reuses `.swarm_offsets()`, `.format_peer_value()` and `.peer_means()`. The tooltip and hover options of the two
-  distribution charts become one helper.
+  distribution charts become one helper, `.peer_girafe_options()`.
 - The dots carry no `data-membership` attribute: the Distribution view's highlight CSS matches it, and would colour
   this view's dots too.
 
@@ -129,10 +137,31 @@ colour from `cpf_palette`, but the page CSS does not: `R/app_ui.R` held 51 hex l
 
 ## Verification
 
-To be filled in once the view is built:
+**Tests** (fixtures only): `test-palette.R` for Part 1; `test-peer-lanes.R` for the chart (lanes, peers per lane,
+fills, means, value labels and their flip at the right edge, empty and missing lanes, the cue, tooltips, `data-id`
+without `data-membership`, the SVG and grob sizes against `.peer_lanes()`, gridlines that follow the width);
+`test-mod-theme.R` for the sub-tab, the legend, the cards, the slot outputs and the INX case. The full suite passes:
+513 expectations, with no failure, error, warning or skip.
 
-- the test suite;
-- the app against the DEV API, in Chrome with scrollbars, at 1900px and 1000px: card order, lanes, values against the
-  data drawer and the Distribution view, hover, tooltips, no redraw loop, an INX country, a topic with one sub-topic,
-  and one `/get_data` call per theme and country;
-- for Part 1, the page before and after alike, and a trial change to `cpf_palette` restyling every tab.
+**Part 1**, two copies of the app side by side (the commit before and the commit after), Chrome at 1400px: the Topics
+view, a hovered button, the Indicators and Distribution views, the data drawer, a popover and the header's tooltip
+are identical to the pixel. In a scratch copy with `wb_blue_dark` set to purple and `region` to green, the header, the
+tab bar, every heading, the popover, the Indicators chart, both distribution views and both legends follow. What stays
+blue (the View Data button, links, the active sub-tab) is `wb_blue_mid`, a token of its own.
+
+**Part 2**, the app against the DEV API in Chrome with scrollbars, at 1900px and 1000px:
+
+- Senegal, Planet, Agriculture: the legend names Senegal, Sub-Saharan Africa and Lower middle income; seven cards in
+  the Indicators view's order under the headings Food and nutrition, Production and Jobs; six lanes each; each output
+  and its SVG are both 318px high.
+- The labels of the first card (1.69, 4.81, 5.42) and the second (522,161; 3,019,010; 2,581,291) equal the data
+  drawer's values. The world mean is the Distribution view's (4.47, 190 countries).
+- 18 countries have a dot in both peer lanes. Hovering Angola outlines both of its dots and fades the others; the
+  tooltip reads "Angola 12.72 · 2026". The region mean's reads "Region mean 4.81 · 46 countries".
+- Left open for 30 seconds, no card is drawn again.
+- With "Sub-Saharan Africa" highlighted on the Distribution view, this view's dots keep their own colours.
+- Climate draws six cards under Adaptation and Mitigation. Prosperity's single-sub-topic topic has no headings.
+- Ethiopia (no income group) has four lanes, cards of 220px and no income-group entries in the legend.
+- The request log shows one `/get_data` per theme and country, and none for a theme whose tab was never opened.
+- At 1900px the page does not scroll sideways. At 1000px it scrolls 15px, as the Distribution view does (and Topics
+  27px): the 750px minimum width predates this view.

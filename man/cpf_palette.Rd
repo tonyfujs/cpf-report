@@ -10,12 +10,16 @@ A named list of character scalars.
 cpf_palette
 }
 \description{
-A named list of every fixed hex colour used across the app. Always source
-colours from this object rather than hard-coding hex literals in plot code.
+A named list of every fixed hex colour used across the app: the charts and
+the page alike. Always source colours from this object rather than writing
+a colour in plot code or CSS. In CSS, use the token's custom property,
+\verb{var(--cpf-<token>)} with underscores as hyphens, which
+\code{\link[=cpf_palette_css_vars]{cpf_palette_css_vars()}} defines on the page: changing a value here then
+restyles every chart and every tab.
 }
 \examples{
 cpf_palette$country       # "#a32c1fff"  country highlight (red)
-cpf_palette$region        # "#8e8891ff"  region benchmark (purple)
-cpf_palette$agriculture   # "#4CAF50"  Agriculture sector
+cpf_palette$region        # "#BFBD3Bff"  region benchmark (yellow)
+cpf_palette$wb_blue_dark  # "#002244"    ink, and the page header
 
 }
