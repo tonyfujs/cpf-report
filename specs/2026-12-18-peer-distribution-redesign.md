@@ -331,6 +331,43 @@ longest country name ends at least 10px before the country's value; an indicator
 draws, also alone, where there is no name to measure (`systemfonts` fails on an empty input, so `text_px()` returns
 an empty result for one); the About sentence.
 
+## Fifth revision: review of the enlarged views
+
+Two faults found in review of the third revision, both fixed.
+
+| What | Third revision | Fifth revision | Why |
+|---|---|---|---|
+| A sub-topic's button | `group:<id>`, the sub-topic's first indicator | `group:<id>,<id>`, all of its indicators | The choice outlives a country change. A country without that first indicator returned to every indicator, though it had others of the sub-topic: not what "Behaviour" above says |
+| Keyboard | Mouse or touch only | Tab reaches each button, Enter or Space acts on it | An element inside an SVG can take the focus: the limit stated before was wrong |
+
+How it is built:
+
+- `.peer_focus()` shows the sub-topic of any listed indicator that is in the data, with all the indicators the data
+  has for it, listed or not. `group:<id>` with one id is still accepted. Every indicator shows only when the data
+  has none of those listed. Ids still identify the choice, so nothing needs escaping.
+- The button's circle, and only it, carries `tabindex='0'`, `role='button'` and an `aria-label`, through
+  `extra_interactive_params` like `data-focus`. The icon's lines and the words "Show all indicators" stay clickable
+  but are not stops of their own. The `aria-label` is the tooltip's text unescaped: ggiraph writes a tooltip as
+  HTML and any other attribute as text.
+- `distribution_focus_js()` also listens for `keydown`. Enter or Space on a focused button sends its value as a
+  click does, and `preventDefault()` keeps Space from scrolling the page. The chart is then drawn again and the
+  focused button goes with the old one, so a `MutationObserver` on the chart waits for the new buttons and moves the
+  focus to the first: "Show all indicators" after enlarging, the first heading's button after coming back.
+- In an enlarged view the way back is now the first button drawn, as it is the first on the page: the Tab key
+  follows the order in which the buttons are drawn, panel by panel.
+- The focus ring is the browser's own.
+
+Checked in headless Chrome on the test fixtures, at 1400px: the Tab key went through the five buttons of Energy from
+the top down; Enter on "Enlarge Access" drew the two indicators and put the focus on "Show all indicators"; Space
+there drew every indicator without scrolling the page; other keys did nothing; a click still worked. With Access
+enlarged, a change to a country without one of its two indicators kept Access enlarged with the other.
+
+Tests changed or added: a sub-topic's button lists all of its indicators; a group focus holds without the first of
+them, takes in an indicator it did not list, and gives the default view without any; in the module, a new country
+that lacks the sub-topic's first indicator keeps it enlarged; each button's circle has `tabindex`, `role` and
+`aria-label`, and nothing else has a `tabindex`; a name with `&` is escaped once; the way back is the first button
+of an enlarged view; the page's script handles Enter and Space.
+
 ## Invariants kept
 
 - **Lazy fetching.** The highlight control and the legend sit inside the theme's tab and read only the countries
@@ -362,7 +399,8 @@ an empty result for one); the About sentence.
   relies on the convention.
 - Taller strips do little for a very skewed indicator. Climate's Mitigation group, with Total GHG emissions, kept 34
   of its 151 dots overlapping when enlarged at 1900px (69 in the default view).
-- The buttons work by mouse or touch only. An element inside the chart's SVG cannot be reached with the keyboard.
+- With the keyboard, each button is a stop of the Tab key: fourteen for a topic of two sub-topics and twelve
+  indicators. The dots and the means are still for the mouse only: their tooltips cannot be reached.
 - From one enlarged indicator the way back is to the full view, not to its sub-topic.
 - An enlarged group of four or more indicators is taller than a screen: 942px for four.
 - ggiraph's full-screen view shows the chart as it was when opened, with no buttons: a subset cannot be chosen or
