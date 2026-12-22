@@ -1,7 +1,7 @@
 # mod_theme.R — one theme's dashboard, as a Shiny module.
 #
 # theme_ui() / theme_server() hold everything that belongs to one theme: the
-# sidebar, the Sectors, Indicators and Distribution sub-tabs, and the data drawer. The app
+# sidebar, the Sectors, Indicators, Distribution and Distribution 2 sub-tabs, and the data drawer. The app
 # creates one instance per theme, so each theme keeps its own sector, sub-tab
 # and drawer state.
 #
@@ -134,6 +134,73 @@ distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
       ),
       "Enlarge a sub-topic or an indicator"
     )
+  )
+}
+
+# The Distribution 2 view's legend, one row above its cards: one entry per
+# lane, its mark drawn as the chart (plot_peer_lanes()) draws it, named after
+# the country's own groups. A country without an income group has no
+# income-group lanes to explain.
+#' @keywords internal
+peer_lanes_legend_ui <- function(
+  country_name,
+  region_name,
+  income_group_name,
+  has_income_group = TRUE
+) {
+  ink <- cpf_palette$wb_blue_dark
+  shape <- function(...) {
+    shiny::tags$svg(
+      class = "legend-mark",
+      width = 14,
+      height = 14,
+      viewBox = "0 0 14 14",
+      `aria-hidden` = "true",
+      ...
+    )
+  }
+  dot <- function(fill) {
+    shape(shiny::tags$circle(
+      cx = 7,
+      cy = 7,
+      r = 4.5,
+      fill = fill,
+      stroke = adjust_lightness(fill, -0.25),
+      `stroke-width` = 0.8
+    ))
+  }
+  triangle <- function(fill) {
+    shape(shiny::tags$polygon(
+      points = "7,2 12.5,12 1.5,12",
+      fill = fill,
+      stroke = ink,
+      `stroke-width` = 1.2
+    ))
+  }
+  entry <- function(mark, text) {
+    shiny::div(class = "legend-row", mark, shiny::span(text))
+  }
+
+  means <- .peer_means()
+  shiny::div(
+    class = "lanes-legend",
+    entry(
+      shape(shiny::tags$polygon(
+        points = "7,1 13,7 7,13 1,7",
+        fill = cpf_palette$country,
+        stroke = cpf_palette$white
+      )),
+      country_name
+    ),
+    entry(dot(cpf_palette$region), paste(region_name, "peers")),
+    entry(triangle(means$fills[["region"]]), means$names[["region"]]),
+    if (has_income_group) {
+      shiny::tagList(
+        entry(dot(cpf_palette$income_group), paste(income_group_name, "peers")),
+        entry(triangle(means$fills[["income_group"]]), means$names[["income_group"]])
+      )
+    },
+    entry(triangle(means$fills[["world"]]), means$names[["world"]])
   )
 }
 
@@ -276,6 +343,35 @@ theme_ui <- function(id, theme) {
             )
           ),
           ctx_doc_link()
+        ),
+        # Description section for the Distribution 2 view
+        shiny::conditionalPanel(
+          condition = "input.view == 'distribution2'",
+          ns = ns,
+          shiny::hr(),
+          shiny::tags$label(
+            class = "sidebar-label",
+            "About this view"
+          ),
+          shiny::div(
+            class = "help-text",
+            "Each card shows one indicator's actual values on its own scale. Each lane holds one group: the selected country, the countries of its region and of its income group, and their means. A country in both groups has a dot in both peer lanes. The means are simple averages of country values, the selected country included. Hover a dot to name the country and find it in the other lane, or a triangle to see how many countries a mean covers."
+          ),
+          ctx_term_list(
+            keys = c(
+              "reference-year",
+              "coverage-window",
+              "data-availability",
+              "direction"
+            ),
+            labels = c(
+              "Which year is compared",
+              "Indicators marked >2010",
+              "Countries without a dot",
+              "Which way is better"
+            )
+          ),
+          ctx_doc_link()
         )
       ),
       # 9 columns, filling the row beside the 3-column sidebar (the default is 8)
@@ -336,6 +432,25 @@ theme_ui <- function(id, theme) {
               # The chart's height follows its number of indicators
               shinycssloaders::withSpinner(
                 ggiraph::girafeOutput(ns("plot_distribution"), height = NULL),
+                type = 8,
+                color = cpf_palette$wb_blue_mid
+              )
+            )
+          ),
+          # The same peers as the Distribution view, one card per indicator,
+          # with a lane per group; the page scrolls through the cards
+          shiny::tabPanel(
+            "Distribution 2",
+            value = "distribution2",
+            shiny::div(
+              style = paste0(
+                "min-width: ",
+                PLOT_MIN_WIDTH_PX,
+                "px; overflow-x: auto; margin: 0px -12px; padding: 16px 12px;"
+              ),
+              shiny::uiOutput(ns("lanes_legend")),
+              shinycssloaders::withSpinner(
+                shiny::uiOutput(ns("lanes_cards")),
                 type = 8,
                 color = cpf_palette$wb_blue_mid
               )
@@ -682,6 +797,88 @@ theme_server <- function(
         interactive = TRUE,
         focus = focus_r()
       )
+    })
+
+    # --- Distribution 2 view ------------------------------------------------------
+    # The same peers as the Distribution view (peer_distribution_r()), one card
+    # per indicator. A country without an income group has no income-group
+    # lanes; the card's output and its chart both take their height from
+    # .peer_lanes(), so the two agree.
+    has_income_group_r <- shiny::reactive({
+      code <- countries$income_group_code[match(country_r(), countries$country_code)]
+      isTRUE(code %in% income_group_codes)
+    })
+
+    # The legend row above the cards. It depends on the country alone.
+    output$lanes_legend <- shiny::renderUI({
+      country <- countries[match(country_r(), countries$country_code), , drop = FALSE]
+      peer_lanes_legend_ui(
+        country_name_r(),
+        region_name = country$region,
+        income_group_name = country$income_group,
+        has_income_group = has_income_group_r()
+      )
+    })
+
+    # One card per indicator of the topic, in the theme's order: its header,
+    # then its chart, the output lanes_plot_<k> for the k-th indicator. A
+    # sub-topic is named above the first card of its group, when the topic has
+    # more than one, as in the Distribution view.
+    output$lanes_cards <- shiny::renderUI({
+      indicators <- peer_distribution_r()$indicators
+      sub_topics <- dplyr::coalesce(as.character(indicators$sub_category), "Other")
+      starts_group <- dplyr::n_distinct(sub_topics) > 1 &
+        sub_topics != dplyr::lag(sub_topics, default = "")
+      chart_height <- paste0(.peer_lanes(has_income_group_r())$chart_px, "px")
+      shiny::tagList(lapply(seq_len(nrow(indicators)), function(k) {
+        ind <- indicators[k, ]
+        year <- as.character(ind$country_best_year)
+        if (identical(year, ">2010")) {
+          year <- ">2010 average"
+        }
+        full <- if (!identical(ind$indicator_full, ind$indicator_label)) {
+          paste0(" \u2014 ", ind$indicator_full)
+        }
+        shiny::tagList(
+          if (starts_group[k]) shiny::h4(class = "lanes-subtopic", sub_topics[k]),
+          shiny::div(
+            class = "lanes-card",
+            shiny::div(
+              class = "lanes-card-header",
+              shiny::span(class = "lanes-card-title", ind$indicator_label),
+              shiny::span(class = "lanes-card-detail", paste0(" \u00b7 ", year, full))
+            ),
+            shinycssloaders::withSpinner(
+              ggiraph::girafeOutput(session$ns(paste0("lanes_plot_", k)), height = chart_height),
+              type = 8,
+              color = cpf_palette$wb_blue_mid
+            )
+          )
+        )
+      }))
+    })
+
+    # The cards' charts: one output per position, registered once for as many
+    # indicators as the theme has. Slot k draws the k-th indicator of the topic
+    # shown; one past the last stays silent. An output the page does not hold
+    # never runs, so only the cards shown are drawn.
+    lapply(seq_along(unlist(theme$indicators)), function(k) {
+      id <- paste0("lanes_plot_", k)
+      output[[id]] <- ggiraph::renderGirafe({
+        d <- peer_distribution_r()
+        shiny::req(k <= nrow(d$indicators))
+        ind <- as.character(d$indicators$indicator_short[k])
+        one <- lapply(d, function(t) t[as.character(t$indicator_short) == ind, , drop = FALSE])
+        # The chart's height is fixed, so it may follow its width
+        width_key <- paste0("output_", session$ns(id), "_width")
+        plot_peer_lanes(
+          data = one,
+          country_name = country_name_r(),
+          plot_width_px = session$clientData[[width_key]] %||% PLOT_MIN_WIDTH_PX,
+          has_income_group = has_income_group_r(),
+          interactive = TRUE
+        )
+      })
     })
 
     output$table_indicators <- DT::renderDT(

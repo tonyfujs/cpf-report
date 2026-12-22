@@ -595,6 +595,46 @@ app_ui <- function(request, masters) {
           font-weight: 700;
         }
 
+        /* === Distribution 2 view: a legend row, then one card per indicator === */
+        .lanes-legend {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0 20px;
+          margin-bottom: 8px;
+        }
+
+        .lanes-subtopic {
+          margin: 24px 0 0 0;
+          padding-bottom: 4px;
+          border-bottom: 2px solid var(--cpf-wb-blue-dark);
+          color: var(--cpf-wb-blue-dark);
+          font-size: 13px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+        }
+
+        .lanes-card {
+          padding: 14px 0 6px 0;
+          border-bottom: 1px solid var(--cpf-neutral-mid);
+        }
+
+        .lanes-card-header {
+          color: var(--cpf-wb-blue-dark);
+          font-size: 14px;
+          line-height: 1.4;
+          margin-bottom: 4px;
+        }
+
+        .lanes-card-title {
+          font-weight: 700;
+        }
+
+        .lanes-card-detail {
+          color: var(--cpf-neutral-dark);
+          font-size: 12.5px;
+        }
+
         /* The Distribution chart's buttons (distribution_focus_js()) */
         .girafe [data-focus] {
           cursor: pointer;
