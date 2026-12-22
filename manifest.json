@@ -3108,19 +3108,19 @@
   },
   "files": {
     ".github/copilot-instructions.md": {
-      "checksum": "40c41cce8089e08f5219840c1ea52f18"
+      "checksum": "1813d14be4ba9df1e402ad7ff3401f80"
     },
     ".Rbuildignore": {
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "be6bf727ab8e27ace4fff326f21f7681"
+      "checksum": "05fc957282951ab5e522891938fa77cb"
     },
     "app.R": {
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "af516ab1e8fc5b12878196d22ee310ce"
+      "checksum": "e069608336909e40839549bacef910a3"
     },
     "DESCRIPTION": {
       "checksum": "b974451f0cc6e44fab9ef77e2bf54498"
@@ -3150,7 +3150,10 @@
       "checksum": "c6d146002bfb0ebf8cb534ad6ea0d539"
     },
     "man/cpf_palette.Rd": {
-      "checksum": "2d5102b5c61c611089d87e1002d4fba6"
+      "checksum": "21ba96e466b06c1833ba71de03777fd5"
+    },
+    "man/cpf_palette_css_vars.Rd": {
+      "checksum": "90eba40115e63a5e7e715609ece50a8b"
     },
     "man/cpf_scale_color_sectors.Rd": {
       "checksum": "bf7171e8a938eaf51283e83d6307d01c"
@@ -3266,6 +3269,9 @@
     "man/plot_peer_distribution.Rd": {
       "checksum": "53f09e17ea44e44025b4851ada958664"
     },
+    "man/plot_peer_lanes.Rd": {
+      "checksum": "fec240d5940593484a4afd6c33dedb86"
+    },
     "man/prep_peer_distribution.Rd": {
       "checksum": "4e5da12d9dd9fb52b51a2b58d31227db"
     },
@@ -3297,7 +3303,7 @@
       "checksum": "850811d40d3dbfe703c7ab2c704cc92c"
     },
     "NAMESPACE": {
-      "checksum": "98cad178cefafe6b1dfcda6fcb0e0d0d"
+      "checksum": "b1ed548ce247197e4ddc349b9af6394e"
     },
     "R/_disable_autoload.R": {
       "checksum": "6ff6886a14db4a69c8035894daaa43a9"
@@ -3306,22 +3312,22 @@
       "checksum": "650028eb1ead29074095013d6bfb1a5a"
     },
     "R/app_ui.R": {
-      "checksum": "b9734ba434ed75aba777212704c4f76d"
+      "checksum": "a5a1296999cfc5fe72dff965234a221c"
     },
     "R/constants.R": {
       "checksum": "8071d19b80bbdc610349a3108618ab9c"
     },
     "R/excel_plots.R": {
-      "checksum": "db574cc1634602b37eec2e65c86c7302"
+      "checksum": "cb33f9a21c0bf0bfd175d18df57a79b3"
     },
     "R/methodology.R": {
       "checksum": "c371a2fb29d4ddd7bca30dcf0e8a4314"
     },
     "R/methodology_assets.R": {
-      "checksum": "af79aeca43d085ed183a99cbac60cf95"
+      "checksum": "4e80dd1f3350f8a5352050af4b1d9c9c"
     },
     "R/mod_theme.R": {
-      "checksum": "4bae4e2d626fda5a57950fe021e8dee4"
+      "checksum": "840f44742482c46483f97e1e65976741"
     },
     "R/run_app.R": {
       "checksum": "c0dc42da27f79e58a55bbb28b83a0cf7"
@@ -3333,7 +3339,7 @@
       "checksum": "67c55a8618ea7d745fc5b17429a6aad7"
     },
     "R/viz_design.R": {
-      "checksum": "3ad7960000af9a4d30e471dad8c9e55e"
+      "checksum": "5e983a524ab802aff5013c6bf75db529"
     },
     "README.md": {
       "checksum": "3acc4c1db023d2d9d4c8a0d46cb9bcb4"
