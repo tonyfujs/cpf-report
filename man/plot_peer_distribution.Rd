@@ -34,8 +34,10 @@ object.}
 
 \item{focus}{\code{NULL} (default) to show every indicator. To enlarge a subset,
 \code{"group:<indicator_short>"} for the sub-topic that indicator belongs to,
-or \code{"indicator:<indicator_short>"} for that indicator alone. Any other
-value, or an indicator not in \code{data}, shows every indicator.}
+or \code{"indicator:<indicator_short>"} for that indicator alone. A group may
+name several indicators of its sub-topic, separated by commas: the
+sub-topic is shown as long as \code{data} has one of them. Any other value, or
+no indicator that is in \code{data}, shows every indicator.}
 }
 \value{
 A \code{girafe} object when \code{interactive = TRUE}, otherwise a ggplot object.
@@ -61,7 +63,9 @@ The interactive chart has a round button at the right end of each heading
 and of each indicator's line, and "Show all indicators" when a subset is
 shown. Each carries a \code{data-focus} attribute holding the \code{focus} it asks for
 (\code{"all"} for every indicator). The chart does not act on a click itself: the
-page's script passes the value on, and the chart is drawn again with it.
+page's script passes the value on, and the chart is drawn again with it. A
+button's circle can take the keyboard's focus (\code{tabindex}), and has a
+\code{role} and an \code{aria-label} that say what it does.
 
 The chart has no legend of its own: the page shows one in the sidebar. A
 single line under the chart explains the marks the table does not name, for

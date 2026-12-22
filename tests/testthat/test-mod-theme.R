@@ -393,8 +393,10 @@ test_that("a click on a chart button shows that subset alone, and the way back r
     expect_true(chart_has(output$plot_distribution, "indicator:renewable_share"))
     expect_false(chart_has(output$plot_distribution, "all"))
 
-    # What the page's script sends for the button on the Access heading
-    session$setInputs(focus = "group:clean_cooking")
+    # What the page's script sends for the button on the Access heading: its
+    # indicators, in the theme's order
+    expect_true(chart_has(output$plot_distribution, "group:elec_access,clean_cooking"))
+    session$setInputs(focus = "group:elec_access,clean_cooking")
     expect_true(chart_has(output$plot_distribution, "indicator:elec_access"))
     expect_false(chart_has(output$plot_distribution, "indicator:renewable_share"))
     expect_true(chart_has(output$plot_distribution, "all"))
@@ -429,6 +431,34 @@ test_that("a new country keeps the enlarged subset", {
     session$flushReact()
     expect_true(chart_has(output$plot_distribution, "all"))
     expect_false(chart_has(output$plot_distribution, "indicator:renewable_share"))
+  })
+})
+
+test_that("a new country keeps the enlarged sub-topic when it lacks some of its indicators", {
+  # Kenya has no value for elec_access, the first indicator of Access
+  fetch <- function(country_code, theme) {
+    api_data <- fx_get_data(theme)
+    if (country_code == "KEN") {
+      for (table in c("values", "percentile_rank", "peer_values")) {
+        api_data[[table]] <- api_data[[table]][api_data[[table]]$indicator_short != "elec_access", ]
+      }
+    }
+    api_data
+  }
+  args <- theme_args(fetch_data = fetch)
+  country <- shiny::reactiveVal("SEN")
+  args$country_r <- country
+  shiny::testServer(theme_server, args = args, {
+    session$setInputs(sector = "Energy")
+    session$setInputs(focus = "group:elec_access,clean_cooking")
+    expect_true(chart_has(output$plot_distribution, "indicator:elec_access"))
+    country("KEN")
+    session$flushReact()
+    # Access alone, with the one indicator Kenya has: only the way back
+    expect_true(chart_has(output$plot_distribution, "all"))
+    chart <- as.character(output$plot_distribution)
+    expect_no_match(chart, "data-focus='indicator:", fixed = TRUE)
+    expect_no_match(chart, "data-focus='group:", fixed = TRUE)
   })
 })
 

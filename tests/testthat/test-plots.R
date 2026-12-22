@@ -426,6 +426,9 @@ test_that("a focus that selects nothing gives the default view", {
     "indicator:",
     "elec_access",
     "sub_topic:elec_access",
+    "group:no_such_indicator,nor_this_one",
+    # An indicator focus names one indicator
+    "indicator:clean_cooking,elec_access",
     NA_character_,
     3,
     c("group:elec_access", "indicator:elec_access")
@@ -433,6 +436,33 @@ test_that("a focus that selects nothing gives the default view", {
   for (focus in not_a_focus) {
     expect_equal(peer_panel_heights(peer_focus_plot(focus))$px, default)
   }
+})
+
+test_that("a group focus holds when the country lacks some of the sub-topic's indicators", {
+  # What the Access heading's button asks for, for a country that has both
+  focus <- "group:clean_cooking,elec_access"
+  without <- function(id) lapply(peer_input(), function(d) d[d$indicator_short != id, ])
+
+  # No clean_cooking, the first of the two: Access is still shown alone
+  p <- peer_focus_plot(focus, without("clean_cooking"))
+  built <- ggplot2::ggplot_build(p)
+  expect_equal(as.character(built$layout$layout$indicator_short), "elec_access")
+  expect_true("ACCESS" %in% unlist(lapply(built$data, `[[`, "label")))
+  expect_equal(peer_panel_heights(p)$px, 225)
+
+  # The country may also have one the button did not list
+  p <- peer_focus_plot("group:elec_access", peer_input())
+  expect_equal(
+    as.character(ggplot2::ggplot_build(p)$layout$layout$indicator_short),
+    c("clean_cooking", "elec_access")
+  )
+
+  # Neither of them: every indicator
+  d <- without("clean_cooking") |> lapply(function(d) d[d$indicator_short != "elec_access", ])
+  expect_equal(
+    peer_panel_heights(peer_focus_plot(focus, d))$px,
+    peer_panel_heights(peer_focus_plot(NULL, d))$px
+  )
 })
 
 test_that("an enlarged chart is as tall as its panels", {
@@ -458,11 +488,12 @@ peer_buttons <- function(focus = NULL, d = peer_input()) {
 
 test_that("every heading and every indicator has a button that shows it alone", {
   b <- peer_buttons()
-  # A sub-topic is named by its first indicator: ids need no escaping
+  # A sub-topic is named by its indicators, all of them: a country may lack
+  # the first. Ids need no escaping.
   expect_setequal(
     b$values,
     c(
-      "group:clean_cooking",
+      "group:clean_cooking,elec_access",
       "group:renewable_share",
       "indicator:clean_cooking",
       "indicator:elec_access",
@@ -494,6 +525,35 @@ test_that("an indicator shown alone offers only the way back", {
   expect_equal(peer_buttons("indicator:elec_access")$values, "all")
   # Generation holds one indicator: showing that one alone would change nothing
   expect_equal(peer_buttons("group:renewable_share")$values, "all")
+})
+
+test_that("a button can be reached with the keyboard, and says what it does", {
+  b <- peer_buttons()
+  # The circle is the button: one stop per button, not one per line of its icon
+  expect_true(all(grepl("tabindex='0'", b$circles, fixed = TRUE)))
+  expect_true(all(grepl("role='button'", b$circles, fixed = TRUE)))
+  expect_length(gregexpr("tabindex=", b$html, fixed = TRUE)[[1]], length(b$circles))
+  expect_match(b$html, "aria-label='Enlarge Access'", fixed = TRUE)
+  expect_match(b$html, "aria-label='Enlarge Electricity access'", fixed = TRUE)
+
+  back <- peer_buttons("group:elec_access")
+  expect_true(all(grepl("tabindex='0'", back$circles, fixed = TRUE)))
+  expect_length(gregexpr("tabindex=", back$html, fixed = TRUE)[[1]], 3)
+  expect_match(back$html, "aria-label='Show all Energy indicators'", fixed = TRUE)
+})
+
+test_that("a button's name is escaped once, its tooltip as before", {
+  d <- peer_input()
+  d$indicators$sub_category[d$indicators$sub_category == "Access"] <- "Access & use"
+  b <- peer_buttons(d = d)
+  expect_match(b$html, "aria-label='Enlarge Access &amp; use'", fixed = TRUE)
+})
+
+test_that("the way back is the first button of an enlarged view, as it is the first on the page", {
+  expect_equal(
+    peer_buttons("group:elec_access")$values,
+    c("all", "indicator:clean_cooking", "indicator:elec_access")
+  )
 })
 
 test_that("a sector with one sub-topic has a button on each indicator only", {

@@ -35,20 +35,45 @@ distribution_highlight_css <- function() {
 # `priority: 'event'` makes a second click on the same button count. If the
 # chart's top is above the window, the page scrolls to it first: the new chart
 # is often shorter, and would be drawn out of sight.
+#
+# Enter or Space on a focused button does the same. The chart is then drawn
+# again, and the focused button goes with the old one: the focus moves to the
+# first button of the new chart, or the keyboard would lose its place.
 #' @keywords internal
 distribution_focus_js <- function() {
   "
-  document.addEventListener('click', function (event) {
-    var button = event.target.closest('[data-focus]');
-    var chart = button ? button.closest('.girafe') : null;
-    if (!chart || !window.Shiny) return;
-    if (chart.getBoundingClientRect().top < 0) chart.scrollIntoView();
-    Shiny.setInputValue(
-      chart.id.replace(/plot_distribution$/, 'focus'),
-      button.getAttribute('data-focus'),
-      { priority: 'event' }
-    );
-  });
+  (function () {
+    // Sends what a button asks for. Returns its chart, or null if it has none.
+    function send(button) {
+      var chart = button.closest('.girafe');
+      if (!chart || !window.Shiny) return null;
+      if (chart.getBoundingClientRect().top < 0) chart.scrollIntoView();
+      Shiny.setInputValue(
+        chart.id.replace(/plot_distribution$/, 'focus'),
+        button.getAttribute('data-focus'),
+        { priority: 'event' }
+      );
+      return chart;
+    }
+    document.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-focus]');
+      if (button) send(button);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      var button = event.target.closest('[data-focus]');
+      var chart = button ? send(button) : null;
+      if (!chart) return;
+      event.preventDefault(); // Space would scroll the page
+      var redrawn = new MutationObserver(function () {
+        var first = chart.querySelector('[data-focus][tabindex]');
+        if (button.isConnected || !first) return;
+        redrawn.disconnect();
+        first.focus();
+      });
+      redrawn.observe(chart, { childList: true, subtree: true });
+    });
+  })();
   "
 }
 

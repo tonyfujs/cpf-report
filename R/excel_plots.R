@@ -658,22 +658,27 @@ plot_indicator_bars_three_groups <- function(
 }
 
 # The indicators a `focus` selects, out of `ids`: one sub-topic's
-# ("group:<id>", the sub-topic the indicator <id> belongs to) or a single one
-# ("indicator:<id>"). NULL when it selects none, whatever it is: the value
-# comes from the browser.
+# ("group:<id>,<id>", the sub-topic those indicators belong to) or a single one
+# ("indicator:<id>"). A sub-topic is named by several of its indicators because
+# a country may lack some of them: any one that is in `ids` selects it. NULL
+# when it selects none, whatever it is: the value comes from the browser.
 #' @keywords internal
 .peer_focus <- function(focus, ids, sub_topics) {
   parts <- if (is.character(focus) && length(focus) == 1) {
     strsplit(focus, ":", fixed = TRUE)[[1]]
   }
-  if (length(parts) != 2 || !parts[2] %in% ids) {
+  if (length(parts) != 2) {
     return(NULL)
   }
-  switch(
+  shown <- switch(
     parts[1],
-    indicator = parts[2],
-    group = ids[sub_topics == sub_topics[match(parts[2], ids)]]
+    indicator = intersect(parts[2], ids),
+    group = {
+      named <- strsplit(parts[2], ",", fixed = TRUE)[[1]]
+      ids[sub_topics %in% sub_topics[ids %in% named]]
+    }
   )
+  if (length(shown)) shown
 }
 
 #' Peer distributions for the indicators of one sector
@@ -697,7 +702,9 @@ plot_indicator_bars_three_groups <- function(
 #' and of each indicator's line, and "Show all indicators" when a subset is
 #' shown. Each carries a `data-focus` attribute holding the `focus` it asks for
 #' (`"all"` for every indicator). The chart does not act on a click itself: the
-#' page's script passes the value on, and the chart is drawn again with it.
+#' page's script passes the value on, and the chart is drawn again with it. A
+#' button's circle can take the keyboard's focus (`tabindex`), and has a
+#' `role` and an `aria-label` that say what it does.
 #'
 #' The chart has no legend of its own: the page shows one in the sidebar. A
 #' single line under the chart explains the marks the table does not name, for
@@ -722,8 +729,10 @@ plot_indicator_bars_three_groups <- function(
 #'   object.
 #' @param focus `NULL` (default) to show every indicator. To enlarge a subset,
 #'   `"group:<indicator_short>"` for the sub-topic that indicator belongs to,
-#'   or `"indicator:<indicator_short>"` for that indicator alone. Any other
-#'   value, or an indicator not in `data`, shows every indicator.
+#'   or `"indicator:<indicator_short>"` for that indicator alone. A group may
+#'   name several indicators of its sub-topic, separated by commas: the
+#'   sub-topic is shown as long as `data` has one of them. Any other value, or
+#'   no indicator that is in `data`, shows every indicator.
 #'
 #' @examples
 #' peers <- list(
@@ -1327,16 +1336,33 @@ plot_peer_distribution <- function(
   # back on the first line of an enlarged view. A button only carries the focus
   # it asks for, in `data-focus`: the page's script (distribution_focus_js())
   # sends it to the server, which draws the chart again. A tooltip and no
-  # data_id, as for the means: hovering a button fades no dot.
+  # data_id, as for the means: hovering a button fades no dot. In each panel
+  # the rows run from the top line down: the keyboard reaches the buttons in
+  # the order they are drawn.
   buttons <- dplyr::bind_rows(
+    indicators |>
+      dplyr::slice(1) |>
+      dplyr::filter(enlarged) |>
+      dplyr::transmute(
+        .data$indicator_short,
+        y = dplyr::if_else(.data$starts_group, heading_y, header_y),
+        focus = "all",
+        name = paste("Show all", subcategory, "indicators")
+      ),
     # Not on the heading of a sub-topic already shown alone
     indicators |>
+      # A sub-topic is named by all of its indicators: another country may
+      # lack the first of them
+      dplyr::mutate(
+        members = paste(.data$indicator_short, collapse = ","),
+        .by = "sub_topic"
+      ) |>
       dplyr::filter(.data$starts_group, !enlarged) |>
       dplyr::transmute(
         .data$indicator_short,
         y = heading_y,
-        focus = paste0("group:", .data$indicator_short),
-        tooltip = paste("Enlarge", htmltools::htmlEscape(.data$sub_topic))
+        focus = paste0("group:", .data$members),
+        name = paste("Enlarge", .data$sub_topic)
       ),
     # Not on an indicator already shown alone
     indicators |>
@@ -1345,18 +1371,11 @@ plot_peer_distribution <- function(
         .data$indicator_short,
         y = header_y,
         focus = paste0("indicator:", .data$indicator_short),
-        tooltip = paste("Enlarge", htmltools::htmlEscape(.data$indicator_label))
-      ),
-    indicators |>
-      dplyr::slice(1) |>
-      dplyr::filter(enlarged) |>
-      dplyr::transmute(
-        .data$indicator_short,
-        y = dplyr::if_else(.data$starts_group, heading_y, header_y),
-        focus = "all",
-        tooltip = paste("Show all", htmltools::htmlEscape(subcategory), "indicators")
+        name = paste("Enlarge", .data$indicator_label)
       )
   ) |>
+    # The tooltip is read as HTML, the name (aria-label) as text
+    dplyr::mutate(tooltip = htmltools::htmlEscape(.data$name)) |>
     as_panel()
   enlarge <- buttons[buttons$focus != "all", ]
   back <- buttons[buttons$focus == "all", ]
@@ -1375,10 +1394,11 @@ plot_peer_distribution <- function(
     )
   }
   p <- p +
+    # The circle is the button for the keyboard too: it alone takes the focus
     ggiraph::geom_point_interactive(
       data = buttons,
-      button_aes(y = .data$y),
-      extra_interactive_params = "data-focus",
+      button_aes(y = .data$y, tabindex = 0, role = "button", `aria-label` = .data$name),
+      extra_interactive_params = c("data-focus", "tabindex", "role", "aria-label"),
       x = button_x,
       shape = 21,
       size = 5.3, # 16px across
