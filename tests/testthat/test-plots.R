@@ -87,42 +87,128 @@ test_that("the distribution chart draws every peer once, in grey, and the countr
 
 test_that("the table names each mean with its count and value, and the country with its value", {
   labels <- peer_plot_aes()
-  # The name and the count are separate labels: the count is set in grey
+  # The count follows the name as "(n=3)", a label of its own: it is set in grey
   expect_true(all(
     c(
       "Region mean",
       "Income-group mean",
       "World mean",
-      "3 countries",
-      "5 countries",
+      "(n=3)",
+      "(n=5)",
       "45"
     ) %in% labels
   ))
+  # The word is not repeated on every row
+  expect_false(any(grepl("[0-9] countr", labels)))
   # elec_access is 28 for the country. Like 45, it is not an axis tick.
   expect_true(all(c("Senegal", "28") %in% labels))
 })
 
-test_that("a mean covering one country says so in the singular", {
+# A text's width in pixels, in the font the chart is drawn with. Measured large
+# and scaled down: at 96 dpi each letter is rounded to a pixel.
+peer_text_px <- function(x, size, weight = "normal") {
+  systemfonts::string_width(
+    x,
+    family = ggiraph::validated_fonts()$sans, weight = weight, size = size, res = 96 * 64
+  ) / 64
+}
+
+# The table's lines in the built chart, one row each: a mean's or the country's
+# name and where it starts, then what follows it on the line. The values are the
+# only right-aligned texts of these lines.
+peer_table_rows <- function(d, plot_width_px = 750, country_name = "Senegal") {
+  p <- plot_peer_distribution(
+    d, "Energy", country_name,
+    plot_width_px = plot_width_px, interactive = FALSE
+  )
+  layers <- ggplot2::ggplot_build(p)$data
+  layers <- layers[vapply(layers, function(l) "label" %in% names(l), logical(1))]
+  texts <- dplyr::bind_rows(lapply(layers, function(l) {
+    l[intersect(c("PANEL", "x", "y", "label", "hjust"), names(l))]
+  }))
+  on_line <- function(rows, suffix) {
+    stats::setNames(
+      rows[c("PANEL", "y", "x", "label")],
+      c("PANEL", "y", paste0(c("x", "label"), suffix))
+    )
+  }
+  mean_names <- c("Region mean", "Income-group mean", "World mean")
+  texts[texts$label %in% c(mean_names, country_name), c("PANEL", "y", "x", "label")] |>
+    dplyr::left_join(
+      on_line(texts[startsWith(texts$label, "(n="), ], "_count"),
+      by = c("PANEL", "y")
+    ) |>
+    dplyr::left_join(on_line(texts[texts$hjust %in% 1, ], "_value"), by = c("PANEL", "y"))
+}
+
+test_that("each count starts 4px after its own mean's name", {
+  rows <- peer_table_rows(peer_input())
+  rows <- rows[rows$label != "Senegal", ]
+  expect_equal(nrow(rows), 9) # three means for each of three indicators
+  expect_equal(rows$x_count - rows$x, peer_text_px(rows$label, 9) + 4)
+  # The names differ in width, so the counts do not start in one column
+  expect_length(unique(round(rows$x_count)), 3)
+})
+
+test_that("an indicator the API gives no mean for still draws, also alone", {
+  d <- peer_input()
+  first <- as.character(d$indicators$indicator_short[1])
+  d$means <- d$means[d$means$indicator_short != first, ]
+  p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
+  expect_equal(sum(startsWith(unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label")), "(n=")), 6)
+  # Shown alone, the chart has no mean at all, so no name to measure
+  p <- plot_peer_distribution(
+    d, "Energy", "Senegal",
+    interactive = FALSE, focus = paste0("indicator:", first)
+  )
+  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
+  expect_true("Senegal" %in% labels)
+  expect_false(any(startsWith(labels, "(n=")))
+})
+
+test_that("a mean covering one country says so in the singular, in its tooltip", {
   d <- peer_input()
   d$means$n[d$means$kind == "region"] <- 1
   p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
-  labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
-  expect_true("1 country" %in% labels)
-  expect_false("1 countries" %in% labels)
+  built <- ggplot2::ggplot_build(p)$data
+  tooltips <- unlist(lapply(built, `[[`, "tooltip"))
+  expect_true(any(endsWith(tooltips, "\u00b7 1 country")))
+  expect_false(any(grepl(" 1 countries", tooltips, fixed = TRUE)))
+  expect_true("(n=1)" %in% unlist(lapply(built, `[[`, "label")))
 })
 
-test_that("a long value gets a wider column, clear of the count beside it", {
-  # Where the counts end: they are right-aligned, left of the values
-  count_x <- function(d) {
-    p <- plot_peer_distribution(d, "Energy", "Senegal", interactive = FALSE)
-    layers <- ggplot2::ggplot_build(p)$data
-    counts <- layers[vapply(layers, function(l) "3 countries" %in% l$label, logical(1))][[1]]
-    unique(counts$x)
-  }
+test_that("the table is 276px wide for ordinary values, and wider for a long one", {
+  # The names start 55px into the table, and the panel is the chart less 14px a side
+  name_x <- function(d) unique(peer_table_rows(d, 750)$x)
   d <- peer_input()
-  usual <- count_x(d)
+  expect_equal(name_x(d), 750 - 28 - 276 + 55)
   d$means$value[d$means$kind == "world"] <- 3019010
-  expect_lt(count_x(d), usual - 10)
+  expect_lt(name_x(d), 750 - 28 - 276 + 55 - 10)
+})
+
+test_that("no count reaches its value, with the largest groups and a value in the millions", {
+  d <- peer_input()
+  d$means$n <- unname(c(region = 58, income_group = 187, world = 218)[as.character(d$means$kind)])
+  d$means$value[d$means$kind == "world"] <- 36405834
+  rows <- peer_table_rows(d, 600)
+  rows <- rows[rows$label != "Senegal", ]
+  expect_true(all(c("(n=58)", "(n=187)", "(n=218)", "36,405,834") %in% unlist(rows)))
+  count_end <- rows$x_count + peer_text_px(rows$label_count, 8.5)
+  value_start <- rows$x_value - peer_text_px(rows$label_value, 9)
+  expect_true(all(value_start - count_end >= 20))
+})
+
+test_that("the longest country name stops short of the country's value", {
+  # The widest of the API's names once cut to 28 characters
+  somalia <- "Somalia, Federal Republic of"
+  d <- peer_input()
+  d$indicators$country_value <- 36405834
+  rows <- peer_table_rows(d, 600, country_name = somalia)
+  rows <- rows[rows$label == somalia, ]
+  expect_equal(nrow(rows), 3)
+  name_end <- rows$x + peer_text_px(rows$label, 9, "bold")
+  value_start <- rows$x_value - peer_text_px(rows$label_value, 9, "bold")
+  expect_true(all(value_start - name_end >= 10))
 })
 
 test_that("the mean markers have a dark outline, and the world mean is dark", {
@@ -438,13 +524,6 @@ peer_header_px <- function(d, plot_width_px, focus = NULL) {
   )
   labels <- unlist(lapply(ggplot2::ggplot_build(p)$data, `[[`, "label"))
   headers <- labels[startsWith(labels, "**")]
-  # Measured large and scaled down: at 96 dpi each letter is rounded to a pixel
-  width <- function(x, size, weight = "normal") {
-    systemfonts::string_width(
-      x,
-      family = ggiraph::validated_fonts()$sans, weight = weight, size = size, res = 96 * 64
-    ) / 64
-  }
   after_name <- sub("^\\*\\*.*\\*\\*<span[^>]*>", "", headers)
   full <- ifelse(
     grepl("font-size", after_name, fixed = TRUE),
@@ -453,9 +532,9 @@ peer_header_px <- function(d, plot_width_px, focus = NULL) {
   )
   list(
     full = full,
-    px = width(sub("^\\*\\*(.*)\\*\\*<span.*$", "\\1", headers), 10.5, "bold") +
-      width(sub("<.*$", "", after_name), 10.5) +
-      width(full, 8.5)
+    px = peer_text_px(sub("^\\*\\*(.*)\\*\\*<span.*$", "\\1", headers), 10.5, "bold") +
+      peer_text_px(sub("<.*$", "", after_name), 10.5) +
+      peer_text_px(full, 8.5)
   )
 }
 

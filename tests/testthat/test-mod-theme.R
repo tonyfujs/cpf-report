@@ -290,6 +290,8 @@ test_that("the Distribution sidebar says what the legend does not", {
   html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
   expect_match(html, "each indicator has its own scale", fixed = TRUE)
   expect_match(html, "averages of country values", fixed = TRUE)
+  # The table writes each count as "(n=46)"
+  expect_match(html, "the n beside each mean is the number of countries", fixed = TRUE)
   # The marks are explained by the legend, not by this text
   expect_no_match(html, "triangles under the strip", fixed = TRUE)
   # The first version's two strips and mean lines

@@ -787,6 +787,9 @@ plot_peer_distribution <- function(
   # whole pixel, which puts a long text out by 10px or more.
   font <- ggiraph::validated_fonts()$sans
   text_px <- function(x, size, weight = "normal") {
+    if (length(x) == 0) {
+      return(numeric(0)) # systemfonts fails on an empty vector
+    }
     systemfonts::string_width(x, family = font, weight = weight, size = size, res = 96 * 64) / 64
   }
   # As much of each text as `room` pixels hold: all of it, or its beginning and
@@ -811,7 +814,7 @@ plot_peer_distribution <- function(
     45,
     7 * nchar(gsub("[,.]", "", value_labels)) + 3.5 * nchar(gsub("[^,.]", "", value_labels))
   )
-  table_px <- 255 + value_px # the table right of the strip: 300 for most values
+  table_px <- 231 + value_px # the table right of the strip: 276 for most values
   pad_px <- 14 # keeps the outermost dots inside the strip
   axis_px <- 16 # tick labels
   lane_px <- 26 # the mean markers, between the axis and the strip
@@ -845,7 +848,6 @@ plot_peer_distribution <- function(
   mark_x <- table_x + 5
   marker_x <- table_x + 21
   name_x <- table_x + 33
-  count_x <- panel_w - value_px - 12 # right edge of the counts; the values end at panel_w
   button_x <- panel_w - button_r
   heading_y <- panel_h + 10 # the middle of a sub-topic's heading
 
@@ -979,6 +981,9 @@ plot_peer_distribution <- function(
       ),
       mark_colour = unname(mark_colours[.data$mark]),
       label = unname(mean_names[as.character(.data$kind)]),
+      # In the table the count follows the name, 4px after it; the tooltip spells it out
+      n_label = paste0("(n=", .data$n, ")"),
+      n_x = name_x + text_px(.data$label, 9) + 4,
       count_label = paste0(.data$n, dplyr::if_else(.data$n == 1, " country", " countries")),
       value_label = .format_peer_value(.data$value),
       tooltip = paste0(
@@ -1266,9 +1271,8 @@ plot_peer_distribution <- function(
     ) +
     ggplot2::geom_text(
       data = means,
-      ggplot2::aes(y = .data$row_y, label = .data$count_label),
-      x = count_x,
-      hjust = 1,
+      ggplot2::aes(x = .data$n_x, y = .data$row_y, label = .data$n_label),
+      hjust = 0,
       size = pt(8.5),
       colour = cpf_palette$neutral_dark
     ) +
