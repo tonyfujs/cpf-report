@@ -3114,13 +3114,13 @@
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "562ad2c48c80164c73a419a0c7af168d"
+      "checksum": "be6bf727ab8e27ace4fff326f21f7681"
     },
     "app.R": {
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "73782dcd89e3670538d41d24cd244fd0"
+      "checksum": "1344433aea65d203db3f3a64f70a8478"
     },
     "DESCRIPTION": {
       "checksum": "b974451f0cc6e44fab9ef77e2bf54498"
@@ -3312,7 +3312,7 @@
       "checksum": "8071d19b80bbdc610349a3108618ab9c"
     },
     "R/excel_plots.R": {
-      "checksum": "7892b94d089df6961ba708f2884b5092"
+      "checksum": "c52e606b3fafdfd47b3c514dea0ea1be"
     },
     "R/methodology.R": {
       "checksum": "c371a2fb29d4ddd7bca30dcf0e8a4314"
@@ -3321,7 +3321,7 @@
       "checksum": "af79aeca43d085ed183a99cbac60cf95"
     },
     "R/mod_theme.R": {
-      "checksum": "0f828f96e79fa185b1ea58325d059e97"
+      "checksum": "4bae4e2d626fda5a57950fe021e8dee4"
     },
     "R/run_app.R": {
       "checksum": "c0dc42da27f79e58a55bbb28b83a0cf7"
