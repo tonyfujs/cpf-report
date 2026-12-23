@@ -1,6 +1,7 @@
 # Distribution 2 — one lane chart per indicator
 
-**Status:** designed and built 2026-12-22 on `cpf-report` branch `new-viz-div`.
+**Status:** designed and built 2026-12-22 on `cpf-report` branch `new-viz-div`; the cards' better/worse marks added
+2026-12-23 on `new-viz` (see the addendum).
 **Repositories:** `cpf-report` only. The API is unchanged.
 **Builds on:** [Peer distribution view — design](2026-12-16-peer-distribution-design.md) §1 (the API's `peer_values`)
 and `prep_peer_distribution()` as the [redesign](2026-12-18-peer-distribution-redesign.md) left it.
@@ -165,3 +166,34 @@ blue (the View Data button, links, the active sub-tab) is `wb_blue_mid`, a token
 - The request log shows one `/get_data` per theme and country, and none for a theme whose tab was never opened.
 - At 1900px the page does not scroll sideways. At 1000px it scrolls 15px, as the Distribution view does (and Topics
   27px): the 750px minimum width predates this view.
+
+## Addendum, 2026-12-23 — better or worse than each mean
+
+The lanes show where the country sits, but telling whether it does better or worse than a mean took comparing the
+diamond with each triangle. The Distribution view answers that with a ✓ or a ✗ beside each mean. The cards now do
+the same in their header.
+
+| Topic | Decision |
+|---|---|
+| Form | One pair per mean: the mark (✓ better, ✗ worse, `=` equal), then the mean's triangle in the colour it has in the lanes. The first idea was a bare row of marks in a fixed order. Only the position would then say which mean a mark is for, and the legend that explains it scrolls out of view on a long page. |
+| Order | Region, income group, world: the lanes' order from top to bottom. |
+| Placement | After the name and the year, before the long name, so the marks stay close to the name whatever the long name's length. The em dash that joined the year to the long name goes. |
+| Rule | The Distribution view's: the country's value against the API's mean, by the indicator's direction. Both views call `.peer_verdict()` and take the marks, their colours and their wording from `.peer_verdicts()` (`R/excel_plots.R`), so the two tabs cannot disagree. |
+| Missing data | A mean the API does not give has no pair. A country without an income group has two pairs. A country without a value has none. |
+| Words | Each pair has a browser tooltip with both values ("Senegal does better than the region mean (45.5 against 65.11)"). The group has an `aria-label` that says the same in one sentence. |
+| Legend | A block in the sidebar, on this view only (`output$lanes_verdict_legend`, `peer_verdict_legend_ui()`): what ✓ and ✗ mean, then one row per triangle. It depends on the country alone. The legend row above the cards is unchanged. |
+| Colour | `cpf_palette$positive` and `$negative`, as in the Distribution view. The two marks differ in shape, so the verdict does not rest on colour. The green is 2.87:1 against white, under the 3:1 usually asked of a graphic mark (the red is 5.44:1); the marks are bold, at 15px. A darker green would be a change to one palette token, for both views. |
+
+**Code.** `peer_verdict_marks_ui()` in `R/mod_theme.R` builds one card's marks as HTML in the header; the charts are
+unchanged. The two legends' helpers (`.legend_shape()`, `.legend_triangle()`, `.legend_glyph()`, `.legend_entry()`) moved
+to file level, so the marks and the new legend reuse them.
+
+**Verification.** The full suite passes: 567 expectations, with no failure, error, warning or skip. In the app against
+the DEV API, in Chrome with scrollbars, at 1900px and 1000px:
+
+- Senegal, Planet, Agriculture: the 21 marks of the seven cards equal the Distribution view's table. A script read both
+  pages and compared them mean by mean.
+- The marks follow the year and precede the long name. The pairs of a card stay on one line.
+- The sidebar legend shows on this view only, and a topic change does not render it again.
+- Ethiopia (no income group): two pairs a card, and no income-group row in the legend.
+- Still one `/get_data` per theme and country.
