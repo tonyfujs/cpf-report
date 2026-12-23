@@ -43,35 +43,52 @@ sector_grid_ui <- function(ns, sectors) {
   )
 }
 
+# The pieces the legends are made of: a 14px inline SVG, a mean's triangle, a
+# mark in its colour, and a row holding a mark and its text.
+#' @keywords internal
+.legend_shape <- function(...) {
+  shiny::tags$svg(
+    class = "legend-mark",
+    width = 14,
+    height = 14,
+    viewBox = "0 0 14 14",
+    `aria-hidden` = "true",
+    ...
+  )
+}
+
+#' @keywords internal
+.legend_triangle <- function(fill) {
+  .legend_shape(shiny::tags$polygon(
+    points = "7,2 12.5,12 1.5,12",
+    fill = fill,
+    stroke = cpf_palette$wb_blue_dark,
+    `stroke-width` = 1.2
+  ))
+}
+
+#' @keywords internal
+.legend_glyph <- function(text, colour) {
+  shiny::span(
+    class = "legend-mark",
+    style = paste0("color: ", colour, ";"),
+    `aria-hidden` = "true",
+    text
+  )
+}
+
+#' @keywords internal
+.legend_entry <- function(mark, text) {
+  shiny::div(class = "legend-row", mark, shiny::span(text))
+}
+
 # The Distribution view's legend, for the sidebar: one row per mark of the
 # chart (plot_peer_distribution()), drawn as the chart draws it. A country
 # without an income group has no income-group mean to explain.
 #' @keywords internal
 distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
-  ink <- cpf_palette$wb_blue_dark
-  shape <- function(...) {
-    shiny::tags$svg(
-      class = "legend-mark",
-      width = 14,
-      height = 14,
-      viewBox = "0 0 14 14",
-      `aria-hidden` = "true",
-      ...
-    )
-  }
-  glyph <- function(text, colour) {
-    shiny::span(
-      class = "legend-mark",
-      style = paste0("color: ", colour, ";"),
-      `aria-hidden` = "true",
-      text
-    )
-  }
-  entry <- function(mark, text) {
-    shiny::div(class = "legend-row", mark, shiny::span(text))
-  }
-
   means <- .peer_means()
+  verdicts <- .peer_verdicts()
   kinds <- names(means$names)
   if (!has_income_group) {
     kinds <- setdiff(kinds, "income_group")
@@ -80,16 +97,16 @@ distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
   shiny::div(
     class = "distribution-legend",
     shiny::tags$label(class = "sidebar-label", "Legend"),
-    entry(
-      shape(shiny::tags$polygon(
+    .legend_entry(
+      .legend_shape(shiny::tags$polygon(
         points = "7,1 13,7 7,13 1,7",
         fill = cpf_palette$country,
         stroke = cpf_palette$white
       )),
       country_name
     ),
-    entry(
-      shape(shiny::tags$circle(
+    .legend_entry(
+      .legend_shape(shiny::tags$circle(
         cx = 7,
         cy = 7,
         r = 4.5,
@@ -101,24 +118,19 @@ distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
       "Peer country"
     ),
     lapply(kinds, function(kind) {
-      entry(
-        shape(shiny::tags$polygon(
-          points = "7,2 12.5,12 1.5,12",
-          fill = means$fills[[kind]],
-          stroke = ink,
-          `stroke-width` = 1.2
-        )),
-        means$names[[kind]]
-      )
+      .legend_entry(.legend_triangle(means$fills[[kind]]), means$names[[kind]])
     }),
-    entry(
-      glyph("\u2713", cpf_palette$positive),
+    .legend_entry(
+      .legend_glyph(verdicts$marks[["better"]], verdicts$colours[["better"]]),
       paste(country_name, "does better than the mean")
     ),
-    entry(glyph("\u2717", cpf_palette$negative), paste(country_name, "does worse")),
+    .legend_entry(
+      .legend_glyph(verdicts$marks[["worse"]], verdicts$colours[["worse"]]),
+      paste(country_name, "does worse")
+    ),
     # The chart's button: a two-headed diagonal arrow in a circle
-    entry(
-      shape(
+    .legend_entry(
+      .legend_shape(
         shiny::tags$circle(
           cx = 7,
           cy = 7,
@@ -129,7 +141,7 @@ distribution_legend_ui <- function(country_name, has_income_group = TRUE) {
         shiny::tags$path(
           d = "M4.5 9.5 L9.5 4.5 M6.5 4.5 H9.5 V7.5 M4.5 6.5 V9.5 H7.5",
           fill = "none",
-          stroke = ink
+          stroke = cpf_palette$wb_blue_dark
         )
       ),
       "Enlarge a sub-topic or an indicator"
@@ -148,19 +160,8 @@ peer_lanes_legend_ui <- function(
   income_group_name,
   has_income_group = TRUE
 ) {
-  ink <- cpf_palette$wb_blue_dark
-  shape <- function(...) {
-    shiny::tags$svg(
-      class = "legend-mark",
-      width = 14,
-      height = 14,
-      viewBox = "0 0 14 14",
-      `aria-hidden` = "true",
-      ...
-    )
-  }
   dot <- function(fill) {
-    shape(shiny::tags$circle(
+    .legend_shape(shiny::tags$circle(
       cx = 7,
       cy = 7,
       r = 4.5,
@@ -169,38 +170,30 @@ peer_lanes_legend_ui <- function(
       `stroke-width` = 0.8
     ))
   }
-  triangle <- function(fill) {
-    shape(shiny::tags$polygon(
-      points = "7,2 12.5,12 1.5,12",
-      fill = fill,
-      stroke = ink,
-      `stroke-width` = 1.2
-    ))
-  }
-  entry <- function(mark, text) {
-    shiny::div(class = "legend-row", mark, shiny::span(text))
-  }
 
   means <- .peer_means()
   shiny::div(
     class = "lanes-legend",
-    entry(
-      shape(shiny::tags$polygon(
+    .legend_entry(
+      .legend_shape(shiny::tags$polygon(
         points = "7,1 13,7 7,13 1,7",
         fill = cpf_palette$country,
         stroke = cpf_palette$white
       )),
       country_name
     ),
-    entry(dot(cpf_palette$region), paste(region_name, "peers")),
-    entry(triangle(means$fills[["region"]]), means$names[["region"]]),
+    .legend_entry(dot(cpf_palette$region), paste(region_name, "peers")),
+    .legend_entry(.legend_triangle(means$fills[["region"]]), means$names[["region"]]),
     if (has_income_group) {
       shiny::tagList(
-        entry(dot(cpf_palette$income_group), paste(income_group_name, "peers")),
-        entry(triangle(means$fills[["income_group"]]), means$names[["income_group"]])
+        .legend_entry(dot(cpf_palette$income_group), paste(income_group_name, "peers")),
+        .legend_entry(
+          .legend_triangle(means$fills[["income_group"]]),
+          means$names[["income_group"]]
+        )
       )
     },
-    entry(triangle(means$fills[["world"]]), means$names[["world"]])
+    .legend_entry(.legend_triangle(means$fills[["world"]]), means$names[["world"]])
   )
 }
 

@@ -657,6 +657,40 @@ plot_indicator_bars_three_groups <- function(
   )
 }
 
+# How the country compares with a mean, by the indicator's direction: "better",
+# "worse" or "equal", and NA when either value is missing. Both distribution
+# views take their marks from here, so they cannot disagree.
+#' @keywords internal
+.peer_verdict <- function(country_value, mean_value, direction) {
+  # One direction may go with several means, hence no if_else()
+  lower <- direction == "lower_is_better"
+  better <- (lower & country_value < mean_value) | (!lower & country_value > mean_value)
+  dplyr::case_when(
+    country_value == mean_value ~ "equal",
+    better ~ "better",
+    !better ~ "worse"
+  )
+}
+
+# Each verdict's mark, the mark's colour, and its wording in a sentence
+# ("Senegal does better than the region mean").
+#' @keywords internal
+.peer_verdicts <- function() {
+  list(
+    marks = c(better = "\u2713", worse = "\u2717", equal = "="),
+    colours = c(
+      better = cpf_palette$positive,
+      worse = cpf_palette$negative,
+      equal = cpf_palette$neutral_dark
+    ),
+    words = c(
+      better = "does better than",
+      worse = "does worse than",
+      equal = "equals"
+    )
+  )
+}
+
 # The indicators a `focus` selects, out of `ids`: one sub-topic's
 # ("group:<id>,<id>", the sub-topic those indicators belong to) or a single one
 # ("indicator:<id>"). A sub-topic is named by several of its indicators because
@@ -863,11 +897,7 @@ plot_peer_distribution <- function(
   ink <- cpf_palette$wb_blue_dark
   mean_names <- .peer_means()$names
   mean_fills <- .peer_means()$fills
-  mark_colours <- c(
-    "\u2713" = cpf_palette$positive,
-    "\u2717" = cpf_palette$negative,
-    "=" = cpf_palette$neutral_dark
-  )
+  verdicts <- .peer_verdicts()
 
   # --- Data ------------------------------------------------------------------
   indicators <- data$indicators |>
@@ -978,17 +1008,9 @@ plot_peer_distribution <- function(
       y = unname(mean_y[as.character(.data$kind)]),
       fill = unname(mean_fills[as.character(.data$kind)]),
       # The country against this mean, by the indicator's direction
-      better = dplyr::if_else(
-        .data$direction == "lower_is_better",
-        .data$country_value < .data$value,
-        .data$country_value > .data$value
-      ),
-      mark = dplyr::case_when(
-        .data$country_value == .data$value ~ "=",
-        .data$better ~ "\u2713",
-        !.data$better ~ "\u2717"
-      ),
-      mark_colour = unname(mark_colours[.data$mark]),
+      verdict = .peer_verdict(.data$country_value, .data$value, .data$direction),
+      mark = unname(verdicts$marks[.data$verdict]),
+      mark_colour = unname(verdicts$colours[.data$verdict]),
       label = unname(mean_names[as.character(.data$kind)]),
       # In the table the count follows the name, 4px after it; the tooltip spells it out
       n_label = paste0("(n=", .data$n, ")"),
@@ -1089,8 +1111,10 @@ plot_peer_distribution <- function(
   key_gap <- paste0(" ", swatch("|", cpf_palette$neutral_mid), " ")
   key <- paste0(
     swatch("\u25cf", cpf_palette$peer), " Peer country", key_gap,
-    swatch("**\u2713**", cpf_palette$positive), " Does better than the mean", key_gap,
-    swatch("**\u2717**", cpf_palette$negative), " Does worse"
+    swatch(paste0("**", verdicts$marks[["better"]], "**"), verdicts$colours[["better"]]),
+    " Does better than the mean", key_gap,
+    swatch(paste0("**", verdicts$marks[["worse"]], "**"), verdicts$colours[["worse"]]),
+    " Does worse"
   )
 
   # --- Plot ------------------------------------------------------------------

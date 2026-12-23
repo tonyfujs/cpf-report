@@ -262,6 +262,35 @@ test_that("each mean row carries only a mark saying whether the country does bet
   expect_equal(sum(labels == "\u2717"), 6)
 })
 
+test_that("the verdict follows the indicator's direction, and is NA without both values", {
+  expect_equal(.peer_verdict(30, 20, "higher_is_better"), "better")
+  expect_equal(.peer_verdict(10, 20, "higher_is_better"), "worse")
+  expect_equal(.peer_verdict(10, 20, "lower_is_better"), "better")
+  expect_equal(.peer_verdict(30, 20, "lower_is_better"), "worse")
+  expect_equal(.peer_verdict(20, 20, "lower_is_better"), "equal")
+  expect_equal(.peer_verdict(NA, 20, "higher_is_better"), NA_character_)
+  expect_equal(.peer_verdict(20, NA, "higher_is_better"), NA_character_)
+  # One value per mean, as the charts call it
+  expect_equal(
+    .peer_verdict(c(5, 5, 5), c(4, 5, 6), "higher_is_better"),
+    c("better", "equal", "worse")
+  )
+})
+
+test_that("each verdict has a mark, a colour from the palette and a wording", {
+  verdicts <- .peer_verdicts()
+  expect_equal(verdicts$marks, c(better = "\u2713", worse = "\u2717", equal = "="))
+  expect_equal(
+    verdicts$colours,
+    c(
+      better = cpf_palette$positive,
+      worse = cpf_palette$negative,
+      equal = cpf_palette$neutral_dark
+    )
+  )
+  expect_named(verdicts$words, c("better", "worse", "equal"))
+})
+
 test_that("the chart carries one key line, under it, and none above", {
   p <- plot_peer_distribution(peer_input(), "Energy", "Senegal", interactive = FALSE)
   # The legend is in the sidebar. This line is for an image of the chart alone.
