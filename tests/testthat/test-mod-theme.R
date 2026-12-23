@@ -520,7 +520,8 @@ test_that("Distribution 2 draws one card per indicator, in the theme's order, un
     expect_no_match(as.character(html), "lanes_plot_4", fixed = TRUE)
     expect_match(as.character(html), "height:318px", fixed = TRUE)
     # The header gives the year and the full name
-    expect_match(as.character(html), "2022 \u2014 Access to electricity", fixed = TRUE)
+    expect_match(as.character(html), "\u00b7 2022", fixed = TRUE)
+    expect_match(as.character(html), "Access to electricity", fixed = TRUE)
   })
 })
 
@@ -596,5 +597,192 @@ test_that("a country without an income group gets four lanes and no income-group
     expect_no_match(legend, "Lower middle income", fixed = TRUE)
     # The chart leaves out the two lanes as well
     expect_no_match(as.character(output$lanes_plot_1), "Income-group peers", fixed = TRUE)
+    # And each card's marks leave out the income-group mean
+    cards <- as.character(output$lanes_cards$html)
+    expect_length(gregexpr('class="lanes-verdict"', cards, fixed = TRUE)[[1]], 6)
+    expect_no_match(cards, "income-group mean", fixed = TRUE)
+  })
+})
+
+# --- Distribution 2: better or worse than each mean, beside the card's name ---
+
+# One indicator and its three means: the country's 45.5 lies between them
+verdict_input <- function(
+  direction = "lower_is_better",
+  country_value = 45.5,
+  means = c(region = 65.11, income_group = 45.12, world = 32.93)
+) {
+  list(
+    indicator = tibble::tibble(
+      indicator_short = "diet",
+      direction = direction,
+      country_value = country_value
+    ),
+    means = tibble::tibble(
+      indicator_short = "diet",
+      kind = names(means),
+      value = unname(means),
+      n = 40L
+    )
+  )
+}
+
+verdict_html <- function(input = verdict_input(), country_name = "Senegal", ...) {
+  as.character(peer_verdict_marks_ui(input$indicator, input$means, country_name, ...))
+}
+
+# What a card's marks hold, in page order: the marks, the triangles' fills
+# and the pairs' tooltips
+verdict_parts <- function(html) {
+  capture <- function(pattern) {
+    sub(pattern, "\\1", regmatches(html, gregexpr(pattern, html))[[1]])
+  }
+  list(
+    marks = capture('aria-hidden="true">([^<]+)</span>'),
+    fills = capture('<polygon[^>]* fill="([^"]+)"'),
+    titles = capture('<span class="lanes-verdict" title="([^"]+)"')
+  )
+}
+
+test_that("a card's marks compare the country with each mean, in the lanes' order", {
+  lower <- verdict_parts(verdict_html())
+  expect_equal(lower$marks, c("\u2713", "\u2717", "\u2717"))
+  expect_equal(lower$fills, unname(.peer_means()$fills))
+
+  higher <- verdict_parts(verdict_html(verdict_input(direction = "higher_is_better")))
+  expect_equal(higher$marks, c("\u2717", "\u2713", "\u2713"))
+})
+
+test_that("the marks are the Distribution view's, in its colours", {
+  html <- verdict_html()
+  expect_match(html, paste0("color: ", cpf_palette$positive, ";"), fixed = TRUE)
+  expect_match(html, paste0("color: ", cpf_palette$negative, ";"), fixed = TRUE)
+})
+
+test_that("each mark says in words what it compares, with both values", {
+  html <- verdict_html()
+  expect_equal(
+    verdict_parts(html)$titles,
+    c(
+      "Senegal does better than the region mean (45.5 against 65.11)",
+      "Senegal does worse than the income-group mean (45.5 against 45.12)",
+      "Senegal does worse than the world mean (45.5 against 32.93)"
+    )
+  )
+  # Read aloud as one sentence: the marks themselves are hidden from a screen reader
+  expect_match(html, 'role="img"', fixed = TRUE)
+  expect_match(
+    html,
+    paste0(
+      'aria-label="Senegal does better than the region mean, does worse than the ',
+      'income-group mean, does worse than the world mean"'
+    ),
+    fixed = TRUE
+  )
+})
+
+test_that("a mean the API does not give has no mark", {
+  input <- verdict_input(means = c(region = 65.11, world = 32.93))
+  parts <- verdict_parts(verdict_html(input))
+  expect_equal(parts$marks, c("\u2713", "\u2717"))
+  expect_equal(parts$fills, unname(.peer_means()$fills[c("region", "world")]))
+})
+
+test_that("a country without an income group has no income-group mark", {
+  parts <- verdict_parts(verdict_html(has_income_group = FALSE))
+  expect_equal(parts$marks, c("\u2713", "\u2717"))
+  expect_equal(parts$fills, unname(.peer_means()$fills[c("region", "world")]))
+})
+
+test_that("a value equal to a mean is marked as equal, not as better or worse", {
+  input <- verdict_input(means = c(region = 45.5, income_group = 45.12, world = 32.93))
+  html <- verdict_html(input)
+  expect_equal(verdict_parts(html)$marks, c("=", "\u2717", "\u2717"))
+  expect_match(html, "Senegal equals the region mean (45.5 against 45.5)", fixed = TRUE)
+})
+
+test_that("there are no marks without a country value, or without any mean", {
+  expect_null(peer_verdict_marks_ui(
+    verdict_input(country_value = NA_real_)$indicator,
+    verdict_input()$means,
+    "Senegal"
+  ))
+  expect_null(peer_verdict_marks_ui(
+    verdict_input()$indicator,
+    verdict_input()$means[0, ],
+    "Senegal"
+  ))
+})
+
+test_that("the marks escape the country's name", {
+  html <- verdict_html(country_name = "A <b>& B")
+  expect_match(html, "A &lt;b&gt;&amp; B does better than", fixed = TRUE)
+  expect_no_match(html, "<b>", fixed = TRUE)
+})
+
+test_that("each card shows its marks after the name and year, before the long name", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    session$setInputs(sector = "Energy")
+    html <- as.character(output$lanes_cards$html)
+    # One group of marks per card; Senegal is below every mean of the fixture
+    expect_length(gregexpr('class="lanes-verdicts"', html, fixed = TRUE)[[1]], 3)
+    expect_equal(verdict_parts(html)$marks, rep("\u2717", 9))
+    expect_match(html, "Senegal does worse than the region mean (28 against 40)", fixed = TRUE)
+    at <- function(x) regexpr(x, html, fixed = TRUE)
+    expect_gt(at('class="lanes-verdicts"'), at("\u00b7 2022"))
+    expect_gt(at("Access to electricity"), at('class="lanes-verdicts"'))
+    # The marks now stand between the year and the long name
+    expect_no_match(html, "\u2014", fixed = TRUE)
+  })
+})
+
+test_that("the sidebar explains the marks, on the Distribution 2 view only", {
+  html <- as.character(theme_ui("infrastructure", fx_masters()$themes_master$infrastructure))
+  at <- function(x) regexpr(x, html, fixed = TRUE)
+  legend <- at('id="infrastructure-lanes_verdict_legend"')
+  expect_gt(legend, at('id="infrastructure-sector"'))
+  expect_gt(at('id="infrastructure-toggle_data_drawer"'), legend)
+  # The condition of the panel that holds it: the last one before it
+  conditions <- gregexpr('data-display-if="[^"]*"', html)[[1]]
+  expect_equal(
+    regmatches(html, gregexpr('data-display-if="[^"]*"', html))[[1]][max(which(conditions < legend))],
+    'data-display-if="input.view == &#39;distribution2&#39;"'
+  )
+  expect_match(html, "does better or worse than each mean", fixed = TRUE)
+})
+
+test_that("the marks' legend names the country, both marks and each mean's triangle", {
+  html <- as.character(peer_verdict_legend_ui("Senegal", has_income_group = TRUE))
+  for (entry in c(
+    "Senegal does better than the mean", "Senegal does worse",
+    "Region mean", "Income-group mean", "World mean"
+  )) {
+    expect_match(html, entry, fixed = TRUE)
+  }
+  parts <- verdict_parts(html)
+  expect_equal(parts$marks, c("\u2713", "\u2717"))
+  expect_equal(parts$fills, unname(.peer_means()$fills))
+  # Which triangle a mark goes with
+  expect_match(html, "goes with the triangle that follows it", fixed = TRUE)
+})
+
+test_that("the marks' legend leaves out the income-group mean when the country has none", {
+  html <- as.character(peer_verdict_legend_ui("Senegal", has_income_group = FALSE))
+  expect_no_match(html, "Income-group mean", fixed = TRUE)
+  expect_equal(verdict_parts(html)$fills, unname(.peer_means()$fills[c("region", "world")]))
+})
+
+test_that("the marks' legend escapes the country's name", {
+  html <- as.character(peer_verdict_legend_ui("A <b>& B", has_income_group = TRUE))
+  expect_match(html, "A &lt;b&gt;&amp; B does better than the mean", fixed = TRUE)
+})
+
+test_that("the marks' legend follows the country, in the server", {
+  shiny::testServer(theme_server, args = theme_args(), {
+    expect_match(
+      as.character(output$lanes_verdict_legend$html),
+      "Senegal does better than the mean",
+      fixed = TRUE
+    )
   })
 })

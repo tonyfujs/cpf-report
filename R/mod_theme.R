@@ -197,6 +197,89 @@ peer_lanes_legend_ui <- function(
   )
 }
 
+# The marks beside a Distribution 2 card's name: for each mean the API gives,
+# whether the country does better or worse than it (.peer_verdict(), as in the
+# Distribution view), then that mean's triangle, in the lanes' order. Hovering
+# a pair gives both values, and a screen reader gets the group as one sentence.
+# NULL when the country has no value or the indicator no mean.
+#' @keywords internal
+peer_verdict_marks_ui <- function(indicator, means, country_name, has_income_group = TRUE) {
+  peer_means <- .peer_means()
+  verdicts <- .peer_verdicts()
+  kinds <- names(peer_means$names)
+  if (!has_income_group) {
+    kinds <- setdiff(kinds, "income_group")
+  }
+  means <- means[match(kinds, as.character(means$kind), nomatch = 0), , drop = FALSE]
+  means$verdict <- .peer_verdict(indicator$country_value, means$value, indicator$direction)
+  means <- means[!is.na(means$verdict), , drop = FALSE]
+  if (!nrow(means)) {
+    return(NULL)
+  }
+
+  sentences <- paste0(
+    verdicts$words[means$verdict],
+    " the ",
+    tolower(peer_means$names[as.character(means$kind)])
+  )
+  values <- paste0(
+    " (",
+    .format_peer_value(indicator$country_value),
+    " against ",
+    .format_peer_value(means$value),
+    ")"
+  )
+  shiny::span(
+    class = "lanes-verdicts",
+    role = "img",
+    `aria-label` = paste(country_name, paste(sentences, collapse = ", ")),
+    lapply(seq_len(nrow(means)), function(i) {
+      shiny::span(
+        class = "lanes-verdict",
+        title = paste0(country_name, " ", sentences[i], values[i]),
+        .legend_glyph(
+          verdicts$marks[[means$verdict[i]]],
+          verdicts$colours[[means$verdict[i]]]
+        ),
+        .legend_triangle(peer_means$fills[[as.character(means$kind[i])]])
+      )
+    })
+  )
+}
+
+# The sidebar's legend for those marks, on the Distribution 2 view: what each
+# mark says, and which mean each triangle stands for. A country without an
+# income group has no income-group mean to explain.
+#' @keywords internal
+peer_verdict_legend_ui <- function(country_name, has_income_group = TRUE) {
+  means <- .peer_means()
+  verdicts <- .peer_verdicts()
+  kinds <- names(means$names)
+  if (!has_income_group) {
+    kinds <- setdiff(kinds, "income_group")
+  }
+
+  shiny::div(
+    class = "distribution-legend",
+    shiny::tags$label(class = "sidebar-label", "Legend"),
+    shiny::div(
+      class = "help-text",
+      "Each mark beside an indicator's name goes with the triangle that follows it."
+    ),
+    .legend_entry(
+      .legend_glyph(verdicts$marks[["better"]], verdicts$colours[["better"]]),
+      paste(country_name, "does better than the mean")
+    ),
+    .legend_entry(
+      .legend_glyph(verdicts$marks[["worse"]], verdicts$colours[["worse"]]),
+      paste(country_name, "does worse")
+    ),
+    lapply(kinds, function(kind) {
+      .legend_entry(.legend_triangle(means$fills[[kind]]), means$names[[kind]])
+    })
+  )
+}
+
 #' Theme dashboard UI
 #'
 #' @param id Module id: the theme id.
@@ -231,6 +314,12 @@ theme_ui <- function(id, theme) {
             ns = ns,
             shiny::uiOutput(ns("peer_highlight")),
             shiny::uiOutput(ns("distribution_legend"))
+          ),
+          # Distribution 2 view: what the marks beside each indicator's name say
+          shiny::conditionalPanel(
+            condition = "input.view == 'distribution2'",
+            ns = ns,
+            shiny::uiOutput(ns("lanes_verdict_legend"))
           ),
           shiny::actionButton(
             inputId = ns("toggle_data_drawer"),
@@ -348,7 +437,7 @@ theme_ui <- function(id, theme) {
           ),
           shiny::div(
             class = "help-text",
-            "Each card shows one indicator's actual values on its own scale. Each lane holds one group: the selected country, the countries of its region and of its income group, and their means. A country in both groups has a dot in both peer lanes. The means are simple averages of country values, the selected country included. Hover a dot to name the country and find it in the other lane, or a triangle to see how many countries a mean covers."
+            "Each card shows one indicator's actual values on its own scale. Each lane holds one group: the selected country, the countries of its region and of its income group, and their means. A country in both groups has a dot in both peer lanes. The means are simple averages of country values, the selected country included. The marks beside an indicator's name say whether the selected country does better or worse than each mean, given which way is better. Hover a dot to name the country and find it in the other lane, or a triangle to see how many countries a mean covers."
           ),
           ctx_term_list(
             keys = c(
@@ -813,11 +902,19 @@ theme_server <- function(
       )
     })
 
+    # The sidebar's legend for the marks beside each card's name. Like the row
+    # above the cards, it depends on the country alone.
+    output$lanes_verdict_legend <- shiny::renderUI({
+      peer_verdict_legend_ui(country_name_r(), has_income_group = has_income_group_r())
+    })
+
     # One card per indicator of the topic, in the theme's order: its header,
-    # then its chart, the output lanes_plot_<k> for the k-th indicator. A
-    # sub-topic is named above the first card of its group, when the topic has
-    # more than one, as in the Distribution view.
+    # then its chart, the output lanes_plot_<k> for the k-th indicator. The
+    # header gives the name and the year, then a mark per mean (better or
+    # worse), then the long name. A sub-topic is named above the first card of
+    # its group, when the topic has more than one, as in the Distribution view.
     output$lanes_cards <- shiny::renderUI({
+      means <- peer_distribution_r()$means
       indicators <- peer_distribution_r()$indicators
       sub_topics <- dplyr::coalesce(as.character(indicators$sub_category), "Other")
       starts_group <- dplyr::n_distinct(sub_topics) > 1 &
@@ -829,9 +926,6 @@ theme_server <- function(
         if (identical(year, ">2010")) {
           year <- ">2010 average"
         }
-        full <- if (!identical(ind$indicator_full, ind$indicator_label)) {
-          paste0(" \u2014 ", ind$indicator_full)
-        }
         shiny::tagList(
           if (starts_group[k]) shiny::h4(class = "lanes-subtopic", sub_topics[k]),
           shiny::div(
@@ -839,7 +933,16 @@ theme_server <- function(
             shiny::div(
               class = "lanes-card-header",
               shiny::span(class = "lanes-card-title", ind$indicator_label),
-              shiny::span(class = "lanes-card-detail", paste0(" \u00b7 ", year, full))
+              shiny::span(class = "lanes-card-detail", paste0(" \u00b7 ", year)),
+              peer_verdict_marks_ui(
+                ind,
+                means[as.character(means$indicator_short) == as.character(ind$indicator_short), ],
+                country_name_r(),
+                has_income_group = has_income_group_r()
+              ),
+              if (!identical(ind$indicator_full, ind$indicator_label)) {
+                shiny::span(class = "lanes-card-detail lanes-card-full", ind$indicator_full)
+              }
             ),
             shinycssloaders::withSpinner(
               ggiraph::girafeOutput(session$ns(paste0("lanes_plot_", k)), height = chart_height),

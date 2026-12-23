@@ -635,6 +635,33 @@ app_ui <- function(request, masters) {
           font-size: 12.5px;
         }
 
+        /* A card's long name, after the marks (or after the year without them) */
+        .lanes-card-full {
+          margin-left: 12px;
+        }
+
+        /* The marks beside a card's name: better or worse than each mean, each
+           followed by its mean's triangle. One box, so a narrow header never
+           splits the pairs over two lines. */
+        .lanes-verdicts {
+          display: inline-flex;
+          gap: 10px;
+          margin-left: 12px;
+          vertical-align: middle;
+        }
+
+        .lanes-verdict {
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          cursor: default;
+        }
+
+        .lanes-verdict span.legend-mark {
+          font-size: 15px;
+          line-height: 1;
+        }
+
         /* The Distribution chart's buttons (distribution_focus_js()) */
         .girafe [data-focus] {
           cursor: pointer;
