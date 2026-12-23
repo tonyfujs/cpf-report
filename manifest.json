@@ -3108,19 +3108,19 @@
   },
   "files": {
     ".github/copilot-instructions.md": {
-      "checksum": "1813d14be4ba9df1e402ad7ff3401f80"
+      "checksum": "19d489744b1960533a6285efc071db9b"
     },
     ".Rbuildignore": {
       "checksum": "96ba6862ec969a43b011d58d03218b6c"
     },
     ".Rprofile": {
-      "checksum": "05fc957282951ab5e522891938fa77cb"
+      "checksum": "e256b71d81308aadc5b47da78a9041d1"
     },
     "app.R": {
       "checksum": "4f18c21c1aeced4b1ec923e0d4b40d19"
     },
     "CLAUDE.md": {
-      "checksum": "e069608336909e40839549bacef910a3"
+      "checksum": "0e64f74e777d252d45eb4b6aca936d2c"
     },
     "DESCRIPTION": {
       "checksum": "b974451f0cc6e44fab9ef77e2bf54498"
@@ -3153,7 +3153,7 @@
       "checksum": "21ba96e466b06c1833ba71de03777fd5"
     },
     "man/cpf_palette_css_vars.Rd": {
-      "checksum": "90eba40115e63a5e7e715609ece50a8b"
+      "checksum": "f1af681ee96698f845dd7a297ad22f74"
     },
     "man/cpf_scale_color_sectors.Rd": {
       "checksum": "bf7171e8a938eaf51283e83d6307d01c"
@@ -3270,7 +3270,7 @@
       "checksum": "53f09e17ea44e44025b4851ada958664"
     },
     "man/plot_peer_lanes.Rd": {
-      "checksum": "fec240d5940593484a4afd6c33dedb86"
+      "checksum": "7a9a00c9a0e59dee35890c030e05535d"
     },
     "man/prep_peer_distribution.Rd": {
       "checksum": "4e5da12d9dd9fb52b51a2b58d31227db"
@@ -3312,13 +3312,13 @@
       "checksum": "650028eb1ead29074095013d6bfb1a5a"
     },
     "R/app_ui.R": {
-      "checksum": "a5a1296999cfc5fe72dff965234a221c"
+      "checksum": "8afc3d45ead55dfe7a3d306324155004"
     },
     "R/constants.R": {
       "checksum": "8071d19b80bbdc610349a3108618ab9c"
     },
     "R/excel_plots.R": {
-      "checksum": "cb33f9a21c0bf0bfd175d18df57a79b3"
+      "checksum": "32ed42c10f4dd88cebb6bb88a07bc31c"
     },
     "R/methodology.R": {
       "checksum": "c371a2fb29d4ddd7bca30dcf0e8a4314"
@@ -3327,7 +3327,7 @@
       "checksum": "4e80dd1f3350f8a5352050af4b1d9c9c"
     },
     "R/mod_theme.R": {
-      "checksum": "840f44742482c46483f97e1e65976741"
+      "checksum": "6729c9270bc59f2595ebf7bdec089907"
     },
     "R/run_app.R": {
       "checksum": "c0dc42da27f79e58a55bbb28b83a0cf7"
